@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import type { Chart, ChartConfiguration, Plugin } from 'chart.js';
 import type { PuntoSerieLeadsDashboard } from '@bizzgrowth-crm/contratos';
-import { AZUL, AZUL_AREA, CUADRICULA, FabricaGraficas, TEXTO_EJE, TOOLTIP_OSCURO } from './fabrica-graficas';
+import { CUADRICULA, FabricaGraficas, TEXTO_EJE, TOOLTIP_CLARO, colorAcento, conAlfa } from './fabrica-graficas';
 import { conUnidad, fechaConDia, fechaCorta } from './metricas';
 
 /** Línea vertical en el día bajo el mouse, detrás del tooltip. */
@@ -26,7 +26,7 @@ const lineaVertical: Plugin<'line'> = {
     ctx.moveTo(activo.element.x, chartArea.top);
     ctx.lineTo(activo.element.x, chartArea.bottom);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(59, 31, 43, 0.25)';
+    ctx.strokeStyle = 'rgba(46, 49, 64, 0.25)';
     ctx.stroke();
     ctx.restore();
   },
@@ -130,15 +130,15 @@ export class GraficaAreaComponent implements AfterViewInit, OnDestroy {
         datasets: [
           {
             data: serie.map(punto => punto.leads),
-            borderColor: AZUL,
+            borderColor: colorAcento(),
             borderWidth: 2,
-            backgroundColor: AZUL_AREA,
+            backgroundColor: conAlfa(colorAcento(), 0.12),
             fill: 'origin',
             tension: 0.3,
             pointRadius: 0,
             pointHitRadius: 12,
             pointHoverRadius: mini ? 0 : 5,
-            pointHoverBackgroundColor: AZUL,
+            pointHoverBackgroundColor: colorAcento(),
             pointHoverBorderColor: '#FFFFFF',
             pointHoverBorderWidth: 2,
           },
@@ -169,7 +169,7 @@ export class GraficaAreaComponent implements AfterViewInit, OnDestroy {
             },
         plugins: {
           tooltip: {
-            ...TOOLTIP_OSCURO,
+            ...TOOLTIP_CLARO,
             enabled: !mini,
             callbacks: {
               title: elementos => {

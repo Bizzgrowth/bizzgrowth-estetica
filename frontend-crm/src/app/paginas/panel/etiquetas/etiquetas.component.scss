@@ -1,6 +1,7 @@
 // Campo de formulario del CRM (estándar): el de Leads, hasta
 // que exista la clase global de campo (TABLERO F4-T02).
 @use '../leads/campo';
+@use 'settings/pestanas-pildora' as pildora;
 
 // Etiquetas (rediseño, mismo lenguaje que Equipo y Negocios).
 //
@@ -459,11 +460,11 @@
 
   &--activa {
     color: var(--crm-texto-titulo);
-    border-bottom-color: var(--crm-primario, #93405f);
+    border-bottom-color: var(--crm-acento);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--crm-primario, #93405f);
+    outline: 2px solid var(--crm-acento);
     outline-offset: 2px;
   }
 }
@@ -510,4 +511,22 @@
   .etq-pestana {
     padding: var(--crm-e2) var(--crm-e3);
   }
+}
+
+//*****************************//
+//**** PESTAÑAS EN PÍLDORA DE VIDRIO (rediseño)
+//*****************************//
+// Reemplaza el subrayado de antes por el control segmentado de todo el panel (`settings/_pestanas-pildora.scss`).
+// Doble clase para ganarle a las reglas de arriba, incluidas las de los @media.
+.etq-pestanas.etq-pestanas {
+  @include pildora.grupo;
+  margin-bottom: var(--crm-e4);
+}
+
+.etq-pestanas .etq-pestana.etq-pestana {
+  @include pildora.pestana;
+}
+
+.etq-pestanas .etq-pestana--activa.etq-pestana--activa {
+  @include pildora.activa;
 }

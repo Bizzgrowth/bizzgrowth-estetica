@@ -149,7 +149,7 @@
   width: 0.625rem;
   height: 0.625rem;
   border-radius: 50%;
-  background: var(--crm-exito, #93405f);
+  background: var(--crm-exito, #2f6fd6);
 }
 
 .ia-barra__punto--aviso {
@@ -259,7 +259,7 @@ textarea.ia-publicar__nota {
     align-items: center;
     gap: var(--crm-e1) var(--crm-e2);
     padding: var(--crm-e1) var(--crm-e3);
-    box-shadow: 0 -4px 16px rgba(59, 31, 43, 0.12);
+    box-shadow: 0 -4px 16px rgba(31, 36, 51, 0.1);
   }
 
   .ia-contenido {
@@ -342,42 +342,55 @@ textarea.ia-publicar__nota {
 
 // las secciones del grupo abierto, como pestañas (se envuelven en pantallas angostas).
 .ia-pestanas-grupo {
-  display: flex;
+  // Grupo segmentado sobre una píldora de vidrio, como las pestañas de módulo (referencia de diseño).
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--crm-e1);
+  gap: 0.125rem;
+  justify-self: start;
+  align-self: flex-start;
+  max-width: 100%;
   min-width: 0;
-  border-bottom: 1px solid var(--crm-borde);
+  padding: 0.25rem;
+  border-radius: 14px;
+  background-color: var(--crm-vidrio-fuerte);
+  -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+  backdrop-filter: var(--crm-vidrio-desenfoque);
+  border: 1px solid var(--crm-vidrio-borde);
+  box-shadow: var(--crm-sombra-s);
+  box-sizing: border-box;
 }
 
 .ia-pestanas-grupo__pestana {
   display: inline-flex;
   align-items: center;
   gap: var(--crm-e1);
-  min-height: var(--crm-control-alto);
-  padding: 0 var(--crm-e3);
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: 10px;
   color: var(--crm-texto-suave);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
+  transition:
+    background-color var(--crm-transicion),
+    color var(--crm-transicion);
 
   &:hover {
-    color: var(--crm-texto);
+    color: var(--crm-texto-titulo);
+    background-color: var(--crm-acento-tenue);
   }
 
   &:focus-visible {
     outline: 2px solid var(--crm-acento);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 }
 
-// QA (4): la pantalla abierta es la única con relleno.
-.ia-pestanas-grupo__pestana--activa {
-  border-bottom-color: var(--crm-acento);
-  border-radius: var(--crm-radio-s) var(--crm-radio-s) 0 0;
-  background: var(--crm-acento-suave);
-  color: var(--crm-acento);
+.ia-pestanas-grupo__pestana--activa,
+.ia-pestanas-grupo__pestana--activa:hover {
+  color: var(--crm-acento-fuerte);
+  background-color: var(--crm-superficie);
+  box-shadow: 0 1px 3px rgba(31, 36, 51, 0.08), 0 0 0 1px var(--crm-acento-borde);
 }
 
 // Con el selector arriba (pantalla angosta), las pestañas del grupo repetían lo mismo y en el celular bajaban de línea

@@ -182,3 +182,15 @@
     }
   }
 }
+
+// El input no puede pedir su ancho intrínseco (≈ 20 caracteres): con el icono y el «+57» delante, la caja del
+// celular se salía de su columna en el diálogo.
+.campo__caja {
+  min-width: 0;
+}
+
+.campo__caja > .campo__control {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+}

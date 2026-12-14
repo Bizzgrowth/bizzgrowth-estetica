@@ -1,0 +1,452 @@
+@use 'sass:color';
+@use 'colors' as *;
+
+//*****************************************************************//
+//**** TEMA · Bizzgrowth Estética (referencia de diseño)       ****//
+//*****************************************************************//
+// Dashboard claro y aireado: fondo frío con manchas de degradado muy suaves,
+// tarjetas de vidrio (blanco translúcido con desenfoque), Inter en todo,
+// iconos de línea y un solo acento (`$marca-acento`, en `_colors.scss`).
+// Va al final de `styles.scss`: redefine los tokens que ya usan las pantallas
+// (`--crm-*`, `--mat-sys-*`) en vez de tocar pantalla por pantalla.
+
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fuentes/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('/assets/fuentes/inter-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('/assets/fuentes/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700 800; font-display: swap; src: url('/assets/fuentes/inter-latin-700-normal.woff2') format('woff2'); }
+// Gráficas y algún componente aún piden «Open Sans» por nombre: se resuelve a
+// Inter local, así no se descarga nada externo ni cae a la fuente del sistema.
+@font-face { font-family: 'Open Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fuentes/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sans'; font-style: normal; font-weight: 500 600; font-display: swap; src: url('/assets/fuentes/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sans'; font-style: normal; font-weight: 700 800; font-display: swap; src: url('/assets/fuentes/inter-latin-700-normal.woff2') format('woff2'); }
+
+// Tonos derivados del acento. El relleno de los botones es un poco más hondo
+// que el acento puro para que el texto blanco pase AA (≥ 4,5:1).
+$-acento-boton-a: color.mix(#000000, $marca-acento, 22%);
+$-acento-boton-b: color.mix(#000000, $marca-acento, 12%);
+$-acento-fuerte: color.mix(#000000, $marca-acento, 28%);
+$-acento-logo-a: color.mix(#000000, $marca-acento, 8%);
+$-acento-logo-b: color.mix(#ffffff, $marca-acento, 30%);
+$-fuente: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+:root {
+  // ── Acento (una sola fuente: `$marca-acento`) ──
+  --crm-acento-marca: #{$marca-acento};
+  --crm-acento: #{$core-primary-primary40};
+  --crm-acento-fuerte: #{$-acento-fuerte};
+  --crm-acento-suave: #{$core-primary-primary95};
+  --crm-acento-tenue: #{$core-primary-primary98};
+  --crm-acento-borde: #{$core-primary-primary87};
+  --crm-acento-degradado: linear-gradient(135deg, #{$-acento-logo-a} 0%, #{$-acento-logo-b} 100%);
+  --crm-boton-degradado: linear-gradient(135deg, #{$-acento-boton-a} 0%, #{$-acento-boton-b} 100%);
+  --crm-boton-sombra: 0 6px 16px -6px #{rgba($marca-acento, 0.6)};
+  --crm-campo-halo: 0 0 0 4px #{rgba($marca-acento, 0.16)};
+
+  // ── Tonos de apoyo: anillos, canales y estados (base, fondo pastel, texto) ──
+  --crm-tono-azul: #{$marca-acento};
+  --crm-tono-azul-fondo: #{$core-primary-primary95};
+  --crm-tono-azul-texto: #{$-acento-fuerte};
+  --crm-tono-teal: #{$marca-teal};
+  --crm-tono-teal-fondo: #{$core-aqua-aqua95};
+  --crm-tono-teal-texto: #{$core-aqua-aqua30};
+  --crm-tono-ambar: #{$marca-ambar};
+  --crm-tono-ambar-fondo: #{$core-warning-warning95};
+  --crm-tono-ambar-texto: #{$core-warning-warning30};
+  --crm-tono-verde: #{$marca-verde};
+  --crm-tono-verde-fondo: #{$core-success-success95};
+  --crm-tono-verde-texto: #{$core-success-success30};
+  --crm-tono-morado: #{$marca-morado};
+  --crm-tono-morado-fondo: #{$core-tertiary-tertiary95};
+  --crm-tono-morado-texto: #{$core-tertiary-tertiary30};
+  --crm-tono-rosa: #{$marca-rosa};
+  --crm-tono-rosa-fondo: #{$core-rose-rose95};
+  --crm-tono-rosa-texto: #{$core-rose-rose30};
+  --crm-tono-gris: #{$core-neutral-variant-neutral-variant70};
+
+  // ── Superficies ──
+  --crm-fondo: #{$core-neutral-variant-neutral-variant99};
+  --crm-superficie: #ffffff;
+  --crm-superficie-tenue: #f7f9fd;
+  --crm-superficie-hover: #{$core-primary-primary98};
+  // Vidrio: blanco translúcido, desenfoque de 18 px, borde blanco fino.
+  --crm-vidrio: rgba(255, 255, 255, 0.72);
+  --crm-vidrio-fuerte: rgba(255, 255, 255, 0.86);
+  --crm-vidrio-borde: rgba(255, 255, 255, 0.9);
+  --crm-vidrio-desenfoque: blur(18px) saturate(140%);
+
+  // ── Texto ──
+  --crm-texto: #{$marca-texto};
+  --crm-texto-titulo: #{$marca-texto};
+  --crm-texto-suave: #{$marca-texto-suave};
+  --crm-texto-tenue: #{$marca-texto-tenue};
+  --crm-gris-decorativo: #{$marca-gris-decorativo};
+
+  // ── Bordes ──
+  --crm-borde: #e4e7ef;
+  --crm-borde-suave: #edf0f5;
+  --crm-borde-fuerte: #d3d7e1;
+
+  // ── Estados: píldora pastel con el texto del mismo color, más oscuro ──
+  --crm-exito: #{$core-success-success30};
+  --crm-exito-fondo: #{$core-success-success95};
+  --crm-aviso: #{$core-warning-warning30};
+  --crm-aviso-fondo: #{$core-warning-warning95};
+  --crm-error: #{$core-error-error30};
+  --crm-error-fondo: #{$core-error-error95};
+  --crm-info: #{$-acento-fuerte};
+  --crm-info-fondo: #{$core-primary-primary95};
+  --crm-neutro: #{$marca-texto-tenue};
+  --crm-neutro-fondo: #f0f2f6;
+
+  // ── Formas y sombras ──
+  --crm-radio-s: 9px;
+  --crm-radio-m: 12px;
+  --crm-radio-l: 20px;
+  --crm-campo-radio: 10px;
+  --crm-sombra-s: 0 1px 2px rgba(31, 36, 51, 0.04);
+  --crm-sombra-m: 0 8px 30px rgba(31, 36, 51, 0.06);
+  --crm-sombra-l: 0 20px 50px -14px rgba(31, 36, 51, 0.2);
+  --crm-e5: 1.5rem;
+  --crm-e6: 2rem;
+
+  // Barra lateral flotante de solo iconos y cabecera sin fondo.
+  --crm-sidebar-ancho-plegado: 5.5rem;
+  --crm-header-alto: 5.25rem;
+}
+
+//*****************************************************************//
+//**** Material: color, forma y tipografía                      ****//
+//*****************************************************************//
+html {
+  --mat-sys-primary: #{$core-primary-primary40};
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #{$core-primary-primary95};
+  --mat-sys-on-primary-container: #{$-acento-fuerte};
+  --mat-sys-inverse-primary: #{$core-primary-primary80};
+  --mat-sys-surface-tint: #{$core-primary-primary40};
+  --mat-sys-secondary: #{$core-secondary-secondary50};
+  --mat-sys-secondary-container: #{$core-primary-primary95};
+  --mat-sys-on-secondary-container: #{$-acento-fuerte};
+  --mat-sys-surface: #ffffff;
+  --mat-sys-surface-container-lowest: #ffffff;
+  --mat-sys-surface-container-low: #f7f9fd;
+  --mat-sys-surface-container: #f2f5fa;
+  --mat-sys-surface-container-high: #edf0f6;
+  --mat-sys-surface-container-highest: #e7ebf2;
+  --mat-sys-on-surface: #{$marca-texto};
+  --mat-sys-on-surface-variant: #{$marca-texto-tenue};
+  --mat-sys-outline: #{$core-neutral-variant-neutral-variant60};
+  --mat-sys-outline-variant: #e4e7ef;
+  --mat-sys-background: #{$core-neutral-variant-neutral-variant99};
+  --mat-sys-error: #{$core-error-error40};
+  --mat-sys-tertiary: #{$core-tertiary-tertiary40};
+  --mat-sys-tertiary-container: #{$core-tertiary-tertiary95};
+  --mat-sys-on-tertiary-container: #{$core-tertiary-tertiary20};
+  --mat-sys-inverse-surface: #{$crm-azul-profundo};
+  --mat-sys-inverse-on-surface: #ffffff;
+  --mat-sys-shadow: #1f2433;
+
+  // Formas: diálogos y tarjetas de 20 px, botones de 10 px, chips en píldora.
+  --mat-dialog-container-shape: 20px;
+  --mat-card-elevated-container-shape: 20px;
+  --mat-card-outlined-container-shape: 20px;
+  --mat-card-filled-container-shape: 20px;
+  --mat-button-filled-container-shape: 10px;
+  --mat-button-outlined-container-shape: 10px;
+  --mat-button-protected-container-shape: 10px;
+  --mat-button-text-container-shape: 10px;
+  --mat-button-tonal-container-shape: 10px;
+  --mat-chip-container-shape-radius: 999px;
+  --mat-menu-container-shape: 14px;
+  --mat-datepicker-calendar-container-shape: 18px;
+  --mat-select-container-elevation-shadow: var(--crm-sombra-l);
+  --mat-autocomplete-container-elevation-shadow: var(--crm-sombra-l);
+  --mat-menu-container-elevation-shadow: var(--crm-sombra-l);
+  --mat-outlined-text-field-container-shape: 10px;
+  --mat-form-field-outlined-container-shape: 10px;
+  --mat-form-field-outlined-outline-color: #dfe3ec;
+  --mat-form-field-outlined-hover-outline-color: #{$core-neutral-variant-neutral-variant60};
+  --mat-form-field-outlined-focus-outline-color: #{$core-primary-primary40};
+
+  // Botón de contorno: blanco con borde fino y texto oscuro (secundario).
+  --mat-button-outlined-outline-color: #dfe3ec;
+  --mat-button-outlined-label-text-color: #{$marca-texto};
+  --mat-button-outlined-label-text-weight: 600;
+  --mat-button-filled-label-text-weight: 600;
+  --mat-button-text-label-text-weight: 600;
+  --mat-button-text-label-text-color: #{$-acento-fuerte};
+
+  // Tooltip: tinta oscura fría.
+  --mat-tooltip-container-color: #{$crm-azul-profundo};
+  --mat-tooltip-container-shape: 8px;
+
+  // Toast de Material (snack-bar), por si alguna pantalla lo usa.
+  --mat-snack-bar-container-shape: 14px;
+  --mat-snack-bar-container-color: #{$crm-azul-profundo};
+  --mat-snack-bar-supporting-text-color: #ffffff;
+  --mat-snack-bar-button-color: #{$core-primary-primary80};
+
+  // Pestañas: indicador y texto activo en el acento.
+  --mat-tab-active-indicator-color: #{$core-primary-primary40};
+  --mat-tab-active-label-text-color: #{$-acento-fuerte};
+  --mat-tab-active-focus-label-text-color: #{$-acento-fuerte};
+  --mat-tab-active-hover-label-text-color: #{$-acento-fuerte};
+  --mat-tab-active-focus-indicator-color: #{$core-primary-primary40};
+  --mat-tab-active-hover-indicator-color: #{$core-primary-primary40};
+  --mat-tab-inactive-label-text-color: #{$marca-texto-tenue};
+  --mat-tab-label-text-weight: 600;
+  --mat-tab-divider-color: transparent;
+
+  // Interruptores y casillas.
+  --mat-slide-toggle-selected-track-color: #{$core-primary-primary40};
+  --mat-slide-toggle-selected-hover-track-color: #{$core-primary-primary40};
+  --mat-slide-toggle-selected-focus-track-color: #{$core-primary-primary40};
+  --mat-slide-toggle-selected-pressed-track-color: #{$core-primary-primary40};
+}
+
+body {
+  font-family: $-fuente;
+  color: $marca-texto;
+  background-color: $core-neutral-variant-neutral-variant99;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// Inter en todo, también en los títulos (antes iban en serif).
+html body :is(h1, h2, h3, h4, .mat-mdc-card-title, .mat-mdc-dialog-title) {
+  font-family: $-fuente !important;
+  letter-spacing: -0.01em;
+  color: var(--crm-texto-titulo);
+}
+
+//*****************************************************************//
+//**** Fondo con manchas de degradado muy suaves                ****//
+//*****************************************************************//
+// Azuladas y lavanda, fijas detrás de todo (la referencia). Se pintan una sola
+// vez en el contenedor del panel: el contenido se desplaza por encima.
+.crm-fondo-degradado,
+html body .disposicion {
+  background-color: #f5f7fb;
+  background-image:
+    radial-gradient(60rem 40rem at 0% 0%, #{rgba($marca-acento, 0.1)} 0%, transparent 60%),
+    radial-gradient(48rem 36rem at 100% 6%, #{rgba($marca-morado, 0.09)} 0%, transparent 62%),
+    radial-gradient(52rem 40rem at 72% 100%, #{rgba($marca-acento, 0.08)} 0%, transparent 60%),
+    radial-gradient(40rem 32rem at 12% 96%, #{rgba($marca-teal, 0.06)} 0%, transparent 60%);
+  background-attachment: fixed;
+}
+
+//*****************************************************************//
+//**** Tarjetas de vidrio                                       ****//
+//*****************************************************************//
+@mixin vidrio {
+  background-color: var(--crm-vidrio);
+  -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+  backdrop-filter: var(--crm-vidrio-desenfoque);
+  border: 1px solid var(--crm-vidrio-borde);
+  border-radius: var(--crm-radio-l);
+  box-shadow: var(--crm-sombra-m);
+}
+
+html body .crm-tarjeta,
+html body .crm-vidrio,
+html body .mat-mdc-card {
+  @include vidrio;
+}
+
+// Cabeceras de tarjeta: 15 px, semibold.
+html body :is(.crm-tarjeta__titulo, .bloque__titulo, .tarjeta__titulo, .mat-mdc-card-title) {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+//*****************************************************************//
+//**** Botones                                                  ****//
+//*****************************************************************//
+// Primario: relleno de acento con sombra del mismo color. Secundario: blanco
+// con borde fino. Radios de 10 px (la escala de la referencia va de 9 a 12).
+html body .mat-mdc-unelevated-button:not(:disabled):not(.mat-warn),
+html body .mat-mdc-raised-button:not(:disabled):not(.mat-warn) {
+  background: var(--crm-boton-degradado);
+  box-shadow: var(--crm-boton-sombra);
+  color: #ffffff;
+}
+
+html body .mat-mdc-unelevated-button:not(:disabled):not(.mat-warn):hover,
+html body .mat-mdc-raised-button:not(:disabled):not(.mat-warn):hover {
+  background: var(--crm-acento-fuerte);
+  box-shadow: 0 8px 20px -6px #{rgba($marca-acento, 0.7)};
+}
+
+html body .mat-mdc-outlined-button:not(:disabled) {
+  background-color: #ffffff;
+  border-color: #dfe3ec;
+  box-shadow: var(--crm-sombra-s);
+
+  &:hover {
+    border-color: var(--crm-acento-borde);
+    background-color: var(--crm-acento-tenue);
+  }
+}
+
+html body .mat-mdc-button-base.mat-warn.mat-mdc-unelevated-button:not(:disabled) {
+  box-shadow: 0 6px 16px -6px #{rgba($marca-rojo, 0.55)};
+}
+
+//*****************************************************************//
+//**** Campos                                                   ****//
+//*****************************************************************//
+html body .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+  background-color: #ffffff;
+  border-radius: 10px;
+}
+
+html body .mat-mdc-form-field-focus-overlay {
+  background-color: transparent;
+}
+
+//*****************************************************************//
+//**** Diálogos, menús, listas y paneles flotantes              ****//
+//*****************************************************************//
+html body .mat-mdc-dialog-surface {
+  border-radius: 20px !important;
+  border: 1px solid var(--crm-vidrio-borde);
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+  backdrop-filter: var(--crm-vidrio-desenfoque);
+}
+
+html body .mat-mdc-dialog-container .mat-mdc-dialog-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+html body .mat-mdc-dialog-container .mat-mdc-dialog-actions {
+  border-top-color: var(--crm-borde-suave);
+}
+
+html body .cdk-overlay-pane .mat-mdc-select-panel,
+html body .cdk-overlay-pane .mat-mdc-autocomplete-panel,
+html body .mat-mdc-menu-panel {
+  border-radius: 14px !important;
+  border: 1px solid var(--crm-borde-suave);
+}
+
+html body .cdk-overlay-pane .mat-mdc-select-panel,
+html body .cdk-overlay-pane .mat-mdc-autocomplete-panel {
+  padding: 6px;
+}
+
+html body .mat-mdc-option {
+  border-radius: 9px;
+}
+
+html body .mat-mdc-option.mat-mdc-option-active,
+html body .mat-mdc-option:hover:not(.mdc-list-item--disabled),
+html body .mat-mdc-menu-item:not([disabled]):hover {
+  background-color: var(--crm-acento-tenue);
+}
+
+html body .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) .mdc-list-item__primary-text {
+  color: var(--crm-acento-fuerte);
+}
+
+.cdk-overlay-dark-backdrop {
+  background: rgba(31, 36, 51, 0.3);
+  backdrop-filter: blur(3px);
+}
+
+// Menú del avatar: vidrio, como la barra.
+.menu-usuario-panel {
+  --mat-menu-container-color: #ffffff;
+
+  &.mat-mdc-menu-panel {
+    background-color: #ffffff;
+  }
+}
+
+.mat-mdc-tooltip .mat-mdc-tooltip-surface {
+  box-shadow: 0 6px 18px rgba(31, 36, 51, 0.22);
+  font-weight: 500;
+}
+
+//*****************************************************************//
+//**** Píldoras de estado y tablas aireadas                     ****//
+//*****************************************************************//
+html body .crm-badge {
+  padding: 0.1875rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+html body .crm-badge__punto {
+  display: none;
+}
+
+html body .tabla {
+  thead th {
+    padding: 0.875rem var(--crm-e4);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--crm-texto-tenue);
+    background-color: rgba(247, 249, 253, 0.92);
+    border-bottom-color: var(--crm-borde-suave);
+  }
+
+  tbody td,
+  tbody th {
+    padding: 0.875rem var(--crm-e4);
+    border-bottom-color: var(--crm-borde-suave);
+  }
+}
+
+html body .tabla-caja__pie {
+  background-color: transparent;
+}
+
+// Encabezados de tabla de Material, con el mismo aire.
+html body .mat-mdc-table {
+  background: transparent;
+}
+
+html body .mat-mdc-header-cell {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-tenue);
+}
+
+//*****************************************************************//
+//**** Detalles                                                 ****//
+//*****************************************************************//
+// Foco visible y amable.
+html body :is(a, button, [role='tab'], [role='button'], .mat-mdc-select, input[type='checkbox'], input[type='radio']):focus-visible {
+  outline: 2px solid #{rgba($marca-acento, 0.6)};
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #{rgba($marca-acento, 0.18)};
+}
+
+html body input[type='checkbox'],
+html body input[type='radio'] {
+  accent-color: #{$core-primary-primary40};
+}
+
+// Resaltado de búsqueda en el tono pastel del acento.
+html body mark.search-text-highlight,
+html body mark.search-text-highlight--active,
+html body mark.search-highlight,
+html body mark.text-highlight {
+  background: #{rgba($marca-ambar, 0.3)};
+}
+
+// Avatares: iniciales sobre pastel, sin fotos.
+html body .initials-avatar {
+  background-color: var(--crm-acento-suave);
+  color: var(--crm-acento-fuerte);
+  font-weight: 700;
+}

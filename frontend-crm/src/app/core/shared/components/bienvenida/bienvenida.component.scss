@@ -417,13 +417,16 @@
   }
 }
 
-/* Aura: intermedio sobrio. Sin animaciones decorativas; solo un fundido al salir. */
+/* Intermedio sobrio. Sin animaciones decorativas; solo un fundido al salir. Fondo frío del panel. */
 .bienvenida--aura {
-  background: #FDFAF7;
+  background-color: #f5f7fb;
+  background-image:
+    radial-gradient(48rem 36rem at 0% 0%, color-mix(in srgb, var(--crm-tono-azul) 14%, transparent) 0%, transparent 62%),
+    radial-gradient(44rem 34rem at 100% 100%, color-mix(in srgb, var(--crm-tono-morado) 12%, transparent) 0%, transparent 62%);
   *, & { animation: none !important; filter: none !important; }
   .bienvenida__bloque { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; opacity: 1; transform: none; }
-  .bienvenida__logo-aura { width: 64px; height: 64px; }
-  .bienvenida__saludo { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 2rem; color: #2B1A21; margin: 0; opacity: 1; filter: none; }
-  .bienvenida__marca-texto { color: #8A7178; font-size: 0.9375rem; letter-spacing: 0.02em; margin: 0; opacity: 1; filter: none; }
+  .bienvenida__logo-aura { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 28%; background: var(--crm-acento-degradado); box-shadow: var(--crm-boton-sombra); color: #ffffff; font-size: 1.875rem; font-weight: 700; }
+  .bienvenida__saludo { font-weight: 700; font-size: 2rem; letter-spacing: -0.02em; color: var(--crm-texto-titulo); margin: 0; opacity: 1; filter: none; }
+  .bienvenida__marca-texto { color: var(--crm-texto-tenue); font-size: 0.9375rem; letter-spacing: 0.02em; margin: 0; opacity: 1; filter: none; }
 }
 .bienvenida--aura.bienvenida--saliendo { opacity: 0; transition: opacity 0.25s ease; }

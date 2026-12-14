@@ -8,7 +8,7 @@
 // - Tamaños proporcionales con clamp(): crecen con la ventana dentro de un
 //   mínimo y un máximo, en lugar de saltar entre valores fijos.
 // Campos con la especificación (etiqueta fija arriba, caja
-//   de 50px con icono, borde #efe4e4, radio 12px, halo azul al enfocar).
+//   de 50px con icono, borde fino, radio 10px, halo azul al enfocar).
 // - Animación de entrada corta (≤ 700 ms) que se apaga si la persona pidió
 //   menos movimiento en su sistema.
 
@@ -39,10 +39,8 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
   overflow: hidden;
   isolation: isolate;
   padding: var(--marca-relleno);
-  color: var(--crm-texto-titulo, #2B1A21);
-  // Mismo degradado que el sidebar (azul de marca → `#2B1A21`), para que
-  // entrar y trabajar se vean como la misma aplicación (a prueba).
-  background: linear-gradient(180deg, #fdfaf7 0%, #f6e4ea 100%);
+  color: var(--crm-texto-titulo);
+  background: transparent;
 }
 
 // Halos de luz que se mueven despacio: dan profundidad sin distraer.
@@ -59,7 +57,7 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
     right: -22%;
     width: clamp(18rem, 38vw, 34rem);
     aspect-ratio: 1;
-    background: radial-gradient(circle, rgba(176, 87, 122, 0.1), transparent 68%);
+    background: radial-gradient(circle, var(--crm-acento-tenue), transparent 68%);
   }
 
   &--dos {
@@ -67,7 +65,7 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
     left: -18%;
     width: clamp(16rem, 30vw, 28rem);
     aspect-ratio: 1;
-    background: radial-gradient(circle, rgba(176, 87, 122, 0.07), transparent 70%);
+    background: radial-gradient(circle, var(--crm-acento-tenue), transparent 70%);
     animation-delay: -8s;
   }
 }
@@ -82,7 +80,7 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
 
   path {
     fill: none;
-    stroke: rgba(176, 87, 122, 0.22);
+    stroke: var(--crm-acento-borde);
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -118,7 +116,7 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
   --logotipo-espacio: 1rem;
   --logotipo-nombre: clamp(1.375rem, 0.9rem + 1vw, 1.75rem);
   --logotipo-sufijo: 0.9375rem;
-  --logotipo-sufijo-color: #B0577A;
+  --logotipo-sufijo-color: var(--crm-acento);
   --logotipo-sufijo-opacidad: 1;
 }
 
@@ -154,7 +152,7 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
     width: 2rem;
     height: 2rem;
     border-radius: var(--crm-radio-m);
-    background-color: rgba(176, 87, 122, 0.1);
+    background-color: var(--crm-acento-tenue);
   }
 }
 
@@ -406,7 +404,7 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
   border-color: var(--crm-error);
 
   &:focus-within {
-    box-shadow: 0 0 0 4px rgba(99, 45, 0, 0.12);
+    box-shadow: 0 0 0 4px rgba(229, 72, 77, 0.14);
   }
 }
 
@@ -427,7 +425,7 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
 
   &:not([disabled]):hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(176, 87, 122, 0.28);
+    box-shadow: var(--crm-boton-sombra);
   }
 
   &:not([disabled]):active {
@@ -797,18 +795,53 @@ $curva: cubic-bezier(0.2, 0, 0.2, 1);
 }
 
 
-/* Aura: pantalla de entrada sobria (sin halos, pulso ni animaciones decorativas). */
+/* Pantalla de entrada sobria (sin halos, pulso ni animaciones decorativas), con el lenguaje del panel: fondo frío con
+   manchas suaves de azul y lavanda, el formulario en una tarjeta de vidrio y el isotipo cuadrado con el degradado del
+   acento (referencia de diseño). */
 .entrar, .entrar * { animation: none !important; }
 .entrar__pulso, .entrar__pulso-movil, .entrar__halo { display: none !important; }
+.entrar {
+  background-color: #f5f7fb;
+  background-image:
+    radial-gradient(48rem 36rem at 0% 0%, color-mix(in srgb, var(--crm-tono-azul) 14%, transparent) 0%, transparent 62%),
+    radial-gradient(44rem 34rem at 100% 10%, color-mix(in srgb, var(--crm-tono-morado) 12%, transparent) 0%, transparent 62%),
+    radial-gradient(46rem 34rem at 60% 100%, color-mix(in srgb, var(--crm-tono-azul) 9%, transparent) 0%, transparent 60%);
+}
 .entrar__marca--aura {
-  background: #FBF6F1 !important;
+  background: transparent !important;
   background-image: none !important;
-  border-right: 1px solid #EFE6E1;
-  color: #3B1F2B;
+  color: var(--crm-texto-titulo);
 }
 .entrar__marca--aura .entrar__marca-contenido { display: flex; flex-direction: column; gap: 1.25rem; }
-.entrar__logo-aura { width: 72px; height: 72px; }
-.entrar__nombre-aura { margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 2.25rem; line-height: 1.15; color: #3B1F2B; }
-.entrar__marca--aura .entrar__lema { margin: 0; font-size: 1.0625rem; font-weight: 400; line-height: 1.5; color: #8A7178; max-width: 26rem; }
-.entrar__marca--aura .entrar__lema::before { content: ''; display: block; width: 2.5rem; height: 2px; background: #C9A46A; margin-bottom: 1.25rem; }
-.entrar__logo-movil-aura { width: 28px; height: 28px; }
+.entrar__logo-aura,
+.entrar__logo-movil-aura {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 28%;
+  background: var(--crm-acento-degradado);
+  box-shadow: var(--crm-boton-sombra);
+  color: #ffffff;
+  font-weight: 700;
+  line-height: 1;
+}
+.entrar__logo-aura { width: 64px; height: 64px; font-size: 1.875rem; }
+.entrar__logo-movil-aura { width: 32px; height: 32px; font-size: 0.9375rem; }
+.entrar__nombre-aura { margin: 0; font-weight: 700; font-size: 2.25rem; line-height: 1.15; letter-spacing: -0.02em; color: var(--crm-texto-titulo); }
+.entrar__marca--aura .entrar__lema { margin: 0; font-size: 1.0625rem; font-weight: 400; line-height: 1.5; color: var(--crm-texto-tenue); max-width: 26rem; }
+.entrar__marca--aura .entrar__lema::before { content: ''; display: block; width: 2.5rem; height: 3px; border-radius: 3px; background: var(--crm-acento-degradado); margin-bottom: 1.25rem; }
+
+// En escritorio, el formulario va en una tarjeta de vidrio.
+@media (min-width: 48rem) {
+  .entrar__caja {
+    box-sizing: border-box;
+    max-width: 29rem;
+    padding: 2.25rem 2.25rem 2rem;
+    border-radius: 22px;
+    background-color: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+    backdrop-filter: var(--crm-vidrio-desenfoque);
+    border: 1px solid var(--crm-vidrio-borde);
+    box-shadow: var(--crm-sombra-m);
+  }
+}

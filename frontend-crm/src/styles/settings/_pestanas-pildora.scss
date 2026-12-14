@@ -1,0 +1,76 @@
+// Pestañas de un módulo como control segmentado sobre una píldora de vidrio (referencia de diseño): el grupo es una
+// cápsula translúcida y la pestaña activa, una baldosa blanca con el texto en el acento. Es el mismo diseño que
+// `pestanas-modulo` y las pestañas de «IA»; las pantallas con su propio tablist lo usan con estos mixins, al final de su
+// hoja para ganarle a las reglas de subrayado de antes.
+
+/// El contenedor `role="tablist"`. Con `$envolver: false` no parte línea (para los que se deslizan de lado).
+@mixin grupo($envolver: true) {
+  display: inline-flex;
+  gap: 0.125rem;
+  justify-self: start;
+  align-self: flex-start;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--crm-vidrio-borde);
+  border-radius: 14px;
+  background-color: var(--crm-vidrio-fuerte);
+  -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+  backdrop-filter: var(--crm-vidrio-desenfoque);
+  box-shadow: var(--crm-sombra-s);
+  box-sizing: border-box;
+  @if $envolver {
+    flex-wrap: wrap;
+  } @else {
+    flex-wrap: nowrap;
+  }
+}
+
+/// Cada `role="tab"`.
+@mixin pestana {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e1);
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--crm-texto-suave);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  &::after {
+    content: none;
+  }
+
+  &:hover {
+    color: var(--crm-texto-titulo);
+    background-color: var(--crm-acento-tenue);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+/// La pestaña elegida.
+@mixin activa {
+  &,
+  &:hover {
+    color: var(--crm-acento-fuerte);
+    background-color: var(--crm-superficie);
+    box-shadow:
+      0 1px 3px rgba(31, 36, 51, 0.08),
+      0 0 0 1px var(--crm-acento-borde);
+  }
+}

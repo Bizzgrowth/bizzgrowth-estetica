@@ -271,7 +271,7 @@ legend.campo__etiqueta {
 
   &:focus-within {
     border-color: var(--crm-acento);
-    box-shadow: var(--crm-campo-halo, 0 0 0 4px rgba(176, 87, 122, 0.14));
+    box-shadow: var(--crm-campo-halo, 0 0 0 4px rgba(59, 130, 246, 0.14));
   }
 
   &:has(:disabled),

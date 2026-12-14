@@ -3,11 +3,11 @@
 // de la propia vista (container query), no de la ventana.
 
 :host {
-  --mes-borde: var(--crm-agenda-borde, #efe4e4);
+  --mes-borde: var(--crm-agenda-borde, #e6e9f0);
   --mes-fondo: var(--crm-agenda-fondo, #fdfaf7);
-  --mes-texto: var(--crm-agenda-texto, #2b1a21);
+  --mes-texto: var(--crm-agenda-texto, #2e3140);
   --mes-texto-suave: var(--crm-agenda-texto-suave, #66535a);
-  --mes-activo-fondo: var(--crm-agenda-activo-fondo, #f6e4ea);
+  --mes-activo-fondo: var(--crm-agenda-activo-fondo, #eef4ff);
   // Domingos y festivos: el número en rojo (6,6:1 sobre blanco, legible como texto).
   --mes-festivo: var(--crm-agenda-sin-llegar, #8e5400);
 

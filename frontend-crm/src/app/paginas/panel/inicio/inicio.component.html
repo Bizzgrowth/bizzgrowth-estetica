@@ -1,114 +1,10 @@
-<!-- Sin botón «Actualizar»: los datos se refrescan solos cada 60 s con la
-     pestaña visible y al volver a ella (core/shared/datos/recurso.ts). -->
-<app-cabecera-pagina [titulo]="titulo()" [descripcion]="descripcion()" />
+<!-- El saludo («Hola, Ana» y la fecha) va en la cabecera del panel; este título lo nombra para el lector de pantalla.
+     Sin botón «Actualizar»: los datos se refrescan solos cada 60 s con la pestaña visible (core/shared/datos/recurso.ts). -->
+<h1 class="visualmente-oculto">{{ titulo() }}</h1>
 
-<!-- «Tu día»: lo que hay que hacer hoy, primero. Cada bloque sale solo con el permiso de su módulo. Columnas que
-     fluyen (sin huecos entre filas): dos o tres según el ancho, una en el celular. -->
-@if (hayTuDia()) {
-  <section class="seccion tu-dia" aria-labelledby="tu-dia-titulo" data-tu-dia>
-    <h2 class="seccion__titulo" id="tu-dia-titulo">Tu día</h2>
-    <div class="tu-dia__columnas">
-      @if (verTareas()) {
-        <app-tareas-de-hoy />
-      }
-      <!-- Agenda de hoy (GET /api/agenda/citas) -->
-      @if (verAgenda()) {
-        <app-bloque-tablero
-          data-bloque="agenda"
-          titulo="Citas de hoy"
-          descripcion="Citas registradas en el CRM para hoy, por hora."
-          icono="agenda"
-          ruta="/panel/agenda"
-          textoRuta="Ver la agenda"
-          [estado]="citas"
-          momento="ahora"
-        >
-          @if (citas.datos(); as lista) {
-            @if (lista.length === 0) {
-              <app-estado-vacio
-                icono="agenda"
-                titulo="No hay citas para hoy"
-                descripcion="Cuando agendes una asesoría o un control, aparecerá aquí."
-              />
-            } @else {
-              <ul class="chips" aria-label="Citas de hoy por estado">
-                @for (conteo of estadosCitas(); track conteo.estado) {
-                  <li>
-                    <app-badge-estado [estado]="conteo.estado" [etiqueta]="conteo.etiqueta + ': ' + conteo.total" />
-                  </li>
-                }
-              </ul>
-              <ul class="filas filas--desplazable">
-                @for (cita of lista; track cita.id) {
-                  <li class="fila">
-                    <span class="fila__hora crm-cifra">{{ hora(cita.inicio) }}</span>
-                    <span class="fila__principal">
-                      <span class="fila__titulo">{{ cita.motivo }}</span>
-                      <span class="fila__detalle">{{ etiquetaTipoCita(cita.tipo) }}</span>
-                    </span>
-                    <app-badge-estado [estado]="cita.estado" [etiqueta]="etiquetaEstadoCita(cita.estado)" />
-                  </li>
-                }
-              </ul>
-            }
-          }
-        </app-bloque-tablero>
-      }
-      <!-- Lo más urgente (misma respuesta de GET /api/scoring/panel-leads) -->
-      @if (verLeads()) {
-        <app-bloque-tablero
-          data-bloque="urgentes"
-          titulo="Lo más urgente"
-          [descripcion]="alcanceLeads()"
-          icono="alerta"
-          [estado]="leads"
-          momento="ahora"
-          [filas]="[1, 2, 3, 4]"
-        >
-          @if (leads.datos(); as datos) {
-            @if (urgentes().length === 0) {
-              <p class="todo-bien">
-                <app-icono nombre="exito" [tamanoIcono]="18" />
-                Todos los leads están dentro del tiempo de primera respuesta.
-              </p>
-            } @else {
-              <ul class="filas">
-                @for (fila of urgentes(); track fila.leadId) {
-                  <li class="fila">
-                    <span class="fila__principal">
-                      <span class="fila__titulo">{{ fila.nombre }}</span>
-                      <span class="fila__detalle">
-                        {{ etiquetaCanal(fila.canal) }} · {{ fila.asesora?.nombre ?? 'Sin asignar' }}
-                      </span>
-                    </span>
-                    <app-badge-estado [tonoBadge]="tonoNivel(fila.nivel)" [etiqueta]="rotuloNivel(fila.nivel)" />
-                    <span class="fila__dato crm-cifra" [attr.data-tono]="tonoSlaLead(fila)">{{ esperaLead(fila) }}</span>
-                  </li>
-                }
-              </ul>
-              @if (cuantosUrgentes() > urgentes().length) {
-                <p class="nota">Y {{ cuantosUrgentes() - urgentes().length }} más en Leads, vista «Por tiempo de respuesta».</p>
-              }
-            }
-            @if (datos.truncado) {
-              <p class="nota nota--aviso">
-                Hay más leads activos de los que se pueden mostrar: las cifras cuentan solo los primeros {{ datos.total }}.
-              </p>
-            }
-          }
-        </app-bloque-tablero>
-      }
-    </div>
-  </section>
-}
-
-@if (hayNegocio()) {
-<section class="seccion" aria-labelledby="negocio-titulo" data-como-va>
-  <div class="seccion__cabecera">
-    <h2 class="seccion__titulo" id="negocio-titulo">Cómo va el negocio</h2>
-  @if (mostrarPeriodo()) {
-    <!-- Periodo de lo que dice «Últimos N días». Cambiarlo vuelve a pedir las
-         cifras sin recargar; lo de «Ahora» no depende de él. -->
+<div class="inicio" appAparecer>
+  <!-- Periodo de lo que dice «Últimos N días». Cambiarlo vuelve a pedir sin recargar; lo de «Ahora» no depende de él. -->
+  <div class="barra-periodo">
     <fieldset class="periodo">
       <legend class="visualmente-oculto">Periodo de las cifras</legend>
       @for (opcion of periodos; track opcion) {
@@ -126,109 +22,195 @@
         </label>
       }
     </fieldset>
-  }
   </div>
-  <div class="tablero" appAparecer>
-    <!-- Cifras principales (GET /api/panel/metricas) -->
-    @if (hayCifras()) {
-      <section class="cifras" aria-label="Cifras principales" [attr.aria-busy]="metricas.primeraCarga()">
-        @if (metricas.error() && !metricas.tieneDatos()) {
-          <div class="crm-tarjeta cifras__error" role="alert" data-error-metricas>
-            <app-icono nombre="error" [tamanoIcono]="20" />
-            <p class="cifras__error-texto">
-              <strong>No pudimos cargar las cifras.</strong>
-              {{ metricas.error() }}
-            </p>
-            <button matButton type="button" (click)="metricas.recargar()">Reintentar</button>
-          </div>
-        }
 
-        @if (mostrarLeads()) {
-          <article class="crm-tarjeta cifra" data-cifra="leads">
-            <header class="cifra__cabecera">
-              <span class="cifra__icono" aria-hidden="true"><app-icono nombre="leads" [tamanoIcono]="18" /></span>
-              <h2 class="cifra__titulo">Leads nuevos</h2>
-              <app-marca-tiempo [momento]="periodo()" />
-            </header>
-            @if (metricas.datos()?.leads; as leads) {
-              <div class="cifra__cuerpo">
-                <p class="cifra__valor crm-cifra">{{ numero(leads.total) }}</p>
-                <app-grafica-area class="cifra__mini" [serie]="leads.serie" [mini]="true" />
-              </div>
-              @if (diferenciaLeads(); as diferencia) {
-                <p class="cifra__pie cifra__diferencia" [attr.data-sentido]="diferencia.sentido" data-diferencia>
-                  <span class="cifra__flecha" aria-hidden="true">{{ flecha(diferencia.sentido) }}</span>
-                  @if (diferencia.cifra) {
-                    <strong class="crm-cifra">{{ diferencia.cifra }}</strong>
-                  }
-                  {{ diferencia.texto }}
-                </p>
-              }
-            } @else if (metricas.primeraCarga()) {
-              <ng-container *ngTemplateOutlet="esqueletoCifra" />
-            } @else {
-              <p class="cifra__valor">—</p>
-            }
-          </article>
-        }
-
-        @if (mostrarConversion()) {
-          <article class="crm-tarjeta cifra" data-cifra="conversion">
-            <header class="cifra__cabecera">
-              <span class="cifra__icono" aria-hidden="true"><app-icono nombre="pipeline" [tamanoIcono]="18" /></span>
-              <h2 class="cifra__titulo">Conversión a cliente</h2>
-              <app-marca-tiempo [momento]="periodo()" />
-            </header>
-            @if (metricas.datos()?.conversion; as conversion) {
-              <p class="cifra__valor crm-cifra">{{ numero(conversion.porcentaje) }} %</p>
-              <p class="cifra__pie">{{ textoConversion(conversion, periodo()) }}</p>
-            } @else if (metricas.primeraCarga()) {
-              <ng-container *ngTemplateOutlet="esqueletoCifra" />
-            } @else {
-              <p class="cifra__valor">—</p>
-            }
-          </article>
-        }
-
-        @if (mostrarClientes()) {
-          <article class="crm-tarjeta cifra" data-cifra="clientes">
-            <header class="cifra__cabecera">
-              <span class="cifra__icono" aria-hidden="true"><app-icono nombre="clientes" [tamanoIcono]="18" /></span>
-              <h2 class="cifra__titulo">{{ ahora()?.clientes?.propios ? 'Tus clientes' : 'Clientes' }}</h2>
-              <app-marca-tiempo momento="ahora" />
-            </header>
-            @if (ahora()?.clientes; as clientes) {
-              <p class="cifra__valor crm-cifra">{{ numero(clientes.total) }}</p>
-              <!-- Con ámbito «propios» (asesora, profesional) cuenta solo las suyas: no se dice «del negocio». -->
-              <p class="cifra__pie" data-pie-clientes>{{ clientes.propios ? 'Las que creaste, agendaste o atiendes' : 'Registrados en el negocio' }}</p>
-            } @else if (estadoAhora.primeraCarga()) {
-              <ng-container *ngTemplateOutlet="esqueletoCifra" />
-            } @else {
-              <p class="cifra__valor">—</p>
-            }
-          </article>
-        }
-
-        <!-- Falló el refresco de fondo: las cifras son las últimas buenas. -->
-        @if (metricas.error() && metricas.tieneDatos()) {
-          <p class="cifras__aviso" role="status">No pudimos actualizar las cifras. Son las de las {{ horaMetricas() }}.</p>
-        }
-      </section>
+  <!-- 1 · Cinco cifras con anillo. Cada una con el permiso de su módulo. -->
+  <section class="cifras" aria-label="Cifras principales" data-cifras>
+    @if (metricas.error() && !metricas.tieneDatos()) {
+      <div class="crm-tarjeta cifras__error" role="alert" data-error-metricas>
+        <app-icono nombre="error" [tamanoIcono]="20" />
+        <p class="cifras__error-texto">
+          <strong>No pudimos cargar las cifras.</strong>
+          {{ metricas.error() }}
+        </p>
+        <button matButton type="button" (click)="metricas.recargar()">Reintentar</button>
+      </div>
     }
 
-    <!-- Leads que entraron por día (GET /api/panel/metricas · leads) -->
+    @if (verAgenda()) {
+      <app-anillo-kpi
+        data-cifra="ia"
+        tono="azul"
+        icono="bot"
+        [cargando]="citasPeriodo.primeraCarga()"
+        [valor]="iaEquipo() ? numero(iaEquipo()!.ia) : null"
+        rotulo="Citas agendadas por la IA"
+        [porcentaje]="iaEquipo()?.porcentajeIa ?? null"
+        [textoAnillo]="iaEquipo() ? iaEquipo()!.porcentajeIa + ' % de las ' + iaEquipo()!.total + ' citas del periodo' : ''"
+      >
+        @if (iaEquipo(); as resumen) {
+          <p class="cifra__pie"><strong>{{ resumen.porcentajeIa }} %</strong> de {{ numero(resumen.total) }} citas</p>
+        }
+      </app-anillo-kpi>
+    }
+
     @if (mostrarLeads()) {
+      <app-anillo-kpi
+        data-cifra="leads"
+        tono="teal"
+        icono="leads"
+        [cargando]="metricas.primeraCarga()"
+        [valor]="metricas.datos()?.leads ? numero(metricas.datos()!.leads!.total) : null"
+        rotulo="Leads nuevos"
+        [porcentaje]="metricas.datos()?.conversion?.porcentaje ?? null"
+        [textoAnillo]="metricas.datos()?.conversion ? metricas.datos()!.conversion!.porcentaje + ' % pasó a cliente' : ''"
+      >
+        @if (diferenciaLeads(); as diferencia) {
+          <p class="cifra__pie cifra__diferencia" [attr.data-sentido]="diferencia.sentido" data-diferencia>
+            <span class="cifra__flecha" aria-hidden="true">{{ flecha(diferencia.sentido) }}</span>
+            @if (diferencia.cifra) {
+              <strong class="crm-cifra">{{ diferencia.cifra }}</strong> vs. periodo anterior
+            } @else {
+              Igual que el periodo anterior
+            }
+          </p>
+        }
+      </app-anillo-kpi>
+    }
+
+    @if (verAgenda()) {
+      <app-anillo-kpi
+        data-cifra="citas-hoy"
+        tono="verde"
+        icono="agenda"
+        [cargando]="calendarioHoy.primeraCarga()"
+        [valor]="citasHoy() ? numero(citasHoy()!.length) : null"
+        rotulo="Citas de hoy"
+        [porcentaje]="confirmacion()?.porcentaje ?? null"
+        [textoAnillo]="confirmacion() ? confirmacion()!.porcentaje + ' % ya confirmaron' : ''"
+      >
+        @if (confirmacion(); as tasa) {
+          <p class="cifra__pie">
+            @if (tasa.porConfirmar > 0) {
+              <strong>{{ tasa.porConfirmar }}</strong> por confirmar
+            } @else {
+              Todas confirmadas
+            }
+          </p>
+        }
+      </app-anillo-kpi>
+    }
+
+    @if (verPagos()) {
+      <app-anillo-kpi
+        data-cifra="senas"
+        tono="ambar"
+        icono="pago"
+        [cargando]="senas.primeraCarga()"
+        [valor]="senas.datos() ? numero(senas.datos()!.pendientes) : null"
+        rotulo="Señas pendientes"
+        [porcentaje]="senas.datos()?.porcentajeValidadas ?? null"
+        [textoAnillo]="senas.datos() ? senas.datos()!.porcentajeValidadas + ' % de las señas ya validadas' : ''"
+      >
+        @if (senas.datos(); as resumen) {
+          <p class="cifra__pie"><strong>{{ resumen.porValidar }}</strong> por validar</p>
+        }
+      </app-anillo-kpi>
+    }
+
+    @if (verSeguimiento()) {
+      <app-anillo-kpi
+        data-cifra="seguimiento"
+        tono="morado"
+        icono="seguimiento"
+        [cargando]="seguimiento.primeraCarga()"
+        [valor]="seguimiento.datos() ? numero(seguimiento.datos()!.pendientes) : null"
+        rotulo="Seguimientos para hoy"
+        [porcentaje]="seguimiento.datos()?.porcentajeEnPlazo ?? null"
+        [textoAnillo]="seguimiento.datos() ? seguimiento.datos()!.porcentajeEnPlazo + ' % dentro de su plazo' : ''"
+      >
+        @if (seguimiento.datos(); as resumen) {
+          <p class="cifra__pie">
+            @if (resumen.fueraDePlazo > 0) {
+              <strong>{{ resumen.fueraDePlazo }}</strong> fuera de plazo
+            } @else {
+              Todos a tiempo
+            }
+          </p>
+        }
+      </app-anillo-kpi>
+    } @else if (mostrarClientes()) {
+      <app-anillo-kpi
+        data-cifra="clientes"
+        tono="morado"
+        icono="clientes"
+        [cargando]="estadoAhora.primeraCarga()"
+        [valor]="ahora()?.clientes ? numero(ahora()!.clientes!.total) : null"
+        [rotulo]="ahora()?.clientes?.propios ? 'Tus clientes' : 'Clientes'"
+      >
+        @if (ahora()?.clientes; as clientes) {
+          <!-- Con ámbito «propios» (asesora, profesional) cuenta solo las suyas: no se dice «del negocio». -->
+          <p class="cifra__pie" data-pie-clientes>{{ clientes.propios ? 'Las que creaste, agendaste o atiendes' : 'Registrados en el negocio' }}</p>
+        }
+      </app-anillo-kpi>
+    }
+
+    <!-- Falló el refresco de fondo: las cifras son las últimas buenas. -->
+    @if (metricas.error() && metricas.tieneDatos()) {
+      <p class="cifras__aviso" role="status">No pudimos actualizar las cifras. Son las de las {{ horaMetricas() }}.</p>
+    }
+  </section>
+
+  <!-- 2 · Citas de la IA frente al equipo, confirmación de hoy y lo más urgente. -->
+  <div class="fila fila--media">
+    @if (verAgenda()) {
       <app-bloque-tablero
-        class="tablero__ancho"
+        class="fila__ancha"
+        data-bloque="ia-equipo"
+        titulo="Citas agendadas: agente IA y equipo"
+        icono="grafica"
+        ruta="/panel/agenda"
+        textoRuta="Ver la agenda"
+        [estado]="citasPeriodo"
+        [momento]="periodo()"
+        [altoGrafica]="15"
+      >
+        @if (iaEquipo(); as resumen) {
+          @if (resumen.total === 0) {
+            <app-estado-vacio
+              icono="agenda"
+              [titulo]="'No hay citas en los últimos ' + periodo() + ' días'"
+              descripcion="Cuando el agente o el equipo agenden, verás aquí cuántas citas pone cada uno por día."
+            />
+          } @else {
+            <div class="serie">
+              <dl class="serie__resumen">
+                <div class="serie__dato serie__dato--ia">
+                  <dt>Agente IA</dt>
+                  <dd class="crm-cifra" data-total-ia>{{ numero(resumen.ia) }}</dd>
+                </div>
+                <div class="serie__dato">
+                  <dt>Equipo</dt>
+                  <dd class="crm-cifra" data-total-equipo>{{ numero(resumen.equipo) }}</dd>
+                </div>
+              </dl>
+              <app-grafica-ia-equipo [serie]="serieCitas()" />
+            </div>
+          }
+        }
+      </app-bloque-tablero>
+    } @else if (mostrarLeads()) {
+      <!-- Sin agenda, el lugar de la gráfica lo toman los leads que entraron por día. -->
+      <app-bloque-tablero
+        class="fila__ancha"
         data-bloque="leads-periodo"
         titulo="Leads que entraron"
-        descripcion="Cuántos leads llegaron cada día del periodo."
         icono="leads"
         [ruta]="rutaLeads()"
         textoRuta="Ver leads"
         [estado]="metricas"
         [momento]="periodo()"
-        [altoGrafica]="17"
+        [altoGrafica]="15"
       >
         @if (metricas.datos()?.leads; as leads) {
           @if (leads.total === 0) {
@@ -238,30 +220,109 @@
               descripcion="Cuando entre uno, verás aquí cuántos llegan cada día."
             />
           } @else {
-            <div class="serie">
-              <dl class="serie__resumen">
-                <div class="serie__dato">
-                  <dt>Total del periodo</dt>
-                  <dd class="crm-cifra" data-total-periodo>{{ numero(leads.total) }}</dd>
+            <app-grafica-area [serie]="leads.serie" />
+          }
+        }
+      </app-bloque-tablero>
+    }
+
+    @if (verAgenda()) {
+      <app-bloque-tablero
+        data-bloque="confirmacion"
+        titulo="Confirmación de hoy"
+        icono="confirmar"
+        [estado]="calendarioHoy"
+        momento="ahora"
+        [altoGrafica]="12"
+      >
+        @if (confirmacion(); as tasa) {
+          @if (tasa.confirmadas + tasa.porConfirmar === 0) {
+            <app-estado-vacio icono="agenda" titulo="No hay citas para hoy" descripcion="Cuando haya, verás aquí cuántas ya confirmaron." />
+          } @else {
+            <div class="confirmacion">
+              <app-medidor [valor]="tasa.porcentaje" [rotulo]="tasa.confirmadas + ' de ' + (tasa.confirmadas + tasa.porConfirmar) + ' confirmadas'" />
+              <div class="siguiente" data-siguiente>
+                <span class="siguiente__icono" aria-hidden="true"><app-icono nombre="informacion" [tamanoIcono]="16" /></span>
+                <div class="siguiente__textos">
+                  <p class="siguiente__titulo">Siguiente paso</p>
+                  @if (tasa.porConfirmar > 0) {
+                    <p class="siguiente__texto">
+                      {{ tasa.porConfirmar === 1 ? "Falta 1" : "Faltan " + tasa.porConfirmar }} por confirmar.
+                      @if (recordatorios.datos() === true) {
+                        Los recordatorios automáticos están encendidos.
+                      } @else if (recordatorios.datos() === false) {
+                        Los recordatorios automáticos están apagados: escríbeles hoy.
+                      }
+                    </p>
+                    <a matButton="filled" class="siguiente__accion" routerLink="/panel/agenda/por-confirmar">Ver por confirmar</a>
+                  } @else {
+                    <p class="siguiente__texto">Todas las citas de hoy están confirmadas.</p>
+                  }
                 </div>
-                <div class="serie__dato">
-                  <dt>Promedio diario</dt>
-                  <dd class="crm-cifra">{{ numero(leads.promedioDiario) }}</dd>
-                </div>
-              </dl>
-              <app-grafica-area [serie]="leads.serie" />
+              </div>
             </div>
           }
         }
       </app-bloque-tablero>
     }
 
+    <!-- Lo más urgente (misma respuesta de GET /api/scoring/panel-leads) -->
+    @if (verLeads()) {
+      <app-bloque-tablero
+        data-bloque="urgentes"
+        titulo="Lo más urgente"
+        [descripcion]="alcanceLeads()"
+        icono="alerta"
+        [estado]="leads"
+        momento="ahora"
+        [filas]="[1, 2, 3, 4]"
+      >
+        @if (leads.datos(); as datos) {
+          @if (urgentes().length === 0) {
+            <p class="todo-bien">
+              <app-icono nombre="exito" [tamanoIcono]="18" />
+              Todos los leads están dentro del tiempo de primera respuesta.
+            </p>
+          } @else {
+            <ul class="personas">
+              @for (fila of urgentes(); track fila.leadId) {
+                <li class="persona">
+                  <span class="avatar" [attr.data-tono]="tonoNivel(fila.nivel)" aria-hidden="true">{{ iniciales(fila.nombre) }}</span>
+                  <span class="persona__textos">
+                    <span class="persona__nombre">{{ fila.nombre }}</span>
+                    <span class="persona__detalle">{{ etiquetaCanal(fila.canal) }} · {{ fila.asesora?.nombre ?? 'Sin asignar' }}</span>
+                  </span>
+                  <span class="persona__lado">
+                    <app-badge-estado [tonoBadge]="tonoNivel(fila.nivel)" [etiqueta]="rotuloNivel(fila.nivel)" />
+                    <span class="persona__espera crm-cifra" [attr.data-tono]="tonoSlaLead(fila)">{{ esperaLead(fila) }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+            @if (cuantosUrgentes() > urgentes().length) {
+              <p class="nota">Y {{ cuantosUrgentes() - urgentes().length }} más en Leads, vista «Por tiempo de respuesta».</p>
+            }
+          }
+          @if (datos.truncado) {
+            <p class="nota nota--aviso">
+              Hay más leads activos de los que se pueden mostrar: las cifras cuentan solo los primeros {{ datos.total }}.
+            </p>
+          }
+          <div class="accion-pie">
+            <a matButton="filled" routerLink="/panel/leads" [queryParams]="{ vista: 'respuesta' }" data-atender>Atender leads</a>
+          </div>
+        }
+      </app-bloque-tablero>
+    }
+  </div>
+
+  <!-- 3 · Canales, tratamientos, citas de hoy y tareas. -->
+  <div class="fila fila--baja">
     <!-- Leads activos por canal (GET /api/panel/metricas · porCanal) -->
     @if (mostrarCanal()) {
       <app-bloque-tablero
         data-bloque="canal"
         titulo="Leads activos por canal"
-        descripcion="Por dónde llegaron los leads que siguen abiertos."
         icono="conversaciones"
         [ruta]="rutaLeads()"
         textoRuta="Ver leads"
@@ -273,91 +334,43 @@
           @if (totalCanales(porCanal) === 0) {
             <app-estado-vacio icono="conversaciones" titulo="No hay leads activos" descripcion="Cuando entre uno, verás aquí por dónde llegó." />
           } @else {
-            <app-grafica-dona class="grafica-bloque" [canales]="porCanal" />
+            <ul class="columnas" aria-label="Leads activos por canal">
+              @for (fila of canales(); track fila.canal) {
+                <li class="columnas__item" [attr.data-canal]="fila.canal">
+                  <span class="columnas__valor crm-cifra">{{ numero(fila.cantidad) }}</span>
+                  <span class="columnas__pista" aria-hidden="true">
+                    <span class="columnas__barra" [style.height.%]="(fila.cantidad / maximoCanal()) * 100" [style.background-color]="fila.color"></span>
+                  </span>
+                  <!-- El logo del canal bajo la barra (como la referencia); el nombre va para el lector y al pasar el mouse. -->
+                  <span class="columnas__logo" [attr.title]="fila.nombre" aria-hidden="true"><app-logo-canal [canal]="fila.canal" [tamano]="26" /></span>
+                  <span class="visualmente-oculto">{{ fila.nombre }}: {{ fila.porcentaje }} %</span>
+                </li>
+              }
+            </ul>
           }
         }
       </app-bloque-tablero>
     }
 
-    <!-- Embudo de conversión (GET /api/panel/metricas · embudo) -->
-    @if (mostrarEmbudo()) {
+    @if (verAgenda()) {
       <app-bloque-tablero
-        data-bloque="embudo"
-        titulo="Embudo de conversión"
-        descripcion="Hasta dónde llegaron los leads que entraron en el periodo."
-        icono="pipeline"
-        [estado]="metricas"
+        data-bloque="tratamientos"
+        titulo="Tratamientos más pedidos"
+        icono="servicios"
+        [estado]="citasPeriodo"
         [momento]="periodo()"
-        [altoGrafica]="14"
+        [filas]="[1, 2, 3, 4]"
       >
-        @if (metricas.datos()?.embudo; as embudo) {
-          @if (cohorteVacia(embudo)) {
-            <app-estado-vacio
-              icono="pipeline"
-              [titulo]="'No entró ningún lead en los últimos ' + periodo() + ' días'"
-              descripcion="El embudo sigue a los leads del periodo hasta que se vuelven clientes."
-            />
+        @if (citasPeriodo.datos()) {
+          @if (tratamientos().length === 0) {
+            <app-estado-vacio icono="servicios" titulo="Aún no hay citas en el periodo" descripcion="Cuando las haya, verás aquí qué tratamientos se piden más." />
           } @else {
-            <app-grafica-embudo class="grafica-bloque" [etapas]="embudo" />
-          }
-        }
-      </app-bloque-tablero>
-    }
-
-    <!-- Leads por atender según el plazo de respuesta (GET /api/panel/metricas · sla). Es el
-         único bloque que lleva a «Por tiempo de respuesta»: los demás no repiten el enlace. -->
-    @if (mostrarSla()) {
-      <app-bloque-tablero
-        data-bloque="sla"
-        titulo="Leads por atender"
-        descripcion="Tiempo de primera respuesta de los leads activos."
-        icono="reloj"
-        [ruta]="rutaLeads()"
-        [consulta]="{ vista: 'respuesta' }"
-        textoRuta="Ver tiempos de respuesta"
-        [estado]="estadoAhora"
-        momento="ahora"
-        [altoGrafica]="7"
-      >
-        @if (ahora()?.sla; as sla) {
-          @if (totalSla(sla) === 0) {
-            <app-estado-vacio icono="reloj" titulo="No hay leads por atender" descripcion="Cuando entre un lead nuevo, verás aquí si se responde a tiempo." />
-          } @else {
-            <app-grafica-sla class="grafica-bloque" [sla]="sla" />
-          }
-        }
-      </app-bloque-tablero>
-    }
-
-    <!-- Por temperatura (GET /api/scoring/panel-leads) -->
-    @if (verLeads()) {
-      <app-bloque-tablero
-        data-bloque="temperatura"
-        titulo="Por temperatura"
-        [descripcion]="alcanceLeads()"
-        icono="temperatura"
-        ruta="/panel/leads"
-        [consulta]="{ vista: 'temperatura' }"
-        textoRuta="Ver por temperatura"
-        [estado]="leads"
-        momento="ahora"
-      >
-        @if (leads.datos(); as datos) {
-          @if (datos.total === 0) {
-            <app-estado-vacio
-              icono="temperatura"
-              titulo="No hay leads activos"
-              descripcion="Cuando entre un lead nuevo, aparecerá aquí con su temperatura."
-            />
-          } @else {
-            <ul class="barras">
-              @for (tramo of temperaturas(); track tramo.clave) {
-                <li class="barras__fila">
-                  <span class="barras__rotulo">{{ tramo.etiqueta }}</span>
-                  <span class="barras__pista" aria-hidden="true">
-                    <span class="barras__relleno" [attr.data-tono]="tramo.tono" [style.width.%]="tramo.ancho"></span>
-                  </span>
-                  <span class="barras__valor crm-cifra">{{ tramo.total }}</span>
+            <ul class="ranking">
+              @for (fila of tratamientos(); track fila.nombre) {
+                <li class="ranking__fila" [attr.data-tono]="fila.tono">
+                  <span class="ranking__nombre">{{ fila.nombre }}</span>
+                  <span class="ranking__total crm-cifra">{{ fila.total }}</span>
+                  <span class="ranking__pista" aria-hidden="true"><span class="ranking__barra" [style.width.%]="fila.ancho"></span></span>
                 </li>
               }
             </ul>
@@ -366,54 +379,174 @@
       </app-bloque-tablero>
     }
 
-    <!-- Carga por asesora (misma respuesta de GET /api/scoring/panel-leads).
-         Cierra el tablero a lo ancho. -->
-    @if (verLeads()) {
+    @if (verAgenda()) {
       <app-bloque-tablero
-        class="tablero__cierre"
-        data-bloque="carga"
-        titulo="Carga por asesora"
-        descripcion="Leads activos de cada asesora; primero quien tiene más vencidos."
-        icono="usuarios"
-        [estado]="leads"
+        data-bloque="agenda"
+        titulo="Citas de hoy"
+        icono="agenda"
+        ruta="/panel/agenda"
+        textoRuta="Ver la agenda"
+        [estado]="calendarioHoy"
         momento="ahora"
+        [filas]="[1, 2, 3, 4]"
       >
-        @if (leads.tieneDatos()) {
-          @if (carga().length === 0) {
-            <app-estado-vacio icono="usuarios" titulo="Sin leads asignados" descripcion="Cuando haya leads activos, verás aquí cómo se reparten." />
+        @if (citasHoy(); as lista) {
+          @if (lista.length === 0) {
+            <app-estado-vacio icono="agenda" titulo="No hay citas para hoy" descripcion="Cuando agendes una asesoría o un control, aparecerá aquí." />
           } @else {
-            <ul class="carga">
-              @for (fila of carga(); track fila.clave) {
-                <li class="carga__fila">
-                  <span class="carga__nombre" [class.carga__nombre--sin-asignar]="fila.sinAsignar">{{ fila.nombre }}</span>
-                  <span class="barras__pista carga__pista" aria-hidden="true">
-                    <span class="barras__relleno" data-tono="info" [style.width.%]="fila.ancho"></span>
+            <ul class="personas personas--desplazable">
+              @for (cita of lista; track cita.id) {
+                <li class="persona" [attr.data-cita]="cita.id">
+                  <span class="persona__hora crm-cifra">{{ cita.hora }}</span>
+                  <span class="persona__textos">
+                    <span class="persona__nombre">{{ cita.clienta }}</span>
+                    <span class="persona__detalle">
+                      <span class="punto-profesional" [style.background-color]="cita.color" aria-hidden="true"></span>
+                      <span class="persona__corte">{{ cita.tratamiento }} · {{ cita.profesional }}</span>
+                    </span>
                   </span>
-                  <span class="carga__total crm-cifra">{{ fila.total }}</span>
-                  <span class="carga__chips">
-                    @if (fila.vencidos > 0) {
-                      <app-badge-estado tonoBadge="error" [etiqueta]="plural(fila.vencidos, 'vencido', 'vencidos')" />
-                    }
-                    @if (fila.porVencer > 0) {
-                      <app-badge-estado tonoBadge="aviso" [etiqueta]="fila.porVencer + ' por vencer'" />
-                    }
-                    @if (fila.calientes > 0) {
-                      <app-badge-estado tonoBadge="info" [etiqueta]="plural(fila.calientes, 'caliente', 'calientes')" />
-                    }
-                  </span>
+                  <app-badge-estado [tonoBadge]="tonoEstadoHoy(cita.estado)" [etiqueta]="etiquetaEstadoHoy(cita.estado)" />
                 </li>
               }
             </ul>
           }
         }
       </app-bloque-tablero>
+    }
+
+    @if (verTareas()) {
+      <app-tareas-de-hoy />
     }
   </div>
-</section>
-}
 
-<!-- Esqueleto de una cifra mientras llega la primera respuesta. -->
-<ng-template #esqueletoCifra>
-  <span class="crm-skeleton cifra__esqueleto cifra__esqueleto--valor" aria-hidden="true" data-esqueleto></span>
-  <span class="crm-skeleton cifra__esqueleto cifra__esqueleto--pie" aria-hidden="true"></span>
-</ng-template>
+  <!-- 4 · Leads y equipo: lo que ya tenía el tablero y la referencia no trae. -->
+  @if (hayDetalleLeads()) {
+    <section class="seccion" aria-labelledby="detalle-leads-titulo" data-detalle-leads>
+      <h2 class="seccion__titulo" id="detalle-leads-titulo">Leads y equipo</h2>
+      <div class="fila fila--detalle">
+        <!-- Embudo de conversión (GET /api/panel/metricas · embudo) -->
+        @if (mostrarEmbudo()) {
+          <app-bloque-tablero
+            data-bloque="embudo"
+            titulo="Embudo de conversión"
+            descripcion="Hasta dónde llegaron los leads que entraron en el periodo."
+            icono="pipeline"
+            [estado]="metricas"
+            [momento]="periodo()"
+            [altoGrafica]="14"
+          >
+            @if (metricas.datos()?.embudo; as embudo) {
+              @if (cohorteVacia(embudo)) {
+                <app-estado-vacio
+                  icono="pipeline"
+                  [titulo]="'No entró ningún lead en los últimos ' + periodo() + ' días'"
+                  descripcion="El embudo sigue a los leads del periodo hasta que se vuelven clientes."
+                />
+              } @else {
+                <app-grafica-embudo class="grafica-bloque" [etapas]="embudo" />
+              }
+            }
+          </app-bloque-tablero>
+        }
+
+        <!-- Único bloque que lleva a «Por tiempo de respuesta» con ese texto. -->
+        @if (mostrarSla()) {
+          <app-bloque-tablero
+            data-bloque="sla"
+            titulo="Leads por atender"
+            descripcion="Tiempo de primera respuesta de los leads activos."
+            icono="reloj"
+            [ruta]="rutaLeads()"
+            [consulta]="{ vista: 'respuesta' }"
+            textoRuta="Ver tiempos de respuesta"
+            [estado]="estadoAhora"
+            momento="ahora"
+            [altoGrafica]="7"
+          >
+            @if (ahora()?.sla; as sla) {
+              @if (totalSla(sla) === 0) {
+                <app-estado-vacio icono="reloj" titulo="No hay leads por atender" descripcion="Cuando entre un lead nuevo, verás aquí si se responde a tiempo." />
+              } @else {
+                <app-grafica-sla class="grafica-bloque" [sla]="sla" />
+              }
+            }
+          </app-bloque-tablero>
+        }
+
+        <!-- Por temperatura (GET /api/scoring/panel-leads) -->
+        @if (verLeads()) {
+          <app-bloque-tablero
+            data-bloque="temperatura"
+            titulo="Por temperatura"
+            [descripcion]="alcanceLeads()"
+            icono="temperatura"
+            ruta="/panel/leads"
+            [consulta]="{ vista: 'temperatura' }"
+            textoRuta="Ver por temperatura"
+            [estado]="leads"
+            momento="ahora"
+          >
+            @if (leads.datos(); as datos) {
+              @if (datos.total === 0) {
+                <app-estado-vacio icono="temperatura" titulo="No hay leads activos" descripcion="Cuando entre un lead nuevo, aparecerá aquí con su temperatura." />
+              } @else {
+                <ul class="barras">
+                  @for (tramo of temperaturas(); track tramo.clave) {
+                    <li class="barras__fila">
+                      <span class="barras__rotulo">{{ tramo.etiqueta }}</span>
+                      <span class="barras__pista" aria-hidden="true">
+                        <span class="barras__relleno" [attr.data-tono]="tramo.tono" [style.width.%]="tramo.ancho"></span>
+                      </span>
+                      <span class="barras__valor crm-cifra">{{ tramo.total }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </app-bloque-tablero>
+        }
+
+        <!-- Carga por asesora (misma respuesta de GET /api/scoring/panel-leads) -->
+        @if (verLeads()) {
+          <app-bloque-tablero
+            data-bloque="carga"
+            titulo="Carga por asesora"
+            descripcion="Leads activos de cada asesora; primero quien tiene más vencidos."
+            icono="usuarios"
+            [estado]="leads"
+            momento="ahora"
+          >
+            @if (leads.tieneDatos()) {
+              @if (carga().length === 0) {
+                <app-estado-vacio icono="usuarios" titulo="Sin leads asignados" descripcion="Cuando haya leads activos, verás aquí cómo se reparten." />
+              } @else {
+                <ul class="carga">
+                  @for (fila of carga(); track fila.clave) {
+                    <li class="carga__fila">
+                      <span class="carga__nombre" [class.carga__nombre--sin-asignar]="fila.sinAsignar">{{ fila.nombre }}</span>
+                      <span class="barras__pista carga__pista" aria-hidden="true">
+                        <span class="barras__relleno" data-tono="info" [style.width.%]="fila.ancho"></span>
+                      </span>
+                      <span class="carga__total crm-cifra">{{ fila.total }}</span>
+                      <span class="carga__chips">
+                        @if (fila.vencidos > 0) {
+                          <app-badge-estado tonoBadge="error" [etiqueta]="plural(fila.vencidos, 'vencido', 'vencidos')" />
+                        }
+                        @if (fila.porVencer > 0) {
+                          <app-badge-estado tonoBadge="aviso" [etiqueta]="fila.porVencer + ' por vencer'" />
+                        }
+                        @if (fila.calientes > 0) {
+                          <app-badge-estado tonoBadge="info" [etiqueta]="plural(fila.calientes, 'caliente', 'calientes')" />
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </app-bloque-tablero>
+        }
+      </div>
+    </section>
+  }
+</div>

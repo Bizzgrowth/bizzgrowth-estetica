@@ -16,7 +16,17 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="logotipo" [class.logotipo--compacto]="!conTexto" [class.logotipo--propio]="!!nombre">
-      @if (logo) {
+      @if (monograma) {
+        <span
+          class="logotipo__marca logotipo__monograma"
+          [style.width.px]="tamano"
+          [style.height.px]="tamano"
+          [style.font-size.px]="tamano * 0.46"
+          role="img"
+          [attr.aria-label]="nombre ?? ''"
+          >{{ monograma }}</span
+        >
+      } @else if (logo) {
         <img
           class="logotipo__marca"
           [src]="logo"
@@ -35,7 +45,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
         role="img"
         aria-label="Bizzgrowth CRM"
       >
-        <rect width="48" height="48" rx="12" fill="#93405f" />
+        <rect width="48" height="48" rx="12" fill="currentColor" class="logotipo__baldosa" />
         <rect x="11" y="26" width="7" height="11" rx="2.5" fill="#ffffff" fill-opacity="0.7" />
         <rect x="20.5" y="19" width="7" height="18" rx="2.5" fill="#ffffff" fill-opacity="0.85" />
         <rect x="30" y="11" width="7" height="26" rx="2.5" fill="#ffffff" />
@@ -60,6 +70,21 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
       .logotipo__marca {
         flex: none;
       }
+      .logotipo__baldosa {
+        color: var(--crm-acento);
+      }
+      /* Isotipo cuadrado con la letra del negocio sobre el degradado del acento (referencia de diseño). */
+      .logotipo__monograma {
+        display: inline-grid;
+        place-items: center;
+        border-radius: 28%;
+        background: var(--crm-acento-degradado);
+        box-shadow: var(--crm-boton-sombra);
+        color: #ffffff;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
       .logotipo__texto {
         display: flex;
         flex-direction: column;
@@ -81,7 +106,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
         opacity: var(--logotipo-sufijo-opacidad, 0.72);
         white-space: nowrap;
       }
-      .logotipo--propio .logotipo__marca {
+      .logotipo--propio img.logotipo__marca {
         border-radius: 50%;
       }
       .logotipo--propio .logotipo__nombre {
@@ -107,4 +132,6 @@ export class LogotipoComponent {
   @Input() subtitulo?: string;
   /** Imagen del logotipo del negocio; sin ella, el isotipo del producto. */
   @Input() logo?: string;
+  /** Letra del isotipo cuadrado; gana a `logo`. */
+  @Input() monograma?: string;
 }

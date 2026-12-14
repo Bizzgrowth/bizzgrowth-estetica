@@ -10,6 +10,7 @@
 // Es seguro repetirlo: si ya existe el servicio AURALAX no vuelve a crear los datos de ejemplo.
 
 import { readFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
 
 function leerEnv() {
   const salida = {};
@@ -159,6 +160,120 @@ const CITAS = [
   [5, '12:00', 3, 2, 'AURAFHI', 'confirmada_local'],
 ];
 
+// ---------- actividad de las dos últimas semanas (para que el Inicio tenga vida) ----------
+// Citas de los 13 días anteriores (las de hoy ya están en la semana de ejemplo), 3 a 5 por día hábil; cerca de 2 de cada 3 las agendó el agente de IA
+// (en la clínica real las crea su cuenta de servicio; aquí se marcan en la base, ver `marcarCitasDeLaIa`). Además,
+// señas por validar y por pagar, seguimientos que tocan hoy y unos leads más por canal. Es seguro repetirlo: cada
+// parte mira si ya está.
+function fechaDia(diasDesdeHoy, hhmm) {
+  const d = new Date(Date.UTC(ahoraBog().getUTCFullYear(), ahoraBog().getUTCMonth(), ahoraBog().getUTCDate()));
+  d.setUTCDate(d.getUTCDate() + diasDesdeHoy);
+  return { iso: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${hhmm}:00-05:00`, dow: d.getUTCDay() };
+}
+// Huecos que no pisan las citas de la semana del ejemplo: [profesional, hora, días de la semana en que trabaja].
+const HUECOS = [[0, '11:30', [1, 2, 3, 4, 5, 6]], [0, '13:00', [1, 2, 3, 4, 5]], [2, '12:00', [1, 3, 5]], [0, '17:00', [1, 2, 3, 4, 5]], [1, '15:30', [2, 4]], [2, '16:30', [1, 3, 5]]];
+const SERVICIOS_RECIENTES = ['AURALAX', 'AURAFLI', 'AURALPI', 'AURAFHI', 'AURALBI', 'AURAVAL', 'AURALAX', 'AURALRO', 'AURAFPE', 'AURALBO', 'AURAFLI', 'AURALMP'];
+const LEADS_RECIENTES = [
+  ['Mónica Arias Tovar', '3900001321', 'facebook', 'Vio el anuncio de diciembre; pregunta por láser piernas.', 'facebook', 'promo-diciembre'],
+  ['Laura Ceballos Mejía', '3900001322', 'referido', 'Recomendada por Sofía Hernández; quiere hidrafacial.', 'referido', null],
+  ['Pilar Restrepo Gaviria', '3900001323', 'facebook', 'Pregunta si el láser sirve en piel morena.', 'facebook', null],
+  ['Sara Lozano Puentes', '3900001324', 'referido', 'Amiga de una clienta; valoración para manchas.', 'referido', null],
+  ['Tatiana Ruiz Becerra', '3900001325', 'instagram', 'Preguntó por la promo piernas + axilas.', 'instagram', 'promo-diciembre'],
+  ['Elena Varela Durán', '3900001326', 'whatsapp', 'Quiere limpieza facial este sábado.', 'organico', null],
+];
+
+/** SQL en la base del CRM de esta instalación (docker compose, desde la carpeta del .env). */
+async function sqlCrm(consulta) {
+  const { execFileSync } = await import('node:child_process');
+  return execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'sh', '-c', 'psql -U "$POSTGRES_USER" -d crm -v ON_ERROR_STOP=1 -tA'], { input: consulta, encoding: 'utf8' });
+}
+
+/**
+ * Cerca de 2 de cada 3 citas de cada día las agendó la IA (entre 55 y 75 %, según el día). Solo las de este negocio
+ * que aún no tienen canal de la IA.
+ */
+async function marcarCitasDeLaIa() {
+  const salida = await sqlCrm(`
+    WITH por_dia AS (
+      SELECT id, row_number() OVER (PARTITION BY (inicio AT TIME ZONE 'America/Bogota')::date ORDER BY inicio, id) AS n,
+             count(*) OVER (PARTITION BY (inicio AT TIME ZONE 'America/Bogota')::date) AS total,
+             extract(doy FROM (inicio AT TIME ZONE 'America/Bogota'))::int AS dia
+        FROM citas WHERE cuenta_id = '${cuentaId}' AND estado NOT IN ('cancelada', 'liberada')
+    )
+    UPDATE citas c SET canal_creacion = 'agente_ia'
+      FROM por_dia p
+     WHERE c.id = p.id AND c.canal_creacion IS DISTINCT FROM 'agente_ia'
+       AND p.n <= greatest(1, round(p.total * (0.55 + (p.dia % 5) * 0.05)))
+    RETURNING c.id;`);
+  return salida.split('\n').filter(Boolean).length;
+}
+
+async function actividadReciente() {
+  console.log('Actividad de las dos últimas semanas…');
+  const profesionales = lista((await intentar('profesionales', () => api('GET', '/agenda/profesionales'))) ?? []);
+  const profsAura = PROFESIONALES.map(([nombre]) => profesionales.find((x) => x.nombre === nombre));
+  const todas = lista((await intentar('clientas', () => api('GET', '/clientes?limite=50'))) ?? []);
+  const clientasAura = CLIENTAS.map(([nombres, primerApellido, , documento]) => todas.find((c) => c.documento === documento || (c.nombres === nombres && c.primerApellido === primerApellido)));
+  const duracion = Object.fromEntries(SERVICIOS.map((x) => [x[0], x[7]]));
+  const nombre = Object.fromEntries(SERVICIOS.map((x) => [x[0], x[1]]));
+
+  // Citas: si ya hay citas hace 8 a 13 días, esta parte ya corrió.
+  const previas = lista((await intentar('citas previas', () => api('GET', `/agenda/citas?desde=${fechaCorta(-13)}&hasta=${fechaCorta(-7)}`))) ?? []);
+  if (previas.length < 8) {
+    let k = 0;
+    for (let d = -13; d <= -1; d += 1) {
+      const { dow } = fechaDia(d, '00:00');
+      if (dow === 0) continue;
+      const cuantas = 3 + ((d + 13) % 3);
+      const huecos = HUECOS.filter(([, , dias]) => dias.includes(dow)).slice(0, cuantas);
+      for (const [ip, hora] of huecos) {
+        const c = clientasAura[(k * 4 + 3) % clientasAura.length]; const p = profsAura[ip]; const codigo = SERVICIOS_RECIENTES[k % SERVICIOS_RECIENTES.length];
+        k += 1;
+        if (!c || !p) continue;
+        const inicio = fechaDia(d, hora).iso;
+        const cita = await intentar(`cita reciente ${inicio}`, () => api('POST', '/agenda/citas', { clienteId: c.id, profesionalId: p.id, tipo: codigo === 'AURAVAL' ? 'asesoria' : 'servicio', motivo: nombre[codigo], inicio: mas(inicio, 0), fin: mas(inicio, duracion[codigo]) }));
+        if (!cita) continue;
+        await intentar('confirmar', () => api('POST', `/agenda/citas/${cita.id}/transicion`, { estado: 'confirmada_local' }));
+        await intentar('cerrar', () => api('POST', `/agenda/citas/${cita.id}/transicion`, { estado: k % 9 === 0 ? 'no_asistio' : 'asistio' }));
+      }
+    }
+    console.log(`  ${k} citas recientes`);
+  }
+  try { console.log(`  ${await marcarCitasDeLaIa()} citas marcadas como agendadas por la IA`); }
+  catch (e) { fallos += 1; console.warn(`  ! marcar citas de la IA (hace falta docker compose con la base): ${String(e.message).slice(0, 200)}`); }
+
+  // Señas: las citas apartadas de esta semana (aún sin seña) piden la suya; 3 ya mandaron el comprobante (por validar)
+  // y las demás esperan el pago.
+  const resumen = await intentar('resumen de pagos', () => api('GET', '/pagos/resumen'));
+  if (resumen && resumen.porValidar.cantidad + resumen.esperandoPago.cantidad < 4) {
+    const proximas = lista((await intentar('citas próximas', () => api('GET', `/agenda/citas?desde=${fechaCorta(0)}&hasta=${fechaCorta(7)}`))) ?? [])
+      .filter((x) => x.estado === 'propuesta').slice(0, 5);
+    for (const [i, cita] of proximas.entries()) {
+      const pago = await intentar('seña reciente', () => api('POST', '/pagos', { clienteId: cita.clienteId, concepto: `Seña · ${cita.motivo}`, montoCop: 50000, citaId: cita.id }));
+      if (pago && i < 3) await intentar('comprobante', () => api('POST', `/pagos/${pago.id}/comprobante`, { nombreArchivo: `comprobante-nequi-${i + 1}.png`, tipoMime: 'image/png', contenidoBase64: png(360, 640) }));
+    }
+  }
+
+  // Seguimientos que tocan hoy: próximas sesiones de láser y el control del hidrafacial, dentro de su plazo.
+  const agenda = lista((await intentar('seguimientos', () => api('GET', '/protocolos/agenda'))) ?? []);
+  if (agenda.length < 6) {
+    const protocolos = lista((await intentar('protocolos', () => api('GET', '/protocolos'))) ?? []);
+    const de = (n) => protocolos.find((x) => x.nombre === n);
+    for (const [prot, ic, hace] of [['Próxima sesión de láser', 6, 36], ['Próxima sesión de láser', 9, 37], ['Próxima sesión de láser axilas', 3, 35], ['Próxima sesión de láser axilas', 14, 38], ['Mantenimiento de hidrafacial', 7, 7], ['Mantenimiento de hidrafacial', 13, 8]]) {
+      const pr = de(prot); const c = clientasAura[ic];
+      if (!pr || !c) continue;
+      await intentar('seguimiento reciente', () => api('POST', '/protocolos/instanciar', { protocoloId: pr.id, clienteId: c.id, profesionalId: profsAura[0]?.id, ejecutadoEn: fechaCorta(-hace) }));
+    }
+  }
+
+  // Unos leads más, para que todos los canales tengan movimiento.
+  const yaLeads = lista((await intentar('leads', () => api('GET', '/leads?limite=50'))) ?? []);
+  for (const [nombreLead, telefono, canal, notas, utmOrigen, utmCampana] of LEADS_RECIENTES) {
+    if (yaLeads.some((l) => l.nombre === nombreLead)) continue;
+    await intentar(`lead ${nombreLead}`, () => api('POST', '/leads', { nombre: nombreLead, telefono, canal, notas, utmOrigen, ...(utmCampana ? { utmCampana } : {}) }));
+  }
+}
+
 // ---------- ejecución ----------
 console.log(`Conectando con ${URL_BASE} como ${EMAIL}…`);
 const sesion = await api('POST', '/sesion', { email: EMAIL, contrasena: CONTRASENA });
@@ -175,7 +290,12 @@ await intentar('nombre del negocio', () => api('PATCH', `/cuentas/${cuentaId}`, 
 
 const existentes = lista(await api('GET', '/servicios/catalogo'));
 const yaCargado = existentes.some((s) => s.codigo === 'AURALAX');
-if (yaCargado && !process.env.FORZAR) { console.log('Ya están los datos de Aura (AURALAX). Nada que crear.'); process.exit(0); }
+if (yaCargado && !process.env.FORZAR) {
+  console.log('Ya están los datos de Aura (AURALAX): solo se completa la actividad reciente.');
+  await actividadReciente();
+console.log(fallos === 0 ? '\nListo.' : `\nTerminó con ${fallos} aviso(s).`);
+  process.exit(0);
+}
 
 // Servicios, precios y ficha para la IA
 console.log('Servicios…');
@@ -276,9 +396,7 @@ console.log(`  ${citas.length} citas`);
 
 // Señas: las citas confirmadas de esta semana tienen su seña; la primera queda por validar.
 console.log('Señas…');
-import('node:zlib');
-const zlib = await import('node:zlib');
-function png(w, h) { const crc = (b) => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } let x = 0xffffffff; for (const v of b) x = t[(x ^ v) & 0xff] ^ (x >>> 8); return (x ^ 0xffffffff) >>> 0; }; const ch = (tipo, datos) => { const l = Buffer.alloc(4); l.writeUInt32BE(datos.length); const td = Buffer.concat([Buffer.from(tipo), datos]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); }; const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2; const filas = []; for (let y = 0; y < h; y++) { const f = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) { const v = (x * 7 + y * 3) % 256; f[1 + x * 3] = 240; f[2 + x * 3] = 240 - (y % 40 === 0 ? 120 : 0); f[3 + x * 3] = v > 250 ? 0 : 245; } filas.push(f); } return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(Buffer.concat(filas))), ch('IEND', Buffer.alloc(0))]).toString('base64'); }
+function png(w, h) { const crc = (b) => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } let x = 0xffffffff; for (const v of b) x = t[(x ^ v) & 0xff] ^ (x >>> 8); return (x ^ 0xffffffff) >>> 0; }; const ch = (tipo, datos) => { const l = Buffer.alloc(4); l.writeUInt32BE(datos.length); const td = Buffer.concat([Buffer.from(tipo), datos]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); }; const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2; const filas = []; for (let y = 0; y < h; y++) { const f = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) { const v = (x * 7 + y * 3) % 256; f[1 + x * 3] = 240; f[2 + x * 3] = 240 - (y % 40 === 0 ? 120 : 0); f[3 + x * 3] = v > 250 ? 0 : 245; } filas.push(f); } return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', ih), ch('IDAT', deflateSync(Buffer.concat(filas))), ch('IEND', Buffer.alloc(0))]).toString('base64'); }
 const PNG = png(360, 640);
 let senas = 0;
 for (const [k, { cita, ic, codigo, estado, dia }] of citas.entries()) {
@@ -329,4 +447,5 @@ await intentar('campaña', () => api('POST', '/campanas', { nombre: 'Te extraña
 await intentar('campaña 2', () => api('POST', '/campanas', { nombre: 'Paquetes a medias: próxima sesión', segmento: 'parcial_con_saldo', mensaje: 'Hola, en Aura Clínica Estética todavía tienes sesiones de tu paquete. Para que el resultado se mantenga, lo ideal es no dejar pasar más de 6 semanas. ¿Te apartamos tu próxima sesión?' }));
 
 }
+await actividadReciente();
 console.log(fallos === 0 ? '\nListo.' : `\nTerminó con ${fallos} aviso(s).`);

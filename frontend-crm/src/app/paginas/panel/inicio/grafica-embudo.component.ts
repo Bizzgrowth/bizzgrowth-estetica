@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import type { Chart, ChartConfiguration, Plugin } from 'chart.js';
 import type { EtapaEmbudoDashboardVista } from '@bizzgrowth-crm/contratos';
-import { AZUL, AZUL_ACTIVO, FabricaGraficas, TEXTO_EJE, TEXTO_TITULO, TOOLTIP_OSCURO } from './fabrica-graficas';
+import { FabricaGraficas, TEXTO_EJE, TEXTO_TITULO, TOOLTIP_CLARO, colorAcento, colorAcentoFuerte } from './fabrica-graficas';
 import { filasEmbudo, numero, textoPasoEmbudo } from './metricas';
 
 /**
@@ -138,8 +138,8 @@ export class GraficaEmbudoComponent implements AfterViewInit, OnDestroy {
         datasets: [
           {
             data: filas.map(fila => fila.cantidad),
-            backgroundColor: AZUL,
-            hoverBackgroundColor: AZUL_ACTIVO,
+            backgroundColor: colorAcento(),
+            hoverBackgroundColor: colorAcentoFuerte(),
             borderRadius: 6,
             borderSkipped: false,
             maxBarThickness: 26,
@@ -162,7 +162,7 @@ export class GraficaEmbudoComponent implements AfterViewInit, OnDestroy {
         },
         plugins: {
           tooltip: {
-            ...TOOLTIP_OSCURO,
+            ...TOOLTIP_CLARO,
             callbacks: {
               title: elementos => {
                 const indice = elementos[0]?.dataIndex;

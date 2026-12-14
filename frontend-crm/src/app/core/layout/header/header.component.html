@@ -1,6 +1,12 @@
 <header class="cabecera">
   <!-- En el celular, el botón «Menú» que abre el menú con los nombres de las secciones (lo pone el panel). -->
   <ng-content select="[cabeceraInicio]" />
+  @if (saludo) {
+    <div class="saludo" data-saludo>
+      <p class="saludo__titulo">Hola, {{ saludo.nombre }} <span class="saludo__mano" aria-hidden="true">👋</span></p>
+      <p class="saludo__linea">{{ saludo.linea }}</p>
+    </div>
+  } @else {
   <nav class="migas" [class.migas--con-padre]="padre >= 0" aria-label="Estás en">
     <ol class="migas__lista">
       @for (miga of migas; track $index; let ultima = $last; let primera = $first) {
@@ -36,10 +42,25 @@
       }
     </ol>
   </nav>
+  }
   @if (negocio) {
     <p class="negocio" data-negocio [attr.title]="negocio">
       <app-icono nombre="cuentas" [tamanoIcono]="16" />
       <span class="negocio__nombre">{{ negocio }}</span>
     </p>
   }
+  <div class="cabecera__derecha">
+    @if (estadoAgente(); as estado) {
+      <a
+        class="agente"
+        [class.agente--pausa]="estado === 'pausa'"
+        routerLink="/panel/ia"
+        data-estado-agente
+        [attr.title]="estado === 'activo' ? 'El agente de IA está respondiendo' : 'El agente de IA está en pausa'"
+      >
+        <span class="agente__punto" aria-hidden="true"></span>
+        <span class="agente__texto">{{ estado === 'activo' ? 'Agente IA activo' : 'Agente IA en pausa' }}</span>
+      </a>
+    }
+  </div>
 </header>

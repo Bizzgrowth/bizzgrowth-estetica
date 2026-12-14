@@ -1,3 +1,4 @@
+@use 'settings/pestanas-pildora' as pildora;
 // «Órdenes»: franja de cifras, vistas, filtros y la lista. Cada orden es una fila con columnas fijas por nombre (no por
 // px) que en una caja angosta se reacomoda en dos renglones. Al abrirla, sus servicios y las dos cuentas (por
 // hacer y por pagar) lado a lado; en celular, una debajo de la otra.
@@ -519,4 +520,21 @@
       }
     }
   }
+}
+
+//*****************************//
+//**** PESTAÑAS EN PÍLDORA DE VIDRIO (rediseño)
+//*****************************//
+// Reemplaza el subrayado de antes por el control segmentado de todo el panel (`settings/_pestanas-pildora.scss`).
+// Doble clase para ganarle a las reglas de arriba, incluidas las de los @media.
+.vistas.vistas {
+  @include pildora.grupo;
+}
+
+.vistas .vista.vista {
+  @include pildora.pestana;
+}
+
+.vistas .vista--activa.vista--activa {
+  @include pildora.activa;
 }

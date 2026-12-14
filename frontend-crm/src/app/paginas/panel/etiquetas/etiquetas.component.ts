@@ -93,7 +93,7 @@ export class EtiquetasComponent {
   readonly titulos = computed(() => this.items().map(e => e.titulo));
 
   readonly titulo = signal('');
-  readonly color = signal('#b0577a');
+  readonly color = signal('#3b82f6');
   readonly descripcion = signal('');
   readonly creando = signal(false);
   /** Errores por campo que devolvió el servidor (o la validación local al enviar). */

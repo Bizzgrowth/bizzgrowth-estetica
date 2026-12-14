@@ -12,14 +12,14 @@ import {
 } from '@angular/core';
 import type { Chart, ChartConfiguration } from 'chart.js';
 import { IconoComponent } from '../../../core/shared/components/icono/icono.component';
-import { FabricaGraficas, TOOLTIP_OSCURO, leerColor } from './fabrica-graficas';
+import { FabricaGraficas, TOOLTIP_CLARO, leerColor } from './fabrica-graficas';
 import { conUnidad, numero, tramosSla, type ClaveSla, type TonoSla } from './metricas';
 
 /** Token de cada tono y su valor de respaldo si el token no se pudiera leer. */
 const COLOR_TONO: Readonly<Record<TonoSla, { token: string; respaldo: string }>> = {
-  error: { token: '--crm-error', respaldo: '#C2410C' },
-  aviso: { token: '--crm-aviso', respaldo: '#C9A46A' },
-  exito: { token: '--crm-exito', respaldo: '#B0577A' },
+  error: { token: '--crm-error', respaldo: '#892B2E' },
+  aviso: { token: '--crm-aviso', respaldo: '#906525' },
+  exito: { token: '--crm-exito', respaldo: '#2F7351' },
 };
 
 /**
@@ -175,7 +175,7 @@ export class GraficaSlaComponent implements AfterViewInit, OnDestroy {
         },
         plugins: {
           tooltip: {
-            ...TOOLTIP_OSCURO,
+            ...TOOLTIP_CLARO,
             callbacks: {
               title: () => '',
               label: elemento => {

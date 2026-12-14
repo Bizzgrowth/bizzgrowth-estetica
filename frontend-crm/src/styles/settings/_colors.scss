@@ -1,211 +1,272 @@
-//*******************************//
-//**** COLORES ACTUALIZADOS *****//
-//*******************************//
+@use 'sass:color';
+@use 'sass:map';
 
-// DECIDIDOS CON EL RESPONSABLE DEL REDISEÑO
-// Fondo claro azulado para superficies amplias (lado del formulario del login).
-// Azul profundo: fondo del pie del sidebar (degradado desde el azul de marca).
-$crm-azul-profundo: #3b1f2b;
-$crm-fondo-claro: #fdfaf7;
-// Celeste claro para textos sobre el azul de marca (p. ej. «CRM»).
-$crm-acento-claro: #f6e4ea;
-// Casi negro azulado para títulos principales.
-$crm-texto-titulo: #2b1a21;
+//*****************************************************************//
+//**** PALETA · Bizzgrowth Estética (rediseño)                 ****//
+//*****************************************************************//
+// Dashboard claro y aireado: neutros fríos, un solo acento y cinco tonos de
+// apoyo (teal, ámbar, verde, morado y rosa) para anillos, canales y estados.
+//
+// EL ACENTO VIVE EN UNA SOLA VARIABLE. Cambiarla aquí cambia botones, menú
+// activo, gráficas, enlaces, foco y cajas «Sugerido» de todo el panel (las
+// gráficas lo leen en tiempo de ejecución de `--crm-acento`). Para el coral de
+// la especificación escrita: `$marca-acento: #ff8a5b;`.
+$marca-acento: #3b82f6;
+
+// Tonos de apoyo (referencia de diseño).
+$marca-teal: #3fb9c9;
+$marca-ambar: #f0a93e;
+$marca-verde: #4fbf87;
+$marca-morado: #9a6cf0;
+$marca-rosa: #f26d8a;
+$marca-rojo: #e5484d;
+
+// Texto principal y secundario. El gris de la referencia (#8b8e9b) no llega
+// al contraste AA sobre blanco en 12–13 px: el secundario se oscurece a
+// #6b6f7e (4,9:1) y #8b8e9b queda para trazos e iconos decorativos.
+$marca-texto: #2e3140;
+$marca-texto-suave: #5b5f6e;
+$marca-texto-tenue: #6b6f7e;
+$marca-gris-decorativo: #8b8e9b;
+
+/// Escala tonal de un color base (0 = negro, 50 = el color, 100 = blanco), con
+/// los tonos que usa el panel. Los oscuros sirven para texto sobre blanco
+/// (30 y menos superan 4,5:1 en todos los tonos de apoyo); los claros para
+/// fondos pastel (95) y bordes (80–90).
+@function escala($base) {
+  @return (
+    0: #000000,
+    10: color.mix(#000000, $base, 78%),
+    20: color.mix(#000000, $base, 60%),
+    30: color.mix(#000000, $base, 40%),
+    40: color.mix(#000000, $base, 14%),
+    50: $base,
+    60: color.mix(#ffffff, $base, 25%),
+    70: color.mix(#ffffff, $base, 45%),
+    80: color.mix(#ffffff, $base, 62%),
+    87: color.mix(#ffffff, $base, 76%),
+    89: color.mix(#ffffff, $base, 80%),
+    90: color.mix(#ffffff, $base, 82%),
+    92: color.mix(#ffffff, $base, 86%),
+    94: color.mix(#ffffff, $base, 89%),
+    95: color.mix(#ffffff, $base, 91%),
+    96: color.mix(#ffffff, $base, 93%),
+    98: color.mix(#ffffff, $base, 96%),
+    99: color.mix(#ffffff, $base, 98%),
+    100: #ffffff,
+  );
+}
+
+$-acento: escala($marca-acento);
+$-teal: escala($marca-teal);
+$-ambar: escala($marca-ambar);
+$-verde: escala($marca-verde);
+$-morado: escala($marca-morado);
+$-rosa: escala($marca-rosa);
+$-rojo: escala($marca-rojo);
+
+// Superficies amplias claras (fondo del login, fondos tenues).
+$crm-fondo-claro: #f6f8fc;
+// Tono profundo del acento: tooltips, velos y lo que va sobre el acento.
+$crm-azul-profundo: #1f2433;
+// Texto claro sobre el acento.
+$crm-acento-claro: map.get($-acento, 95);
+$crm-texto-titulo: $marca-texto;
 // Campos de formulario: etiqueta, borde, icono y placeholder, y botón del ojo.
-$crm-campo-etiqueta: #3d2c33;
-$crm-campo-borde: #e6d6da;
-$crm-campo-icono: #8a7178;
-$crm-campo-accion: #6b555d;
-// Azul principal al presionar un botón.
-$crm-acento-presionado: #93405f;
+$crm-campo-etiqueta: #3e4252;
+$crm-campo-borde: #dfe3ec;
+$crm-campo-icono: $marca-gris-decorativo;
+$crm-campo-accion: $marca-texto-tenue;
+// Acento al presionar un botón.
+$crm-acento-presionado: map.get($-acento, 30);
 // Caja de error de un formulario (fondo, borde y texto).
-$crm-aviso-error-fondo: #f9efe4;
-$crm-aviso-error-borde: #eacba8;
-$crm-aviso-error-texto: #7e4500;
+$crm-aviso-error-fondo: map.get($-rojo, 96);
+$crm-aviso-error-borde: map.get($-rojo, 80);
+$crm-aviso-error-texto: map.get($-rojo, 30);
 
-// PRIMARY
-$core-primary-primary0: #000000;
-$core-primary-primary10: #3b1f2b;
-$core-primary-primary20: #5e2a42;
-$core-primary-primary30: #93405f;
-$core-primary-primary40: #b0577a;
-$core-primary-primary50: #a34d6e;
-$core-primary-primary60: #d08ba5;
-$core-primary-primary70: #dda3b8;
-$core-primary-primary80: #e9c3d0;
-$core-primary-primary87: #f1d7e0;
-$core-primary-primary89: #f3dce4;
-$core-primary-primary90: #f4e0e7;
-$core-primary-primary92: #f6e4ea;
-$core-primary-primary94: #f8ebef;
-$core-primary-primary95: #f9eef2;
-$core-primary-primary96: #faf2f4;
-$core-primary-primary98: #fdf7f8;
-$core-primary-primary99: #fefafb;
+// PRIMARY (el acento)
+$core-primary-primary0: map.get($-acento, 0);
+$core-primary-primary10: map.get($-acento, 10);
+$core-primary-primary20: map.get($-acento, 20);
+$core-primary-primary30: map.get($-acento, 30);
+$core-primary-primary40: map.get($-acento, 40);
+$core-primary-primary50: map.get($-acento, 50);
+$core-primary-primary60: map.get($-acento, 60);
+$core-primary-primary70: map.get($-acento, 70);
+$core-primary-primary80: map.get($-acento, 80);
+$core-primary-primary87: map.get($-acento, 87);
+$core-primary-primary89: map.get($-acento, 89);
+$core-primary-primary90: map.get($-acento, 90);
+$core-primary-primary92: map.get($-acento, 92);
+$core-primary-primary94: map.get($-acento, 94);
+$core-primary-primary95: map.get($-acento, 95);
+$core-primary-primary96: map.get($-acento, 96);
+$core-primary-primary98: map.get($-acento, 98);
+$core-primary-primary99: map.get($-acento, 99);
 $core-primary-primary100: #ffffff;
-// SECONDARY
+// SECONDARY (pizarra fría: chips, toggles y selecciones)
 $core-secondary-secondary0: #000000;
-$core-secondary-secondary10: #1c1216;
-$core-secondary-secondary20: #2b1a21;
-$core-secondary-secondary30: #4a3740;
-$core-secondary-secondary40: #6b555d;
-$core-secondary-secondary50: #8a7178;
-$core-secondary-secondary60: #a28d93;
-$core-secondary-secondary70: #b9a8ad;
-$core-secondary-secondary80: #d1c4c8;
-$core-secondary-secondary90: #e8dfe2;
-$core-secondary-secondary95: #f3edef;
-$core-secondary-secondary99: #fbf8f9;
+$core-secondary-secondary10: #151824;
+$core-secondary-secondary20: #252a3a;
+$core-secondary-secondary30: #3a4055;
+$core-secondary-secondary40: #50566c;
+$core-secondary-secondary50: #646a80;
+$core-secondary-secondary60: #8b90a2;
+$core-secondary-secondary70: #a7abbb;
+$core-secondary-secondary80: #c9ccd8;
+$core-secondary-secondary90: #e3e6ee;
+$core-secondary-secondary95: #f0f2f7;
+$core-secondary-secondary99: #f9fafc;
 $core-secondary-secondary100: #ffffff;
-// TERTIARY
+// TERTIARY (morado)
 $core-tertiary-tertiary0: #000000;
-$core-tertiary-tertiary10: #2a1f0c;
-$core-tertiary-tertiary20: #4a3818;
-$core-tertiary-tertiary30: #6e5426;
-$core-tertiary-tertiary40: #8c6a32;
-$core-tertiary-tertiary50: #a8854c;
-$core-tertiary-tertiary60: #c9a46a;
-$core-tertiary-tertiary70: #d8bb8a;
-$core-tertiary-tertiary80: #e7c9a0;
-$core-tertiary-tertiary90: #f2e3cb;
-$core-tertiary-tertiary95: #f8efe1;
-$core-tertiary-tertiary99: #fdf9f2;
+$core-tertiary-tertiary10: map.get($-morado, 10);
+$core-tertiary-tertiary20: map.get($-morado, 20);
+$core-tertiary-tertiary30: map.get($-morado, 30);
+$core-tertiary-tertiary40: map.get($-morado, 40);
+$core-tertiary-tertiary50: map.get($-morado, 50);
+$core-tertiary-tertiary60: map.get($-morado, 60);
+$core-tertiary-tertiary70: map.get($-morado, 70);
+$core-tertiary-tertiary80: map.get($-morado, 80);
+$core-tertiary-tertiary90: map.get($-morado, 90);
+$core-tertiary-tertiary95: map.get($-morado, 95);
+$core-tertiary-tertiary99: map.get($-morado, 99);
 $core-tertiary-tertiary100: #ffffff;
-// NEUTRAL
+// NEUTRAL (texto)
 $core-neutral-neutral0: #000000;
-$core-neutral-neutral10: #140c10;
-$core-neutral-neutral20: #1f141a;
-$core-neutral-neutral30: #2b1a21;
-$core-neutral-neutral40: #3d2c33;
-$core-neutral-neutral50: #4b3a41;
-$core-neutral-neutral60: #66535a;
-$core-neutral-neutral70: #76636a;
-$core-neutral-neutral80: #7f6b73;
-$core-neutral-neutral90: #b9aab0;
-$core-neutral-neutral95: #dcd1d5;
-$core-neutral-neutral99: #f7f1f3;
+$core-neutral-neutral10: #12141c;
+$core-neutral-neutral20: #1f2230;
+$core-neutral-neutral30: $marca-texto;
+$core-neutral-neutral40: #3e4252;
+$core-neutral-neutral50: #4d5162;
+$core-neutral-neutral60: $marca-texto-suave;
+$core-neutral-neutral70: #646878;
+$core-neutral-neutral80: $marca-texto-tenue;
+$core-neutral-neutral90: #b5b8c3;
+$core-neutral-neutral95: #dde0e8;
+$core-neutral-neutral99: #f4f6fa;
 $core-neutral-neutral100: #ffffff;
-// NEUTRAL VARIANT
+// NEUTRAL VARIANT (bordes y fondos)
 $core-neutral-variant-neutral-variant0: #000000;
-$core-neutral-variant-neutral-variant10: #2e2327;
-$core-neutral-variant-neutral-variant20: #574a4f;
-$core-neutral-variant-neutral-variant30: #6c5f64;
-$core-neutral-variant-neutral-variant40: #918489;
-$core-neutral-variant-neutral-variant50: #a7999e;
-$core-neutral-variant-neutral-variant60: #b3a6aa;
-$core-neutral-variant-neutral-variant70: #c3b6ba;
-$core-neutral-variant-neutral-variant80: #dccfd2;
-$core-neutral-variant-neutral-variant90: #efe4e4;
-$core-neutral-variant-neutral-variant95: #f5eeec;
-$core-neutral-variant-neutral-variant99: #fdfaf7;
+$core-neutral-variant-neutral-variant10: #262a36;
+$core-neutral-variant-neutral-variant20: #4a4f5e;
+$core-neutral-variant-neutral-variant30: #5f6475;
+$core-neutral-variant-neutral-variant40: #7a7e8d;
+$core-neutral-variant-neutral-variant50: $marca-gris-decorativo;
+$core-neutral-variant-neutral-variant60: #a9adba;
+$core-neutral-variant-neutral-variant70: #c2c5cf;
+$core-neutral-variant-neutral-variant80: #d6d9e2;
+$core-neutral-variant-neutral-variant90: #e4e7ef;
+$core-neutral-variant-neutral-variant95: #eef0f5;
+$core-neutral-variant-neutral-variant99: #f5f7fb;
 $core-neutral-variant-neutral-variant100: #ffffff;
 // ERROR
 $core-error-error0: #000000;
-$core-error-error10: #3a1303;
-$core-error-error20: #5c1f06;
-$core-error-error30: #a3360a;
-$core-error-error40: #c2410c;
-$core-error-error50: #d4602f;
-$core-error-error60: #e07f56;
-$core-error-error70: #ea9f80;
-$core-error-error80: #f2bfa8;
-$core-error-error90: #f8dccf;
-$core-error-error95: #fbe9e0;
-$core-error-error99: #fdf3ee;
+$core-error-error10: map.get($-rojo, 10);
+$core-error-error20: map.get($-rojo, 20);
+$core-error-error30: map.get($-rojo, 30);
+$core-error-error40: map.get($-rojo, 40);
+$core-error-error50: map.get($-rojo, 50);
+$core-error-error60: map.get($-rojo, 60);
+$core-error-error70: map.get($-rojo, 70);
+$core-error-error80: map.get($-rojo, 80);
+$core-error-error90: map.get($-rojo, 90);
+$core-error-error95: map.get($-rojo, 95);
+$core-error-error99: map.get($-rojo, 98);
 $core-error-error100: #ffffff;
-$core-error-color-text: #2b1a21;
+$core-error-color-text: $marca-texto;
 $core-error-color-text-white: #ffffff;
-// WARNING
+// WARNING (ámbar)
 $core-warning-warning0: #000000;
-$core-warning-warning10: #2a1f0c;
-$core-warning-warning20: #4a3818;
-$core-warning-warning30: #7a5a22;
-$core-warning-warning40: #8c6a32;
-$core-warning-warning50: #a8854c;
-$core-warning-warning60: #c9a46a;
-$core-warning-warning70: #d8bb8a;
-$core-warning-warning80: #e7c9a0;
-$core-warning-warning90: #f2e3cb;
-$core-warning-warning95: #f8efe1;
-$core-warning-warning99: #fdf9f2;
+$core-warning-warning10: map.get($-ambar, 10);
+$core-warning-warning20: map.get($-ambar, 20);
+$core-warning-warning30: map.get($-ambar, 30);
+$core-warning-warning40: map.get($-ambar, 40);
+$core-warning-warning50: map.get($-ambar, 50);
+$core-warning-warning60: map.get($-ambar, 60);
+$core-warning-warning70: map.get($-ambar, 70);
+$core-warning-warning80: map.get($-ambar, 80);
+$core-warning-warning90: map.get($-ambar, 90);
+$core-warning-warning95: map.get($-ambar, 95);
+$core-warning-warning99: map.get($-ambar, 99);
 $core-warning-warning100: #ffffff;
-// SUCCESS
+// SUCCESS (verde)
 $core-success-success0: #000000;
-$core-success-success10: #3b1f2b;
-$core-success-success20: #5e2a42;
-$core-success-success30: #93405f;
-$core-success-success40: #a34d6e;
-$core-success-success50: #b0577a;
-$core-success-success60: #c27593;
-$core-success-success70: #d08ba5;
-$core-success-success80: #e9c3d0;
-$core-success-success90: #f4e0e7;
-$core-success-success95: #f6e4ea;
-$core-success-success99: #fdf7f8;
+$core-success-success10: map.get($-verde, 10);
+$core-success-success20: map.get($-verde, 20);
+$core-success-success30: map.get($-verde, 30);
+$core-success-success40: map.get($-verde, 40);
+$core-success-success50: map.get($-verde, 50);
+$core-success-success60: map.get($-verde, 60);
+$core-success-success70: map.get($-verde, 70);
+$core-success-success80: map.get($-verde, 80);
+$core-success-success90: map.get($-verde, 90);
+$core-success-success95: map.get($-verde, 95);
+$core-success-success99: map.get($-verde, 99);
 $core-success-success100: #ffffff;
-// AQUA
+// AQUA (teal)
 $core-aqua-aqua0: #000000;
-$core-aqua-aqua10: #4a3818;
-$core-aqua-aqua20: #6e5426;
-$core-aqua-aqua30: #7d5f2c;
-$core-aqua-aqua40: #8c6a32;
-$core-aqua-aqua50: #a8854c;
-$core-aqua-aqua60: #c9a46a;
-$core-aqua-aqua70: #d8bb8a;
-$core-aqua-aqua80: #e7c9a0;
-$core-aqua-aqua90: #f2e3cb;
-$core-aqua-aqua95: #f8efe1;
-$core-aqua-aqua99: #fdf9f2;
+$core-aqua-aqua10: map.get($-teal, 10);
+$core-aqua-aqua20: map.get($-teal, 20);
+$core-aqua-aqua30: map.get($-teal, 30);
+$core-aqua-aqua40: map.get($-teal, 40);
+$core-aqua-aqua50: map.get($-teal, 50);
+$core-aqua-aqua60: map.get($-teal, 60);
+$core-aqua-aqua70: map.get($-teal, 70);
+$core-aqua-aqua80: map.get($-teal, 80);
+$core-aqua-aqua90: map.get($-teal, 90);
+$core-aqua-aqua95: map.get($-teal, 95);
+$core-aqua-aqua99: map.get($-teal, 99);
 $core-aqua-aqua100: #ffffff;
 // ROSE
 $core-rose-rose0: #000000;
-$core-rose-rose10: #5e2a42;
-$core-rose-rose20: #7a3e58;
-$core-rose-rose30: #93405f;
-$core-rose-rose40: #b0577a;
-$core-rose-rose50: #c27593;
-$core-rose-rose60: #d08ba5;
-$core-rose-rose70: #dda3b8;
-$core-rose-rose80: #e9c3d0;
-$core-rose-rose90: #f4e0e7;
-$core-rose-rose95: #f9eef2;
-$core-rose-rose99: #fefafb;
+$core-rose-rose10: map.get($-rosa, 10);
+$core-rose-rose20: map.get($-rosa, 20);
+$core-rose-rose30: map.get($-rosa, 30);
+$core-rose-rose40: map.get($-rosa, 40);
+$core-rose-rose50: map.get($-rosa, 50);
+$core-rose-rose60: map.get($-rosa, 60);
+$core-rose-rose70: map.get($-rosa, 70);
+$core-rose-rose80: map.get($-rosa, 80);
+$core-rose-rose90: map.get($-rosa, 90);
+$core-rose-rose95: map.get($-rosa, 95);
+$core-rose-rose99: map.get($-rosa, 99);
 $core-rose-rose100: #ffffff;
 // OPACITIES
-$md3state-layers-warning-opacity-8: #e38a0514;
+$md3state-layers-warning-opacity-8: rgba($marca-ambar, 0.08);
 $md3state-layers-white-opacity-8: #ffffff14;
-$md3state-layers-error-opacity-8: #d83a5214;
-$md3state-layers-inverseprimary-opacity-8: #e9c3d014;
-$md3state-layers-success-opacity-8: #00854d14;
+$md3state-layers-error-opacity-8: rgba($marca-rojo, 0.08);
+$md3state-layers-inverseprimary-opacity-8: rgba($core-primary-primary80, 0.08);
+$md3state-layers-success-opacity-8: rgba($marca-verde, 0.08);
 $md3state-layers-white-opacity-12: #ffffff1e;
 $md3state-layers-white-opacity-16: #ffffff28;
-$md3state-layers-inverseprimary-opacity-12: #e9c3d01e;
-$md3state-layers-inverseprimary-opacity-16: #e9c3d028;
-$md3state-layers-warning-opacity-12: #e38a051e;
-$md3state-layers-warning-opacity-16: #e38a0528;
-$md3state-layers-success-opacity-12: #00854d1e;
-$md3state-layers-success-opacity-16: #00854d28;
-$md3state-layers-primary-opacity-8: #b0577a14;
-$md3state-layers-primary-opacity-12: #b0577a1e;
-$md3state-layers-primary-opacity-16: #b0577a29;
-$md3state-layers-on-primary-container-opacity-8: #93405f14;
-$md3state-layers-on-primary-container-opacity-12: #93405f1e;
-$md3state-layers-on-primary-container-opacity-16: #93405f28;
-$md3state-layers-secondary-opacity-8: #8a717814;
-$md3state-layers-secondary-opacity-12: #8a71781e;
-$md3state-layers-secondary-opacity-16: #8a717828;
-$md3state-layers-on-secondary-container-opacity-8: #4a374014;
-$md3state-layers-on-secondary-container-opacity-12: #4a37401e;
-$md3state-layers-on-secondary-container-opacity-16: #4a374028;
-$md3state-layers-surface-variant-opacity-8: #574a4f14;
-$md3state-layers-on-surface-variant-opacity-8: #574a4f14;
-$md3state-layers-on-surface-variant-opacity-12: #574a4f1e;
-$md3state-layers-on-surface-variant-opacity-16: #574a4f28;
-$md3state-layers-surface-variant-opacity-12: #574a4f1e;
-$md3state-layers-surface-variant-opacity-16: #574a4f28;
-$md3state-layers-on-surface-opacity-8: #2b1a2114;
-$md3state-layers-on-surface-opacity-12: #2b1a211e;
-$md3state-layers-on-surface-opacity-16: #2b1a2128;
+$md3state-layers-inverseprimary-opacity-12: rgba($core-primary-primary80, 0.12);
+$md3state-layers-inverseprimary-opacity-16: rgba($core-primary-primary80, 0.16);
+$md3state-layers-warning-opacity-12: rgba($marca-ambar, 0.12);
+$md3state-layers-warning-opacity-16: rgba($marca-ambar, 0.16);
+$md3state-layers-success-opacity-12: rgba($marca-verde, 0.12);
+$md3state-layers-success-opacity-16: rgba($marca-verde, 0.16);
+$md3state-layers-primary-opacity-8: rgba($marca-acento, 0.08);
+$md3state-layers-primary-opacity-12: rgba($marca-acento, 0.12);
+$md3state-layers-primary-opacity-16: rgba($marca-acento, 0.16);
+$md3state-layers-on-primary-container-opacity-8: rgba($core-primary-primary30, 0.08);
+$md3state-layers-on-primary-container-opacity-12: rgba($core-primary-primary30, 0.12);
+$md3state-layers-on-primary-container-opacity-16: rgba($core-primary-primary30, 0.16);
+$md3state-layers-secondary-opacity-8: rgba($core-secondary-secondary50, 0.08);
+$md3state-layers-secondary-opacity-12: rgba($core-secondary-secondary50, 0.12);
+$md3state-layers-secondary-opacity-16: rgba($core-secondary-secondary50, 0.16);
+$md3state-layers-on-secondary-container-opacity-8: rgba($core-secondary-secondary30, 0.08);
+$md3state-layers-on-secondary-container-opacity-12: rgba($core-secondary-secondary30, 0.12);
+$md3state-layers-on-secondary-container-opacity-16: rgba($core-secondary-secondary30, 0.16);
+$md3state-layers-surface-variant-opacity-8: rgba($core-neutral-variant-neutral-variant20, 0.08);
+$md3state-layers-on-surface-variant-opacity-8: rgba($core-neutral-variant-neutral-variant20, 0.08);
+$md3state-layers-on-surface-variant-opacity-12: rgba($core-neutral-variant-neutral-variant20, 0.12);
+$md3state-layers-on-surface-variant-opacity-16: rgba($core-neutral-variant-neutral-variant20, 0.16);
+$md3state-layers-surface-variant-opacity-12: rgba($core-neutral-variant-neutral-variant20, 0.12);
+$md3state-layers-surface-variant-opacity-16: rgba($core-neutral-variant-neutral-variant20, 0.16);
+$md3state-layers-on-surface-opacity-8: rgba($marca-texto, 0.08);
+$md3state-layers-on-surface-opacity-12: rgba($marca-texto, 0.12);
+$md3state-layers-on-surface-opacity-16: rgba($marca-texto, 0.16);
 $md3state-layers-on-background-opacity-8: #0a0a0a14;
 $md3state-layers-on-background-opacity-12: #0a0a0a1e;
 $md3state-layers-on-background-opacity-16: #0a0a0a28;
@@ -215,8 +276,8 @@ $md3state-layers-surface-disabled-opacity-8: #0a0a0a14;
 $md3state-layers-on-surface-disabled-opacity-50: #0a0a0a8c;
 $md3state-layers-surface-disabled-opacity-12: #0a0a0a1e;
 $md3state-layers-surface-disabled-opacity-20: #0a0a0a33;
-$md3state-layers-error-opacity-12: #d83a521e;
-$md3state-layers-error-opacity-16: #d83a5228;
+$md3state-layers-error-opacity-12: rgba($marca-rojo, 0.12);
+$md3state-layers-error-opacity-16: rgba($marca-rojo, 0.16);
 // TEXT
 $textcolors-color-text: $core-neutral-neutral30;
 $textcolors-color-text-brand: $core-secondary-secondary50;

@@ -2,13 +2,94 @@
   display: flex;
   align-items: center;
   gap: var(--crm-e4);
-  height: var(--crm-header-alto);
-  padding: 0 var(--crm-e5);
-  background-color: var(--crm-superficie);
-  border-bottom: 1px solid var(--crm-borde-suave);
-  position: sticky;
-  top: 0;
+  min-height: var(--crm-header-alto);
+  // Sin barra blanca: la cabecera flota sobre el fondo, como en la referencia.
+  padding: var(--crm-e3) var(--crm-e6) 0 var(--crm-e2);
+  background-color: transparent;
+  position: relative;
   z-index: var(--crm-capa-cabecera);
+}
+
+//*****************************//
+//**** SALUDO (INICIO)     ****//
+//*****************************//
+
+.saludo {
+  flex: 1;
+  min-width: 0;
+}
+
+.saludo__titulo {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--crm-texto-titulo);
+}
+
+.saludo__mano {
+  display: inline-block;
+  font-size: 1.5rem;
+}
+
+.saludo__linea {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-tenue);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+//*****************************//
+//**** DERECHA: AGENTE     ****//
+//*****************************//
+
+.cabecera__derecha {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--crm-e3);
+  margin-left: auto;
+}
+
+// Píldora de vidrio con el estado real del agente (`GET /api/agente/estado`).
+.agente {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.125rem 0 0.875rem;
+  border-radius: var(--crm-radio-pildora);
+  background-color: var(--crm-vidrio-fuerte);
+  -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+  backdrop-filter: var(--crm-vidrio-desenfoque);
+  border: 1px solid var(--crm-vidrio-borde);
+  box-shadow: var(--crm-sombra-m);
+  color: var(--crm-texto-titulo);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: box-shadow var(--crm-transicion);
+
+  &:hover {
+    box-shadow: 0 10px 30px rgba(31, 36, 51, 0.1);
+  }
+}
+
+.agente__punto {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background-color: var(--crm-tono-verde);
+  box-shadow: 0 0 0 4px var(--crm-tono-verde-fondo);
+}
+
+.agente--pausa .agente__punto {
+  background-color: var(--crm-tono-ambar);
+  box-shadow: 0 0 0 4px var(--crm-tono-ambar-fondo);
 }
 
 //*****************************//

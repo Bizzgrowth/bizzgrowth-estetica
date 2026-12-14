@@ -31,12 +31,22 @@ export function pestanasSeccion<T extends string>(visibles: Signal<PestanaSeccio
 /** Estilos de las pestañas (los mismos rasgos que las de «Respuestas de la IA»). */
 export const ESTILOS_PESTANAS = `
   :host { display: flex; flex-direction: column; gap: var(--crm-e3); }
-  .sec-pestanas { display: flex; flex-wrap: wrap; gap: var(--crm-e2); border-bottom: 1px solid var(--crm-borde-suave, var(--crm-borde)); }
-  .sec-pestana {
-    padding: var(--crm-e2) var(--crm-e3); border: 0; border-bottom: 2px solid transparent; background: none;
-    color: var(--crm-texto-suave); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  .sec-pestanas {
+    display: inline-flex; flex-wrap: wrap; gap: 0.125rem; align-self: flex-start; max-width: 100%; padding: 0.25rem;
+    border: 1px solid var(--crm-vidrio-borde); border-radius: 14px; background-color: var(--crm-vidrio-fuerte);
+    -webkit-backdrop-filter: var(--crm-vidrio-desenfoque); backdrop-filter: var(--crm-vidrio-desenfoque);
+    box-shadow: var(--crm-sombra-s); box-sizing: border-box;
   }
-  .sec-pestana:focus-visible { outline: 2px solid var(--crm-acento); outline-offset: 2px; }
-  .sec-pestana--activa { border-bottom-color: var(--crm-acento); color: var(--crm-texto); }
+  .sec-pestana {
+    display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 0.875rem; border: 0; border-radius: 10px;
+    background: transparent; color: var(--crm-texto-suave); font: inherit; font-size: 0.875rem; font-weight: 600;
+    cursor: pointer; transition: background-color var(--crm-transicion), color var(--crm-transicion);
+  }
+  .sec-pestana:hover { color: var(--crm-texto-titulo); background-color: var(--crm-acento-tenue); }
+  .sec-pestana:focus-visible { outline: 2px solid var(--crm-acento); outline-offset: -2px; }
+  .sec-pestana--activa, .sec-pestana--activa:hover {
+    color: var(--crm-acento-fuerte); background-color: var(--crm-superficie);
+    box-shadow: 0 1px 3px rgba(31, 36, 51, 0.08), 0 0 0 1px var(--crm-acento-borde);
+  }
   .sec-nota { margin: 0; font-size: 0.8125rem; line-height: 1.55; color: var(--crm-texto-suave); }
 `;

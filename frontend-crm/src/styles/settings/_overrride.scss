@@ -764,7 +764,7 @@ div.mat-mdc-select-panel {
     }
 
     .mdc-text-field--filled.mdc-text-field--focused {
-      border: 2px solid var(--MD3-Tokens-primary, #93405f);
+      border: 2px solid var(--MD3-Tokens-primary, var(--crm-acento));
     }
 
     .mdc-line-ripple::before,

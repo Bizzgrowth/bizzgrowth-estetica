@@ -31,6 +31,8 @@ export interface MarcaNegocio {
   nombre: string;
   subtitulo?: string;
   logo?: string;
+  /** Letra del isotipo cuadrado (con el degradado del acento). Gana a `logo`: así el isotipo sigue al acento. */
+  monograma?: string;
 }
 
 @Injectable({ providedIn: 'root' })

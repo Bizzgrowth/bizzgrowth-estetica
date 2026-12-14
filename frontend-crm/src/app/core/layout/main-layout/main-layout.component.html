@@ -37,11 +37,12 @@
         (click)="cerrarDrawer()"
       >
         <app-logotipo
-          [tamano]="30"
+          [tamano]="44"
           [conTexto]="!plegada()"
           [nombre]="marcaNegocio()?.nombre"
           [subtitulo]="marcaNegocio()?.subtitulo"
           [logo]="marcaNegocio()?.logo"
+          [monograma]="marcaNegocio()?.monograma"
         />
       </a>
 
@@ -118,7 +119,7 @@
                   [matTooltip]="plegada() ? (seccion.texto ?? (seccion.clave | translate)) : ''"
                   matTooltipPosition="right"
                 >
-                  <app-icono [nombre]="seccion.icono" [tamanoIcono]="20" />
+                  <app-icono [nombre]="seccion.icono" [tamanoIcono]="22" />
                   <span class="barra__texto">{{ seccion.texto ?? (seccion.clave | translate) }}</span>
                   <span class="visualmente-oculto">(se abre en Chatwoot, en otra pestaña)</span>
                   <app-icono class="barra__externo" nombre="externo" [tamanoIcono]="14" />
@@ -138,7 +139,7 @@
                 [matTooltip]="plegada() ? (seccion.texto ?? (seccion.clave | translate)) : ''"
                 matTooltipPosition="right"
               >
-                <app-icono [nombre]="seccion.icono" [tamanoIcono]="20" />
+                <app-icono [nombre]="seccion.icono" [tamanoIcono]="22" />
                 <span class="barra__texto">{{ seccion.texto ?? (seccion.clave | translate) }}</span>
               </a>
               }
@@ -173,7 +174,7 @@
   }
 
   <div class="columna">
-    <app-header [migas]="migas()" [negocio]="negocio()">
+    <app-header [migas]="migas()" [negocio]="negocio()" [saludo]="saludo()">
       <!-- Celular: no hay riel de íconos (le quitaba el 17 % del ancho y nadie sabía qué era cada ícono). El menú
            completo, con los nombres, se abre encima con este botón. -->
       <button

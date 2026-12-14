@@ -106,8 +106,8 @@ let siguienteId = 0;
         display: flex;
         align-items: flex-start;
         gap: var(--crm-e3);
-        padding: var(--crm-e4) var(--crm-e5);
-        border-bottom: 1px solid var(--crm-borde-suave);
+        /* Sin raya bajo la cabecera: en el vidrio, el aire separa (referencia de diseño). */
+        padding: 1.125rem 1.25rem 0.375rem;
       }
       .bloque__icono {
         flex: none;
@@ -115,8 +115,8 @@ let siguienteId = 0;
         place-items: center;
         width: 2rem;
         height: 2rem;
-        border-radius: var(--crm-radio-m);
-        background-color: var(--crm-acento-suave);
+        border-radius: 10px;
+        background-color: var(--crm-acento-tenue);
         color: var(--crm-acento);
       }
       .bloque__textos {
@@ -131,16 +131,16 @@ let siguienteId = 0;
       }
       .bloque__titulo {
         margin: 0;
-        font-size: 1rem;
-        font-weight: 700;
+        font-size: 0.9375rem;
+        font-weight: 600;
         line-height: 1.3;
         color: var(--crm-texto-titulo);
       }
       .bloque__descripcion {
         margin: 0.125rem 0 0;
-        font-size: 0.8125rem;
+        font-size: 0.75rem;
         line-height: 1.4;
-        color: var(--crm-texto-suave);
+        color: var(--crm-texto-tenue);
       }
       .bloque__enlace {
         flex: none;

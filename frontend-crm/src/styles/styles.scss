@@ -21,8 +21,8 @@
 @use 'settings/celular';
 // Rejilla de campos y barra de acciones de los formularios (sin escalera; ver el archivo).
 @use 'settings/formularios';
-// Identidad de Aura Clínica Estética (fuentes locales, paleta cálida). Va al final.
-@use 'settings/aura';
+// Tema de Bizzgrowth Estética (referencia de diseño): vidrio, Inter y un solo acento. Va al final.
+@use 'settings/tema-estetica';
 // Sin @import de Material Symbols: no se usa ni un solo `mat-icon` en el
 // panel —toda la iconografía es SVG propio— y ese @import bloqueaba el
 // primer render para descargar una fuente de iconos que nadie pinta.
@@ -215,7 +215,7 @@ mat-divider.mat-divider {
 }
 
 mark.search-text-highlight {
-  background: rgba(201, 164, 106, 0.35);
+  background: rgba(240, 169, 62, 0.3);
   color: inherit;
   border-radius: 3px;
   padding: 0;
@@ -227,27 +227,27 @@ mark.search-text-highlight {
 }
 
 mark.search-text-highlight--active {
-  background: rgba(201, 164, 106, 0.35);
+  background: rgba(240, 169, 62, 0.3);
   animation: highlightPulse 2s ease forwards;
 }
 
 @keyframes highlightPulse {
   0% {
-    background: rgba(201, 164, 106, 0.35);
-    box-shadow: 0 0 0 4px rgb(176, 87, 122);
+    background: rgba(240, 169, 62, 0.3);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--crm-acento-marca) 60%, transparent);
   }
   60% {
-    background: rgba(201, 164, 106, 0.35);
-    box-shadow: 0 0 0 2px rgb(176, 87, 122);
+    background: rgba(240, 169, 62, 0.3);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--crm-acento-marca) 60%, transparent);
   }
   100% {
-    background: rgba(201, 164, 106, 0.35);
+    background: rgba(240, 169, 62, 0.3);
     box-shadow: none;
   }
 }
 mark.search-highlight,
 mark.text-highlight {
-  background-color: rgba(201, 164, 106, 0.35);
+  background-color: rgba(240, 169, 62, 0.3);
   color: inherit;
   padding: 0;
   font-weight: inherit;

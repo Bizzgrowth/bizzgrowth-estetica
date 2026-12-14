@@ -85,16 +85,17 @@ export interface EnlaceCabecera {
       }
       .cabecera-pagina__titulo {
         margin: 0;
-        font-size: 1.375rem;
+        font-size: 1.625rem;
         font-weight: 700;
-        line-height: 1.25;
-        color: var(--crm-texto);
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        color: var(--crm-texto-titulo);
       }
       .cabecera-pagina__descripcion {
         margin: var(--crm-e1) 0 0;
         font-size: 0.875rem;
         line-height: 1.5;
-        color: var(--crm-texto-suave);
+        color: var(--crm-texto-tenue);
         max-width: 46rem;
       }
       .cabecera-pagina__nota {

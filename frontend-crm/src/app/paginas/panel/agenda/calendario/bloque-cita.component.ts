@@ -93,9 +93,9 @@ export const MINUTOS_UNA_LINEA = 30;
       }
       .bloque {
         /* Cada tipo pone su fondo y su franja; el estado cambia el borde. */
-        --fondo: var(--crm-cita-asesoria-fondo, #F6E4EA);
-        --franja: var(--crm-cita-asesoria-franja, #B0577A);
-        --estado: var(--crm-acento, #B0577A);
+        --fondo: var(--crm-cita-asesoria-fondo, #eef4ff);
+        --franja: var(--crm-cita-asesoria-franja, #3b82f6);
+        --estado: var(--crm-acento, #3b82f6);
         position: relative;
         display: flex;
         flex-direction: column;
@@ -110,7 +110,7 @@ export const MINUTOS_UNA_LINEA = 30;
         border-left: 4px solid var(--franja);
         border-radius: 6px;
         background-color: var(--fondo);
-        color: var(--crm-agenda-texto, #2B1A21);
+        color: var(--crm-agenda-texto, #2e3140);
         font: inherit;
         font-size: 0.75rem;
         line-height: 1.3;
@@ -122,29 +122,29 @@ export const MINUTOS_UNA_LINEA = 30;
         box-shadow: var(--crm-sombra-m);
       }
       .bloque:focus-visible {
-        outline: 2px solid var(--crm-acento, #B0577A);
+        outline: 2px solid var(--crm-acento, #3b82f6);
         outline-offset: 1px;
       }
 
       /* Tipos: los colores que dio el usuario. */
       .bloque--servicio {
-        --fondo: var(--crm-cita-servicio-fondo, #FBEFF3);
-        --franja: var(--crm-cita-servicio-franja, #D08BA5);
+        --fondo: var(--crm-cita-servicio-fondo, #eef4ff);
+        --franja: var(--crm-cita-servicio-franja, #3b82f6);
       }
       .bloque--control {
-        --fondo: var(--crm-cita-control-fondo, #FBEFF3);
-        --franja: var(--crm-cita-control-franja, #8A7178);
+        --fondo: var(--crm-cita-control-fondo, #e8f7f9);
+        --franja: var(--crm-cita-control-franja, #6b6f7e);
       }
 
       /* Estados. La franja izquierda sigue diciendo el tipo; el estado va en los otros tres bordes. */
       .bloque--por_confirmar {
-        /* Aura: por confirmar en sólido sobrio: fondo rosa empolvado tenue y texto ciruela. */
-        --fondo: #F6E4EA;
-        --estado: #E7C3D1;
-        color: #3B1F2B;
-        border-top: 1px solid var(--estado);
-        border-right: 1px solid var(--estado);
-        border-bottom: 1px solid var(--estado);
+        /* Por confirmar: fondo ámbar pastel, borde punteado y la etiqueta en ámbar hondo (contraste AA). */
+        --fondo: var(--crm-tono-ambar-fondo);
+        --estado: var(--crm-agenda-por-confirmar, #8e5400);
+        color: var(--crm-texto);
+        border-top: 1px dashed var(--estado);
+        border-right: 1px dashed var(--estado);
+        border-bottom: 1px dashed var(--estado);
       }
       /* Se dejó dentro de un bloqueo de su profesional: un contorno de aviso hasta que alguien la gestione. */
       .bloque--revisar {
@@ -157,11 +157,11 @@ export const MINUTOS_UNA_LINEA = 30;
         color: var(--crm-aviso);
       }
       .bloque--en_atencion {
-        --estado: var(--crm-agenda-en-atencion, #93405F);
-        box-shadow: 0 2px 8px rgba(176, 87, 122, 0.22);
+        --estado: var(--crm-agenda-en-atencion, #2f6fd6);
+        box-shadow: 0 2px 8px color-mix(in srgb, var(--crm-acento-marca) 22%, transparent);
       }
       .bloque--atendida {
-        --estado: var(--crm-neutro, #8A7178);
+        --estado: var(--crm-neutro, #6b6f7e);
         opacity: 0.6;
       }
       .bloque--sin_llegar,
@@ -184,7 +184,7 @@ export const MINUTOS_UNA_LINEA = 30;
       }
       .bloque__hora {
         flex: none;
-        color: var(--crm-agenda-texto-suave, #8A7178);
+        color: var(--crm-agenda-texto-suave, #6b6f7e);
       }
       .bloque__cliente {
         min-width: 0;
@@ -197,11 +197,11 @@ export const MINUTOS_UNA_LINEA = 30;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        color: var(--crm-agenda-texto-suave, #8A7178);
+        color: var(--crm-agenda-texto-suave, #6b6f7e);
       }
       .bloque__check {
         flex: none;
-        color: var(--crm-agenda-en-atencion, #93405F);
+        color: var(--crm-agenda-en-atencion, #2f6fd6);
       }
       /* Etiqueta del estado (vista Día): texto en el color del estado sobre blanco. */
       .bloque__etiqueta {
@@ -216,7 +216,7 @@ export const MINUTOS_UNA_LINEA = 30;
         line-height: 1.4;
       }
       .bloque--confirmada .bloque__etiqueta {
-        color: var(--crm-agenda-texto-suave, #8A7178);
+        color: var(--crm-agenda-texto-suave, #6b6f7e);
       }
       /* Punto del estado (vista Semana) y punto de «en atención» (vista Día). */
       .bloque__punto,
@@ -231,14 +231,14 @@ export const MINUTOS_UNA_LINEA = 30;
         box-shadow: 0 0 0 2px var(--fondo);
       }
       .bloque__activo {
-        background-color: var(--crm-agenda-en-atencion, #93405F);
+        background-color: var(--crm-agenda-en-atencion, #2f6fd6);
       }
       .bloque--semana {
         padding-right: 0.875rem;
       }
       /* La recién agendada: un anillo del color de la marca que late dos veces. */
       .bloque--resaltada {
-        outline: 0.1875rem solid var(--crm-acento, #B0577A);
+        outline: 0.1875rem solid var(--crm-acento, #3b82f6);
         outline-offset: 0.0625rem;
         animation: latido 0.9s ease-in-out 2;
       }

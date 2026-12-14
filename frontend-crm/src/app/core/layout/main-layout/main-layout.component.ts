@@ -18,7 +18,7 @@ import { BienvenidaComponent } from '../../shared/components/bienvenida/bienveni
 import { animarEntrada } from '../../shared/components/cargando-marca/aparecer.directive';
 import { CargandoMarcaComponent } from '../../shared/components/cargando-marca/cargando-marca.component';
 import { AvisoMfaComponent } from '../aviso-mfa/aviso-mfa.component';
-import { HeaderComponent, type Miga } from '../header/header.component';
+import { HeaderComponent, type Miga, type SaludoCabecera } from '../header/header.component';
 import { MenuUsuarioComponent } from '../menu-usuario/menu-usuario.component';
 import { IconoComponent, NombreIcono } from '../../shared/components/icono/icono.component';
 import { LogotipoComponent } from '../../shared/components/logotipo/logotipo.component';
@@ -28,6 +28,7 @@ import { InactivityService } from '../../shared/services/inactivity.service';
 import { PerfilNegocioService } from '../../shared/services/perfil-negocio.service';
 import { SesionService } from '../../shared/services/sesion.service';
 import { urlChatwoot } from '../../shared/utilidades/chatwoot';
+import { diaLargoNegocio, hoyNegocio } from '../../shared/utilidades/formato';
 import { ENTRADAS_IA, entradaIa, hayAlgunaSeccionIa } from '../../../paginas/panel/ia/ia-secciones';
 import { PERMISO_IA } from '../../../paginas/panel/ia/vistas-ia';
 
@@ -558,6 +559,21 @@ export class MainLayoutComponent {
     return primero ?? '';
   });
 
+  /**
+   * En el Inicio la cabecera saluda en vez de enseñar la miga (que ahí sería solo «Inicio»): «Hola, Ana» y debajo la
+   * fecha del negocio, su nombre y el del producto. Sin nombre de pila, vuelve la miga.
+   */
+  readonly saludo = computed<SaludoCabecera | null>(() => {
+    const ruta = this.rutaActual().split(/[?#]/)[0].replace(/\/+$/, '') || '/panel';
+    const nombre = this.nombreDePila();
+    if (ruta !== '/panel' || !nombre) return null;
+    // «lunes 14 de diciembre»: en minúscula y sin la coma, porque va dentro de la frase.
+    const dia = diaLargoNegocio(hoyNegocio()).replace(',', '').toLocaleLowerCase('es-CO');
+    const marca = this.marcaNegocio();
+    const partes = [`Así va el negocio hoy, ${dia}`, marca?.nombre, marca?.subtitulo].filter((parte): parte is string => !!parte);
+    return { nombre, linea: partes.join(' · ') };
+  });
+
   cerrarBienvenida(): void {
     this.sesion.bienvenidaVista();
   }
@@ -666,9 +682,10 @@ export class MainLayoutComponent {
 
   private leerBarra(): boolean {
     try {
-      return localStorage.getItem(MainLayoutComponent.LLAVE_BARRA) === '1';
+      // Por defecto, solo iconos (barra flotante de la referencia): se despliega con el botón y se recuerda.
+      return localStorage.getItem(MainLayoutComponent.LLAVE_BARRA) !== '0';
     } catch {
-      return false;
+      return true;
     }
   }
 

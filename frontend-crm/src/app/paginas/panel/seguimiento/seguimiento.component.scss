@@ -1,3 +1,4 @@
+@use 'settings/pestanas-pildora' as pildora;
 // Seguimiento del ciclo del cliente. Lista agrupada por urgencia: lo escalado
 // arriba, lo vencido después. No es un calendario porque la pregunta que
 // responde no es «qué día es» sino «a quién le falta algo».
@@ -558,4 +559,22 @@
 .interruptores {
   display: block;
   margin: 0 0 var(--crm-e4);
+}
+
+//*****************************//
+//**** PESTAÑAS EN PÍLDORA DE VIDRIO (rediseño)
+//*****************************//
+// Reemplaza el subrayado de antes por el control segmentado de todo el panel (`settings/_pestanas-pildora.scss`).
+// Doble clase para ganarle a las reglas de arriba, incluidas las de los @media.
+.pestanas.pestanas {
+  @include pildora.grupo($envolver: false);
+  margin-bottom: var(--crm-e4);
+}
+
+.pestanas .pestanas__opcion.pestanas__opcion {
+  @include pildora.pestana;
+}
+
+.pestanas .pestanas__opcion--activa.pestanas__opcion--activa {
+  @include pildora.activa;
 }

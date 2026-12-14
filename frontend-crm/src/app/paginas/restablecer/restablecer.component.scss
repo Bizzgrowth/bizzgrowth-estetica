@@ -6,16 +6,22 @@
   height: 100dvh;
   overflow-y: auto;
   padding: var(--crm-e4);
-  background-color: var(--crm-fondo);
+  // El mismo fondo frío con manchas suaves que el login y el panel.
+  background-color: #f5f7fb;
+  background-image:
+    radial-gradient(44rem 32rem at 0% 0%, color-mix(in srgb, var(--crm-tono-azul) 14%, transparent) 0%, transparent 62%),
+    radial-gradient(40rem 30rem at 100% 100%, color-mix(in srgb, var(--crm-tono-morado) 12%, transparent) 0%, transparent 62%);
 }
 
 .tarjeta {
   width: 100%;
   max-width: 26rem;
   padding: var(--crm-e6);
-  border-radius: var(--crm-radio-l);
-  background: var(--crm-superficie);
-  border: 1px solid var(--crm-borde);
+  border-radius: 22px;
+  background-color: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+  backdrop-filter: var(--crm-vidrio-desenfoque);
+  border: 1px solid var(--crm-vidrio-borde);
   box-shadow: var(--crm-sombra-m);
 }
 
@@ -108,7 +114,19 @@
 }
 
 
-/* Aura: marca con su logo y nombre; sin animaciones decorativas. */
+/* Marca: isotipo cuadrado con el degradado del acento y el nombre; sin animaciones decorativas. */
 .restablecer, .restablecer * { animation: none !important; }
 .marca { display: inline-flex; align-items: center; gap: 0.625rem; text-decoration: none; }
-.marca__nombre-aura { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 1.25rem; color: #3B1F2B; }
+.marca__isotipo {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 28%;
+  background: var(--crm-acento-degradado);
+  box-shadow: var(--crm-boton-sombra);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.marca__nombre-aura { font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; color: var(--crm-texto-titulo); }

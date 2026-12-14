@@ -4,21 +4,21 @@
 //
 // Escala (luminancia relativa calculada; el panel no tiene modo oscuro):
 //   0 sin citas: gris claro de la agenda, con borde.
-//   1 #E7C3D1 → 2 #A35C78 (3,4:1 sobre blanco) → 3 #B0577A (5,3:1, el
-//   primario) → 4 #2B1A21 (azul profundo, 14:1). Cada tono se distingue del
+//   1 acento al 22 % → 2 acento puro → 3 `--crm-acento` (el primario, AA)
+//   → 4 `--crm-acento-fuerte`, todos sacados del único acento. Cada tono se distingue del
 //   vecino (≥ 1,5:1 entre ellos) y todos llevan un borde fino, para que el
 //   más claro no se pierda sobre el blanco. El número exacto lo dicen el
 //   globo y el `aria-label`, no solo el color.
 
 :host {
-  --ano-borde: var(--crm-agenda-borde, #EFE6E1);
-  --ano-texto: var(--crm-agenda-texto, #2B1A21);
-  --ano-texto-suave: var(--crm-agenda-texto-suave, #8A7178);
-  --calor-0: var(--crm-agenda-fondo, #FBF6F1);
-  --calor-1: #E7C3D1;
-  --calor-2: #A35C78;
-  --calor-3: var(--crm-acento, #B0577A);
-  --calor-4: var(--crm-azul-profundo, #2B1A21);
+  --ano-borde: var(--crm-agenda-borde, #e6e9f0);
+  --ano-texto: var(--crm-agenda-texto, #2e3140);
+  --ano-texto-suave: var(--crm-agenda-texto-suave, #6b6f7e);
+  --calor-0: var(--crm-agenda-fondo, #f5f7fb);
+  --calor-1: color-mix(in srgb, var(--crm-acento-marca) 22%, white);
+  --calor-2: var(--crm-acento-marca);
+  --calor-3: var(--crm-acento);
+  --calor-4: color-mix(in srgb, var(--crm-acento-fuerte) 70%, black);
 
   display: block;
   min-width: 0;
@@ -110,7 +110,7 @@
   background-color: var(--calor-0);
   border: 0;
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(59, 31, 43, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(31, 36, 51, 0.12);
   cursor: pointer;
 
   &[data-nivel='1'] {
@@ -148,7 +148,7 @@
     line-height: 1.5rem;
     white-space: nowrap;
     color: #fff;
-    background-color: var(--crm-texto-titulo, #2B1A21);
+    background-color: var(--crm-texto-titulo, #2e3140);
     border-radius: var(--crm-radio-s, 6px);
     box-shadow: var(--crm-sombra-m);
     pointer-events: none;
@@ -204,7 +204,7 @@
   height: 0.875rem;
   background-color: var(--calor-0);
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(59, 31, 43, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(31, 36, 51, 0.12);
 
   &[data-nivel='1'] {
     background-color: var(--calor-1);

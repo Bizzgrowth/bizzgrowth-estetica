@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { IconoComponent } from '../../shared/components/icono/icono.component';
+import { recurso } from '../../shared/datos/recurso';
+import { SesionService } from '../../shared/services/sesion.service';
+import { SupervisionService } from '../../shared/services/supervision.service';
 
 /** Un paso de la miga de pan. Rótulo por clave de i18n o literal, como el menú. */
 export interface Miga {
@@ -11,8 +14,14 @@ export interface Miga {
   ruta?: string;
 }
 
+/** El saludo del Inicio: «Hola, Ana» y la línea de debajo (fecha, negocio y producto). */
+export interface SaludoCabecera {
+  nombre: string;
+  linea: string;
+}
+
 /**
- * Topbar del panel: la miga de pan.
+ * Topbar del panel: la miga de pan (en el Inicio, el saludo) y, a la derecha, el estado del agente de IA.
  *
  * Antes mostraba el nombre de la cuenta y el usuario. El usuario bajó al pie
  * del sidebar y la cuenta a su menú (ver `MenuUsuarioComponent`); aquí queda
@@ -33,6 +42,25 @@ export class HeaderComponent {
   @Input() migas: readonly Miga[] = [];
   /** Negocio con la que se trabaja; solo llega cuando hay más de una activa. */
   @Input() negocio: string | null = null;
+  /** Solo en el Inicio: el saludo ocupa el lugar de la miga (que ahí sería solo «Inicio»). */
+  @Input() saludo: SaludoCabecera | null = null;
+
+  private readonly sesion = inject(SesionService);
+  private readonly supervision = inject(SupervisionService);
+
+  /** El estado del agente es del módulo «Inteligencia artificial» (`GET /api/agente/estado`, `ia:gestionar`). */
+  readonly verAgente = computed(() => this.sesion.puede('ia:gestionar'));
+  private readonly agente = recurso('cabecera:agente-estado', () => this.supervision.estadoAgente(), {
+    cuando: this.verAgente,
+  });
+
+  /** «Agente IA activo» o «en pausa», leído del interruptor real del agente; null mientras no hay dato. */
+  readonly estadoAgente = computed<'activo' | 'pausa' | null>(() => {
+    const estado = this.agente.datos();
+    if (!estado) return null;
+    const pausado = estado.botPausadoGlobal || estado.cortesActivos.length > 0;
+    return pausado ? 'pausa' : 'activo';
+  });
 
   /**
    * QA (6): en el celular la miga entera no cabe y cortaba «Inteligencia artificial» en «Intelig…». Allí solo se

@@ -12,11 +12,11 @@
   // de margen derecho son ~43 px, y la pastilla de la hora actual (4 px de
   // relleno por lado) ~45 px. Caben los dos sin ensanchar la columna.
   --rejilla-ancho-horas: 3.5rem;
-  --rejilla-borde: var(--crm-agenda-borde, #efe4e4);
+  --rejilla-borde: var(--crm-agenda-borde, #e6e9f0);
   // La media hora, más tenue que la hora: la misma línea con menos opacidad.
-  --rejilla-borde-media: color-mix(in srgb, var(--crm-agenda-borde, #efe4e4) 50%, transparent);
+  --rejilla-borde-media: color-mix(in srgb, var(--crm-agenda-borde, #e6e9f0) 50%, transparent);
   --rejilla-ahora: var(--crm-agenda-ahora, #ad721c);
-  --rejilla-activo: var(--crm-agenda-activo-fondo, #f6e4ea);
+  --rejilla-activo: var(--crm-agenda-activo-fondo, #eef4ff);
   --rejilla-no-disponible: var(--crm-agenda-fondo, #fdfaf7);
   --rejilla-hora-texto: var(--crm-agenda-texto-suave, #66535a);
 }
@@ -301,7 +301,7 @@
   align-items: flex-start;
   overflow: hidden;
   padding: 0.125rem var(--crm-e2);
-  border: 1px solid var(--crm-agenda-borde, #efe4e4);
+  border: 1px solid var(--crm-agenda-borde, #e6e9f0);
   border-left: 0; /* Aura: sin franja lateral de color */
   border-radius: 6px;
   background-color: var(--crm-agenda-fondo, #fdfaf7);

@@ -7,7 +7,14 @@
   grid-template-columns: var(--crm-sidebar-ancho) minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
-  background-color: var(--crm-fondo);
+  // Fondo frío con manchas de degradado muy suaves (azul y lavanda, referencia de diseño). Las manchas salen del
+  // acento y de los tonos de apoyo: con otro acento, el fondo lo sigue.
+  background-color: #f5f7fb;
+  background-image:
+    radial-gradient(60rem 40rem at 0% 0%, color-mix(in srgb, var(--crm-tono-azul) 11%, transparent) 0%, transparent 60%),
+    radial-gradient(48rem 36rem at 100% 4%, color-mix(in srgb, var(--crm-tono-morado) 10%, transparent) 0%, transparent 62%),
+    radial-gradient(52rem 40rem at 70% 100%, color-mix(in srgb, var(--crm-tono-azul) 8%, transparent) 0%, transparent 60%),
+    radial-gradient(40rem 32rem at 10% 96%, color-mix(in srgb, var(--crm-tono-teal) 7%, transparent) 0%, transparent 60%);
   transition: grid-template-columns var(--crm-transicion);
 }
 
@@ -24,18 +31,18 @@
 // la misma aplicación. Los colores sobre el azul viven aquí como variables
 // locales: solo este componente pinta sobre ese fondo.
 .barra {
-  // Degradado del azul de marca oscuro al azul profundo `#2b1a21` (pedido del
+  // Degradado del azul de marca oscuro al azul profundo `#2e3140` (pedido del
   // usuario). Abajo, donde está el usuario, la barra se asienta
   // y el contraste del texto sube a medida que baja.
-  --barra-arriba: #ffffff;
-  --barra-abajo: #fbf6f1;
-  --barra-texto: #3b1f2b;
-  --barra-texto-fuerte: #2b1a21;
-  --barra-texto-tenue: #6b555d;
-  --barra-rotulo: #93405f;
-  --barra-hover: rgba(176, 87, 122, 0.07);
-  --barra-activo: rgba(176, 87, 122, 0.12);
-  --barra-linea: rgba(59, 31, 43, 0.08);
+  --barra-arriba: var(--crm-vidrio);
+  --barra-abajo: var(--crm-vidrio);
+  --barra-texto: var(--crm-texto-suave);
+  --barra-texto-fuerte: var(--crm-texto-titulo);
+  --barra-texto-tenue: var(--crm-texto-tenue);
+  --barra-rotulo: var(--crm-texto-tenue);
+  --barra-hover: color-mix(in srgb, var(--crm-acento-marca) 7%, transparent);
+  --barra-activo: var(--crm-acento-suave);
+  --barra-linea: rgba(46, 49, 64, 0.08);
   // Relleno lateral de la barra. `.barra__menu` lo deshace con margen negativo
   // y lo repone por dentro, así su barra de desplazamiento queda pegada al
   // borde derecho del sidebar sin mover los enlaces.
@@ -44,14 +51,20 @@
   display: flex;
   flex-direction: column;
   gap: var(--crm-e2);
-  padding: var(--crm-e3) var(--barra-relleno);
+  padding: var(--crm-e4) var(--barra-relleno);
   color: var(--barra-texto);
-  border-right: 1px solid rgba(59, 31, 43, 0.08);
   min-height: 0;
   // La barra no se desplaza: lo hace solo `.barra__menu`, para que la marca y
   // el usuario no se vayan con el scroll.
   overflow: hidden;
-  background: linear-gradient(180deg, var(--barra-arriba) 0%, var(--barra-abajo) 100%);
+  // Flotante: una tarjeta de vidrio vertical separada de los bordes de la ventana (referencia de diseño).
+  margin: 1rem 0.375rem 1rem 1rem;
+  border-radius: 26px;
+  background-color: var(--crm-vidrio);
+  -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+  backdrop-filter: var(--crm-vidrio-desenfoque);
+  border: 1px solid var(--crm-vidrio-borde);
+  box-shadow: var(--crm-sombra-m);
 }
 
 // El marco de las secciones: ocupa el alto libre de la barra y sostiene la flecha «Más» encima del final del menú.
@@ -83,12 +96,12 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
-  scrollbar-color: rgba(59, 31, 43, 0.2) transparent;
+  scrollbar-color: rgba(46, 49, 64, 0.18) transparent;
 
   // Desvanecido de desplazamiento: los bordes del menú se funden con la barra,
   // así el último enlace visible se ve «cortado» y se entiende que hay más
   // abajo. Antes eran sombras tapadas con capas del color del fondo, pero con
-  // el degradado hasta `#2b1a21` ese color ya no es uno solo y las capas se
+  // el degradado hasta `#2e3140` ese color ya no es uno solo y las capas se
   // veían como una franja clara bajo el logo. La máscara no depende del fondo.
   // El relleno vertical deja los extremos vacíos: al llegar arriba o abajo del
   // todo, ningún enlace queda desvanecido.
@@ -102,11 +115,11 @@
   );
 
   &::-webkit-scrollbar-thumb {
-    background-color: rgba(59, 31, 43, 0.2);
+    background-color: rgba(46, 49, 64, 0.18);
   }
 
   &::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(59, 31, 43, 0.32);
+    background-color: rgba(46, 49, 64, 0.3);
   }
 }
 
@@ -122,7 +135,7 @@
   padding: var(--crm-e1) var(--crm-e3);
   border: 1px solid var(--barra-linea);
   border-radius: var(--crm-radio-pildora);
-  background: var(--barra-abajo);
+  background: var(--crm-superficie);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 600;
@@ -131,7 +144,7 @@
   box-shadow: var(--crm-sombra-m);
 
   &:hover {
-    background: var(--barra-arriba);
+    background: var(--crm-acento-tenue);
   }
 
   &:focus-visible {
@@ -405,10 +418,10 @@
   // el icono) y en el cajón de pantalla estrecha.
   &--activo,
   &--activo:hover {
-    background-color: #f6e4ea;
+    background-color: var(--barra-activo);
     color: var(--crm-acento-fuerte);
     font-weight: 700;
-    border-radius: 10px;
+    border-radius: 12px;
     box-shadow: none;
   }
 
@@ -496,7 +509,7 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: var(--crm-e5);
+  padding: var(--crm-e4) var(--crm-e6) var(--crm-e6) var(--crm-e2);
   // El único elemento que se desplaza. Sin scroll horizontal: el objetivo son
   // pantallas de recepción de 1366 px.
   overflow-y: auto;
@@ -534,7 +547,10 @@
     inset: 0 auto 0 0;
     z-index: var(--crm-capa-menu-lateral);
     width: min(var(--crm-sidebar-ancho), calc(100vw - 3rem));
-    box-shadow: 0 0 32px rgba(59, 31, 43, 0.35);
+    margin: 0;
+    border-radius: 0 26px 26px 0;
+    background-color: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 0 40px rgba(31, 36, 51, 0.25);
     animation: cajon-entrar var(--crm-transicion-lenta) both;
   }
 
@@ -543,7 +559,7 @@
     position: fixed;
     inset: 0;
     z-index: calc(var(--crm-capa-menu-lateral) - 1);
-    background-color: rgba(59, 31, 43, 0.5);
+    background-color: rgba(31, 36, 51, 0.4);
     animation: velo-aparecer var(--crm-transicion-lenta) both;
   }
 
@@ -638,3 +654,83 @@
     animation: none;
   }
 }
+
+
+//*****************************//
+//**** BARRA FLOTANTE DE ICONOS (rediseño)
+//*****************************//
+// Plegada (lo normal en escritorio): solo iconos de 44 px en una columna de vidrio, con el isotipo cuadrado arriba y
+// el avatar abajo. Cada sección lleva su tono de la paleta (como la referencia); la activa, fondo de acento muy claro.
+.barra--plegada {
+  .barra__superior {
+    gap: var(--crm-e2);
+  }
+
+  .barra__plegar {
+    width: 1.75rem;
+    height: 1.5rem;
+    margin: 0;
+    color: var(--crm-gris-decorativo);
+  }
+
+  .barra__enlace {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline: auto;
+    padding: 0;
+    border-radius: 12px;
+  }
+
+  .barra__lista {
+    gap: 0.375rem;
+  }
+
+  .barra__grupo + .barra__grupo {
+    margin-top: var(--crm-e3);
+    padding-top: var(--crm-e3);
+    border-top: 1px solid var(--barra-linea);
+  }
+
+  .barra__pie {
+    border-top: none;
+    align-items: center;
+  }
+}
+
+.barra__enlace {
+  min-height: 2.75rem;
+  // El icono toma el tono de su sección; el texto queda en el gris del menú.
+  app-icono {
+    color: var(--tono-icono, var(--crm-texto-suave));
+    transition: color var(--crm-transicion);
+  }
+
+  &.barra__enlace--activo app-icono {
+    color: var(--tono-icono, var(--crm-acento-fuerte));
+  }
+}
+
+// La activa, plegada: baldosa blanca con sombra suave (referencia), el icono en su tono.
+.barra--plegada .barra__enlace--activo,
+.barra--plegada .barra__enlace--activo:hover {
+  background-color: #ffffff;
+  box-shadow: 0 4px 14px rgba(46, 49, 64, 0.1), 0 0 0 1px rgba(46, 49, 64, 0.04);
+}
+
+// Tonos por sección (azul, morado, teal, ámbar, verde, rosa): a medio camino entre el tono vivo de la paleta y su
+// versión honda, para que se vean de color (como la referencia) y sigan con contraste 3:1 sobre el vidrio.
+.barra__enlace[data-ruta='/panel'] { --tono-icono: color-mix(in srgb, var(--crm-tono-azul) 55%, var(--crm-tono-azul-texto)); }
+.barra__enlace[data-ruta='/panel/leads'] { --tono-icono: color-mix(in srgb, var(--crm-tono-morado) 55%, var(--crm-tono-morado-texto)); }
+.barra__enlace[data-ruta='/panel/pipeline-asesoras'] { --tono-icono: color-mix(in srgb, var(--crm-tono-teal) 55%, var(--crm-tono-teal-texto)); }
+.barra__enlace[data-ruta='/panel/clientes'] { --tono-icono: color-mix(in srgb, var(--crm-tono-ambar) 55%, var(--crm-tono-ambar-texto)); }
+.barra__enlace[data-ruta='/panel/agenda'] { --tono-icono: color-mix(in srgb, var(--crm-tono-verde) 55%, var(--crm-tono-verde-texto)); }
+.barra__enlace[data-ruta='/panel/seguimiento'] { --tono-icono: color-mix(in srgb, var(--crm-tono-rosa) 55%, var(--crm-tono-rosa-texto)); }
+.barra__enlace[data-ruta='/panel/pagos'] { --tono-icono: color-mix(in srgb, var(--crm-tono-azul) 55%, var(--crm-tono-azul-texto)); }
+.barra__enlace[data-ruta='/panel/ordenes'] { --tono-icono: color-mix(in srgb, var(--crm-tono-morado) 55%, var(--crm-tono-morado-texto)); }
+.barra__enlace[data-ruta='/panel/campanas'] { --tono-icono: color-mix(in srgb, var(--crm-tono-ambar) 55%, var(--crm-tono-ambar-texto)); }
+.barra__enlace[data-ruta='/panel/promociones'] { --tono-icono: color-mix(in srgb, var(--crm-tono-rosa) 55%, var(--crm-tono-rosa-texto)); }
+.barra__enlace[data-ruta='/panel/servicios'] { --tono-icono: color-mix(in srgb, var(--crm-tono-teal) 55%, var(--crm-tono-teal-texto)); }
+.barra__enlace[data-ruta='/panel/ia'] { --tono-icono: color-mix(in srgb, var(--crm-tono-morado) 55%, var(--crm-tono-morado-texto)); }
+.barra__enlace[data-ruta='/panel/usuarios'] { --tono-icono: color-mix(in srgb, var(--crm-tono-teal) 55%, var(--crm-tono-teal-texto)); }
+.barra__enlace[data-ruta='/panel/conexiones'] { --tono-icono: color-mix(in srgb, var(--crm-tono-verde) 55%, var(--crm-tono-verde-texto)); }
+.barra__enlace[data-ruta='/panel/ajustes'] { --tono-icono: var(--crm-texto-suave); }

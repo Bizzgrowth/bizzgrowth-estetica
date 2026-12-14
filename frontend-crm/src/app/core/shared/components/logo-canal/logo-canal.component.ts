@@ -117,13 +117,13 @@ export type TipoLogoCanal = Canal | 'desconocido';
 
       /* Sin mosaico: el glifo solo, en el color de la marca. */
       .logo[data-canal='whatsapp'] {
-        color: #7a3e58;
+        color: #25a764;
       }
       .logo[data-canal='instagram'] {
         color: #ff0069;
       }
       .logo[data-canal='facebook'] {
-        color: #93405f;
+        color: #1877f2;
       }
       .logo[data-canal='local'],
       .logo[data-canal='referido'] {
@@ -141,16 +141,16 @@ export type TipoLogoCanal = Canal | 'desconocido';
       }
       .logo--mosaico[data-canal='whatsapp'] {
         color: #fff;
-        background-color: #7a3e58;
+        background-color: #25a764;
       }
       .logo--mosaico[data-canal='instagram'] {
         color: #fff;
         /* El degradado es parte de la marca: con un color plano no se reconoce. */
-        background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #b0577a 90%);
+        background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
       }
       .logo--mosaico[data-canal='facebook'] {
         color: #fff;
-        background-color: #93405f;
+        background-color: #1877f2;
       }
       .logo--mosaico[data-canal='local'],
       .logo--mosaico[data-canal='referido'] {

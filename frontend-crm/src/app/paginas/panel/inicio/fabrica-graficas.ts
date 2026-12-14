@@ -25,18 +25,49 @@ import {
  * las pruebas la sustituyen y comprueban los datos que se pasan, sin canvas.
  */
 
-/** Acento de marca (`--crm-acento`, rosa malva en Aura): línea del área y barras del embudo. */
-export const AZUL = '#B0577A';
-/** El mismo azul al 10 %: relleno del área. */
-export const AZUL_AREA = 'rgba(176, 87, 122, 0.1)';
-/** Un punto más oscuro (`--crm-acento-fuerte` aproximado) para la barra bajo el mouse. */
-export const AZUL_ACTIVO = '#93405F';
+/**
+ * Colores de las gráficas. El acento NO se fija aquí: se lee en tiempo de ejecución del token `--crm-acento-marca`
+ * (sale de `$marca-acento`, la única variable del acento en `_colors.scss`), así un cambio de acento llega también al
+ * canvas. Los neutros son fijos: no dependen de la marca.
+ */
+const ACENTO_RESPALDO = '#3B82F6';
+
+function tokenRaiz(token: string, respaldo: string): string {
+  if (typeof document === 'undefined') return respaldo;
+  return leerColor(document.documentElement, token, respaldo);
+}
+
+/** Acento de marca: línea principal, barras y anillos. */
+export function colorAcento(): string {
+  return tokenRaiz('--crm-acento-marca', ACENTO_RESPALDO);
+}
+
+/** El acento más hondo (`--crm-acento-fuerte`): la barra bajo el mouse. */
+export function colorAcentoFuerte(): string {
+  return tokenRaiz('--crm-acento-fuerte', '#2A5FB3');
+}
+
+/** Un tono de apoyo de la paleta (`--crm-tono-teal`, `--crm-tono-ambar`…). */
+export function colorTono(tono: 'azul' | 'teal' | 'ambar' | 'verde' | 'morado' | 'rosa' | 'gris', respaldo = '#9AA0AE'): string {
+  return tokenRaiz(`--crm-tono-${tono}`, respaldo);
+}
+
+/** Un color `#rrggbb` con transparencia (el canvas no entiende `color-mix`). */
+export function conAlfa(color: string, alfa: number): string {
+  const hex = /^#([0-9a-f]{6})$/i.exec(color.trim());
+  if (!hex) return color;
+  const n = parseInt(hex[1], 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alfa})`;
+}
+
 /** Texto de títulos (`--crm-texto-titulo`): fondo del tooltip y cifras sobre el lienzo. */
-export const TEXTO_TITULO = '#2B1A21';
-/** Texto secundario de los ejes. */
-export const TEXTO_EJE = '#66535A';
+export const TEXTO_TITULO = '#2E3140';
+/** Texto secundario de los ejes (AA sobre blanco). */
+export const TEXTO_EJE = '#6B6F7E';
 /** Cuadrícula casi invisible: guía sin competir con la serie. */
-export const CUADRICULA = 'rgba(43, 26, 33, 0.06)';
+export const CUADRICULA = 'rgba(46, 49, 64, 0.06)';
+/** Serie secundaria («equipo»): gris frío. */
+export const GRIS_SERIE = '#A9ADBA';
 
 /** Tooltip oscuro común a todas las gráficas. */
 export const TOOLTIP_OSCURO = {
@@ -45,8 +76,22 @@ export const TOOLTIP_OSCURO = {
   bodyColor: '#FFFFFF',
   displayColors: false,
   padding: 10,
-  cornerRadius: 8,
+  cornerRadius: 10,
   caretPadding: 6,
+};
+
+/** Tooltip claro (referencia de diseño): tarjeta blanca con borde fino y texto oscuro. */
+export const TOOLTIP_CLARO = {
+  backgroundColor: '#FFFFFF',
+  titleColor: TEXTO_TITULO,
+  bodyColor: '#4A4E5C',
+  borderColor: 'rgba(46, 49, 64, 0.12)',
+  borderWidth: 1,
+  displayColors: false,
+  padding: 10,
+  cornerRadius: 12,
+  caretPadding: 8,
+  titleFont: { weight: 600 as const },
 };
 
 let registrado = false;
@@ -66,7 +111,7 @@ function registrar(): void {
     LinearScale,
     Tooltip,
   );
-  Chart.defaults.font.family = "'Open Sans', sans-serif";
+  Chart.defaults.font.family = "'Inter', sans-serif";
   Chart.defaults.font.size = 12;
   Chart.defaults.color = TEXTO_EJE;
   registrado = true;

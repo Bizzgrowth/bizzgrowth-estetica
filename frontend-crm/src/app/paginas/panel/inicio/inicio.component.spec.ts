@@ -5,6 +5,8 @@ import { provideRouter } from '@angular/router';
 import { NEVER, of, type Observable } from 'rxjs';
 import {
   PERIODO_DASHBOARD_POR_DEFECTO,
+  type CalendarioAgenda,
+  type CitaCalendario,
   type CitaVista,
   type CodigoPermiso,
   type MetricasDashboard,
@@ -12,7 +14,11 @@ import {
   type PuntoSerieLeadsDashboard,
 } from '@bizzgrowth-crm/contratos';
 import { AgendaService } from '../../../core/shared/services/agenda.service';
+import { ConfirmacionesService } from '../../../core/shared/services/confirmaciones.service';
 import { NotificadorService } from '../../../core/shared/services/notificador.service';
+import { PagosService } from '../../../core/shared/services/pagos.service';
+import { ProtocolosService } from '../../../core/shared/services/protocolos.service';
+import { hoyNegocio, sumarDias } from '../../../core/shared/utilidades/formato';
 import { TareasContactoService } from '../../../core/shared/services/tareas-contacto.service';
 import { ScoringService } from '../../../core/shared/services/scoring.service';
 import { SesionService } from '../../../core/shared/services/sesion.service';
@@ -59,7 +65,7 @@ class FabricaFalsa {
   }
 }
 
-const TODOS: CodigoPermiso[] = ['lead:leer', 'cliente:leer', 'cita:leer'];
+const TODOS: CodigoPermiso[] = ['lead:leer', 'cliente:leer', 'cita:leer', 'pago:leer', 'protocolo:leer'];
 
 function serie(periodo: number): PuntoSerieLeadsDashboard[] {
   return Array.from({ length: periodo }, (_, indice) => ({
@@ -107,19 +113,75 @@ const PANEL_LEADS = {
   },
   porTemperatura: [],
   items: [
-    { leadId: 'l1', nombre: 'Lead 1', canal: 'instagram', nivel: 'caliente', grupo: 'vencido', porcentajeSla: 140, diasDesdeCreacion: 0, asesora: null },
-    { leadId: 'l2', nombre: 'Lead 2', canal: 'instagram', nivel: 'caliente', grupo: 'vencido', porcentajeSla: 120, diasDesdeCreacion: 0, asesora: null },
-    { leadId: 'l3', nombre: 'Lead 3', canal: 'whatsapp', nivel: 'caliente', grupo: 'por_vencer', porcentajeSla: 60, diasDesdeCreacion: 0, asesora: null },
+    { leadId: 'l1', nombre: 'Lead Uno', canal: 'instagram', nivel: 'caliente', grupo: 'vencido', porcentajeSla: 140, diasDesdeCreacion: 0, asesora: null },
+    { leadId: 'l2', nombre: 'Lead Dos', canal: 'instagram', nivel: 'caliente', grupo: 'vencido', porcentajeSla: 120, diasDesdeCreacion: 0, asesora: null },
+    { leadId: 'l3', nombre: 'Lead Tres', canal: 'whatsapp', nivel: 'caliente', grupo: 'por_vencer', porcentajeSla: 60, diasDesdeCreacion: 0, asesora: null },
   ],
   carga: [],
   total: 3,
   truncado: false,
 };
 
+/** Una cita del periodo a las 15:00 UTC (10:00 en Bogotá) de `dia` (AAAA-MM-DD). */
+function cita(id: string, dia: string, canal: CitaVista['canalCreacion'], motivo: string, estado: CitaVista['estado'] = 'confirmada_local'): CitaVista {
+  return {
+    id,
+    clienteId: `c-${id}`,
+    profesionalId: 'p1',
+    tipo: 'servicio',
+    motivo,
+    inicio: `${dia}T15:00:00.000Z`,
+    fin: `${dia}T16:00:00.000Z`,
+    estado,
+    intentosConfirmacion: 0,
+    creadaPor: null,
+    canalCreacion: canal,
+    llamadasSinRespuesta: 0,
+    ultimaLlamadaContestadaEn: null,
+  };
+}
+
+/** Citas de hoy del calendario: dos profesionales; una cancelada que no cuenta. */
+function calendarioDeHoy(): CalendarioAgenda {
+  const hoy = hoyNegocio();
+  const enCalendario = (id: string, hora: string, nombre: string | null, motivo: string, estado: string): CitaCalendario =>
+    ({
+      id,
+      profesionalId: 'p',
+      clienteId: `c-${id}`,
+      clienteNombre: nombre,
+      tipo: 'servicio',
+      motivo,
+      inicio: `${hoy}T${hora}:00.000Z`,
+      fin: `${hoy}T${hora}:30.000Z`,
+      estado,
+      llegadaEn: null,
+      atencionCerradaEn: null,
+      confirmadaVia: null,
+    }) as unknown as CitaCalendario;
+  return {
+    desde: hoy,
+    hasta: hoy,
+    horario: { inicio: '08:00', fin: '18:00' },
+    bloqueosNegocio: [],
+    profesionales: [
+      {
+        id: 'p1', nombre: 'Laura Gómez', especialidades: [], foto: null, color: '#2F6FD6', iniciales: 'LG', intervaloMinutos: 30, franjas: [], bloqueos: [],
+        citas: [enCalendario('h2', '16', 'Sara Díaz', 'Limpieza facial', 'propuesta'), enCalendario('h4', '20', 'Nora Paz', 'Peeling', 'cancelada')],
+      },
+      {
+        id: 'p2', nombre: 'Marta Ruiz', especialidades: [], foto: null, color: '#2A8C99', iniciales: 'MR', intervaloMinutos: 30, franjas: [], bloqueos: [],
+        citas: [enCalendario('h1', '14', 'Valentina Ríos', 'Láser axilas', 'confirmada_local'), enCalendario('h3', '18', null, 'Valoración', 'asistio')],
+      },
+    ],
+  } as unknown as CalendarioAgenda;
+}
+
 describe('InicioComponent · Dashboard con métricas por periodo', () => {
   let fixture: ComponentFixture<InicioComponent>;
   let pedir: jasmine.Spy;
   let pedirPanelLeads: jasmine.Spy;
+  let pedirCitas: jasmine.Spy;
   let fabrica: FabricaFalsa;
 
   async function montar(
@@ -133,6 +195,7 @@ describe('InicioComponent · Dashboard con métricas por periodo', () => {
     const respuesta = opciones.respuesta ?? ((dias: PeriodoDashboard) => of(metricas(dias)));
     pedir = jasmine.createSpy('metricas').and.callFake(respuesta);
     pedirPanelLeads = jasmine.createSpy('panelLeads').and.returnValue(of(PANEL_LEADS));
+    pedirCitas = jasmine.createSpy('citas').and.returnValue(of({ items: opciones.citas ?? [], siguienteCursor: null }));
     fabrica = new FabricaFalsa();
     await TestBed.configureTestingModule({
       imports: [InicioComponent],
@@ -142,7 +205,36 @@ describe('InicioComponent · Dashboard con métricas por periodo', () => {
         { provide: FabricaGraficas, useValue: fabrica },
         { provide: MetricasDashboardService, useValue: { metricas: pedir } },
         { provide: ScoringService, useValue: { panelLeads: pedirPanelLeads } },
-        { provide: AgendaService, useValue: { citas: () => of({ items: opciones.citas ?? [], siguienteCursor: null }) } },
+        { provide: AgendaService, useValue: { citas: pedirCitas, calendario: () => of(calendarioDeHoy()) } },
+        { provide: ConfirmacionesService, useValue: { pendientes: () => of({ items: [], recordatoriosEncendidos: true }) } },
+        {
+          provide: PagosService,
+          useValue: {
+            resumen: () =>
+              of({
+                porValidar: { cantidad: 2, montoCop: 100000 },
+                esperandoPago: { cantidad: 1, montoCop: 50000 },
+                rechazados: { cantidad: 0, montoCop: 0 },
+                validados: { cantidad: 9, montoCop: 450000 },
+                todos: { cantidad: 12, montoCop: 600000 },
+                cobradoHoy: { cantidad: 1, montoCop: 50000 },
+                cobradoMes: { cantidad: 9, montoCop: 450000 },
+              }),
+          },
+        },
+        {
+          provide: ProtocolosService,
+          useValue: {
+            agenda: () =>
+              of({
+                items: [
+                  { id: 't1', ventanaHasta: '2000-01-01T00:00:00Z' },
+                  { id: 't2', ventanaHasta: '2999-01-01T00:00:00Z' },
+                ],
+                siguienteCursor: null,
+              }),
+          },
+        },
         {
           provide: TareasContactoService,
           useValue: { paraHoy: (alcance: 'mias' | 'todas') => of({ hoy: '2026-11-28', vencidas: [], deHoy: [], alcance, puedeVerTodas: false }) },
@@ -172,8 +264,8 @@ describe('InicioComponent · Dashboard con métricas por periodo', () => {
 
   const raiz = () => fixture.nativeElement as HTMLElement;
   const el = (selector: string) => raiz().querySelector<HTMLElement>(selector);
+  const todos = (selector: string) => Array.from(raiz().querySelectorAll<HTMLElement>(selector));
   const texto = (selector: string) => el(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-  const marcaCifra = (cifra: string) => texto(`[data-cifra="${cifra}"] [data-marca]`);
   const marcaBloque = (bloque: string) => texto(`[data-bloque="${bloque}"] [data-marca]`);
 
   async function elegirPeriodo(dias: PeriodoDashboard): Promise<void> {
@@ -187,76 +279,147 @@ describe('InicioComponent · Dashboard con métricas por periodo', () => {
     await montar();
     expect(pedir).toHaveBeenCalledOnceWith(PERIODO_DASHBOARD_POR_DEFECTO);
     expect((el(`[data-periodo="${PERIODO_DASHBOARD_POR_DEFECTO}"]`) as HTMLInputElement).checked).toBeTrue();
-    expect(texto('[data-cifra="leads"]')).toContain('12');
+    expect(texto('[data-cifra="leads"] [data-valor]')).toBe('12');
   });
 
-  it('al cambiar el periodo vuelve a pedir con esos días y cambia solo lo que depende de él', async () => {
+  it('las citas se piden del primer día del periodo a hoy (hasta exclusivo) y vuelven a pedirse al cambiarlo', async () => {
     await montar();
+    const hoy = hoyNegocio();
+    expect(pedirCitas).toHaveBeenCalledWith(sumarDias(hoy, -(PERIODO_DASHBOARD_POR_DEFECTO - 1)), sumarDias(hoy, 1));
     await elegirPeriodo(7);
     expect(pedir).toHaveBeenCalledWith(7);
-    expect(marcaCifra('leads')).toBe('Últimos 7 días');
-    expect(marcaCifra('conversion')).toBe('Últimos 7 días');
+    expect(pedirCitas).toHaveBeenCalledWith(sumarDias(hoy, -6), sumarDias(hoy, 1));
+    // El periodo lo dice la píldora de arriba y la marca de cada bloque; las cifras ya no lo repiten.
+    expect((el('[data-periodo="7"]') as HTMLInputElement).checked).toBeTrue();
     expect(marcaBloque('embudo')).toBe('Últimos 7 días');
-    expect(marcaCifra('clientes')).toBe('Ahora');
+    expect(marcaBloque('canal')).toBe('Ahora');
   });
 
-  it('cada tarjeta dice si es de los últimos N días o de ahora', async () => {
+  it('cada bloque dice si es de los últimos N días o de ahora', async () => {
     await montar();
     const periodo = `Últimos ${PERIODO_DASHBOARD_POR_DEFECTO} días`;
-    expect(marcaCifra('leads')).toBe(periodo);
-    expect(marcaCifra('conversion')).toBe(periodo);
-    expect(marcaBloque('leads-periodo')).toBe(periodo);
+    expect(marcaBloque('ia-equipo')).toBe(periodo);
+    expect(marcaBloque('tratamientos')).toBe(periodo);
     expect(marcaBloque('embudo')).toBe(periodo);
-    expect(marcaCifra('clientes')).toBe('Ahora');
+    expect(marcaBloque('confirmacion')).toBe('Ahora');
     expect(marcaBloque('canal')).toBe('Ahora');
     expect(marcaBloque('sla')).toBe('Ahora');
     expect(marcaBloque('agenda')).toBe('Ahora');
   });
 
   it('lo de «Ahora» no se vacía mientras llega el periodo nuevo; lo del periodo enseña su esqueleto', async () => {
-    await montar({ respuesta: dias => (dias === 30 ? NEVER : of(metricas(dias))) });
+    await montar({ permisos: ['lead:leer', 'cliente:leer', 'cita:leer'], respuesta: dias => (dias === 30 ? NEVER : of(metricas(dias))) });
     await elegirPeriodo(30);
     expect(el('[data-cifra="leads"] [data-esqueleto]')).not.toBeNull();
-    expect(el('[data-bloque="leads-periodo"] [data-esqueleto]')).not.toBeNull();
+    expect(el('[data-bloque="embudo"] [data-esqueleto]')).not.toBeNull();
     expect(texto('[data-cifra="clientes"]')).toContain('40');
     expect(el('[data-cifra="clientes"] [data-esqueleto]')).toBeNull();
+    expect(el('[data-bloque="canal"] [data-canal]')).not.toBeNull();
   });
 
   it('mientras carga la primera vez, esqueletos en lugar de cifras y gráficas', async () => {
     await montar({ respuesta: () => NEVER });
     expect(el('[data-cifra="leads"] [data-esqueleto]')).not.toBeNull();
-    expect(el('[data-cifra="clientes"] [data-esqueleto]')).not.toBeNull();
     expect(el('[data-bloque="canal"] [data-esqueleto]')).not.toBeNull();
+    expect(el('[data-bloque="embudo"] [data-esqueleto]')).not.toBeNull();
     expect(fabrica.creadas.length).toBe(0);
   });
 
   it('las secciones que la API manda en null no se pintan', async () => {
     await montar({
+      permisos: ['lead:leer', 'cliente:leer', 'cita:leer'],
       respuesta: dias => of(metricas(dias, { porCanal: null, sla: null, clientes: null, citasHoy: null })),
     });
     expect(el('[data-cifra="clientes"]')).toBeNull();
-    expect(el('[data-cifra="citas"]')).toBeNull();
     expect(el('[data-bloque="canal"]')).toBeNull();
     expect(el('[data-bloque="sla"]')).toBeNull();
     expect(el('[data-cifra="leads"]')).not.toBeNull();
   });
 
-  it('clientes viene en las métricas: no se recalcula con otras APIs; las citas de hoy no se repiten como cifra', async () => {
-    await montar();
-    expect(texto('[data-cifra="clientes"]')).toContain('40');
-    expect(el('[data-cifra="citas"]')).toBeNull();
+  it('cinco cifras con anillo, cada una con su dato real y lo que mide el anillo', async () => {
+    const hoy = hoyNegocio();
+    await montar({
+      citas: [
+        cita('a', hoy, 'agente_ia', 'Láser axilas'),
+        cita('b', hoy, 'agente_ia', 'Láser axilas'),
+        cita('c', sumarDias(hoy, -1), 'asesor', 'Limpieza facial'),
+        cita('d', sumarDias(hoy, -2), null, 'Láser axilas'),
+        cita('e', sumarDias(hoy, -2), 'agente_ia', 'Peeling', 'cancelada'),
+      ],
+    });
+    expect(todos('app-anillo-kpi').map(kpi => kpi.dataset['cifra'])).toEqual(['ia', 'leads', 'citas-hoy', 'senas', 'seguimiento']);
+    // La IA agendó 2 de las 4 que siguen en pie (la cancelada no cuenta).
+    expect(texto('[data-cifra="ia"] [data-valor]')).toBe('2');
+    expect(el('[data-cifra="ia"] [role="img"]')?.getAttribute('aria-label')).toBe('50 % de las 4 citas del periodo');
+    // Leads: el anillo es la conversión.
+    expect(el('[data-cifra="leads"] [role="img"]')?.getAttribute('aria-label')).toBe('25 % pasó a cliente');
+    // Hoy: 3 citas vigentes; confirmó 1 y ya se atendió 1 → 2 de 3.
+    expect(texto('[data-cifra="citas-hoy"] [data-valor]')).toBe('3');
+    expect(texto('[data-cifra="citas-hoy"]')).toContain('1 por confirmar');
+    expect(el('[data-cifra="citas-hoy"] [role="img"]')?.getAttribute('aria-label')).toBe('67 % ya confirmaron');
+    // Señas: por validar + esperando pago.
+    expect(texto('[data-cifra="senas"] [data-valor]')).toBe('3');
+    expect(el('[data-cifra="senas"] [role="img"]')?.getAttribute('aria-label')).toBe('75 % de las señas ya validadas');
+    // Seguimiento: 2 abiertas, 1 con la ventana ya cerrada.
+    expect(texto('[data-cifra="seguimiento"] [data-valor]')).toBe('2');
+    expect(texto('[data-cifra="seguimiento"]')).toContain('1 fuera de plazo');
   });
 
-  it('«Tu día» va primero, con tareas, citas de hoy y lo más urgente; debajo, «Cómo va el negocio»', async () => {
+  it('sin permiso de Seguimiento, la quinta cifra son los clientes de las métricas', async () => {
+    await montar({ permisos: ['lead:leer', 'cliente:leer', 'cita:leer'] });
+    expect(el('[data-cifra="seguimiento"]')).toBeNull();
+    expect(el('[data-cifra="senas"]')).toBeNull();
+    expect(texto('[data-cifra="clientes"] [data-valor]')).toBe('40');
+  });
+
+  it('la gráfica de la IA frente al equipo suma las citas de cada día del periodo', async () => {
+    const hoy = hoyNegocio();
+    await montar({
+      citas: [cita('a', hoy, 'agente_ia', 'Láser'), cita('b', hoy, 'recepcion', 'Láser'), cita('c', sumarDias(hoy, -1), 'agente_ia', 'Láser')],
+    });
+    const linea = fabrica.creadas.find(configuracion => configuracion.type === 'line');
+    expect(linea?.data.datasets.map(conjunto => conjunto.label)).toEqual(['Agente IA', 'Equipo']);
+    // Los días de la semana sin ninguna cita en todo el periodo (dos o más veces) se toman por cerrados y no se pintan:
+    // de 14 días quedan los dos días de la semana con citas, cada uno dos veces.
+    expect(linea?.data.labels?.length).toBe(4);
+    expect(linea?.data.datasets[0]?.data.slice(-2)).toEqual([1, 1]);
+    expect(linea?.data.datasets[1]?.data.slice(-2)).toEqual([0, 1]);
+    expect(texto('[data-total-ia]')).toBe('2');
+    expect(texto('[data-total-equipo]')).toBe('1');
+  });
+
+  it('sin citas en el periodo, un mensaje en vez de la gráfica de la IA', async () => {
     await montar();
-    const tuDia = el('[data-tu-dia]')!;
-    expect(tuDia).not.toBeNull();
-    expect(tuDia.querySelector('[data-bloque="tareas"]')).not.toBeNull();
-    expect(tuDia.querySelector('[data-bloque="agenda"]')).not.toBeNull();
-    expect(tuDia.querySelector('[data-bloque="urgentes"]')).not.toBeNull();
-    const como = el('[data-como-va]')!;
-    expect(tuDia.compareDocumentPosition(como) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(como.querySelector('[data-periodo]')).withContext('el periodo va con las cifras').not.toBeNull();
+    expect(el('[data-bloque="ia-equipo"] app-estado-vacio')).not.toBeNull();
+    expect(el('[data-bloque="ia-equipo"] app-grafica-ia-equipo')).toBeNull();
+  });
+
+  it('las citas de hoy salen del calendario por hora, con el nombre de la clienta y su estado', async () => {
+    await montar();
+    const filas = todos('[data-bloque="agenda"] [data-cita]');
+    expect(filas.map(fila => fila.dataset['cita'])).toEqual(['h1', 'h2', 'h3']);
+    expect(filas[0]?.textContent).toContain('Valentina Ríos');
+    expect(filas[0]?.textContent).toContain('Confirmada');
+    expect(filas[1]?.textContent).toContain('Por confirmar');
+    // Sin nombre (no hay permiso sobre esa clienta): «Cliente», como en la agenda.
+    expect(filas[2]?.textContent).toContain('Cliente');
+    expect(filas[2]?.textContent).toContain('Atendida');
+    expect(texto('[data-bloque="confirmacion"] [data-medidor]')).toBe('67%');
+    expect(texto('[data-siguiente]')).toContain('Falta 1 por confirmar.');
+    expect(texto('[data-siguiente]')).toContain('recordatorios automáticos están encendidos');
+  });
+
+  it('los tratamientos más pedidos se cuentan por el motivo de la cita, de más a menos', async () => {
+    const hoy = hoyNegocio();
+    await montar({
+      citas: [cita('a', hoy, null, 'Peeling'), cita('b', hoy, null, 'Láser axilas'), cita('c', hoy, null, 'Láser axilas'), cita('d', hoy, null, 'Láser axilas', 'liberada')],
+    });
+    const filas = todos('[data-bloque="tratamientos"] .ranking__fila');
+    const leer = (fila: HTMLElement, parte: string) => fila.querySelector(parte)?.textContent?.trim();
+    expect(filas.map(fila => [leer(fila, '.ranking__nombre'), leer(fila, '.ranking__total')])).toEqual([
+      ['Láser axilas', '2'],
+      ['Peeling', '1'],
+    ]);
   });
 
   it('una sola fuente: sin lead:leer también pide las métricas y oculta lo que la API manda en null', async () => {
@@ -266,13 +429,22 @@ describe('InicioComponent · Dashboard con métricas por periodo', () => {
     });
     expect(pedir).toHaveBeenCalledOnceWith(PERIODO_DASHBOARD_POR_DEFECTO);
     expect(pedirPanelLeads).not.toHaveBeenCalled();
-    expect(texto('[data-cifra="clientes"] .cifra__valor')).toBe('40');
+    expect(texto('[data-cifra="clientes"] [data-valor]')).toBe('40');
     expect(el('[data-cifra="leads"]')).toBeNull();
     expect(el('[data-bloque="embudo"]')).toBeNull();
     expect(el('[data-bloque="canal"]')).toBeNull();
     expect(el('[data-bloque="sla"]')).toBeNull();
     expect(el('[data-bloque="temperatura"]')).toBeNull();
-    expect(el('[data-periodo]')).toBeNull();
+    expect(el('[data-bloque="urgentes"]')).toBeNull();
+    expect(el('[data-detalle-leads]')).toBeNull();
+  });
+
+  it('sin agenda, el lugar de la gráfica lo toman los leads que entraron por día', async () => {
+    await montar({ permisos: ['lead:leer', 'cliente:leer'] });
+    expect(pedirCitas).not.toHaveBeenCalled();
+    expect(el('[data-bloque="ia-equipo"]')).toBeNull();
+    expect(el('[data-bloque="agenda"]')).toBeNull();
+    expect(el('[data-bloque="leads-periodo"] app-grafica-area')).not.toBeNull();
   });
 
   it('«Por temperatura» lleva a esa vista; «Ver tiempos de respuesta» sale una sola vez; el embudo no lleva a Indicadores', async () => {
@@ -287,8 +459,15 @@ describe('InicioComponent · Dashboard con métricas por periodo', () => {
     expect(raiz().textContent).not.toContain('Ver Dirección');
   });
 
+  it('lo más urgente lista los leads con sus iniciales y lleva a atenderlos', async () => {
+    await montar();
+    expect(todos('[data-bloque="urgentes"] .avatar').map(avatar => avatar.textContent?.trim())).toEqual(['LU', 'LD', 'LT']);
+    expect(el('[data-atender]')?.getAttribute('href')).toBe('/panel/leads?vista=respuesta');
+  });
+
   it('sin leads en el periodo, un mensaje en vez de una gráfica vacía', async () => {
     await montar({
+      permisos: ['lead:leer', 'cliente:leer'],
       respuesta: dias =>
         of(
           metricas(dias, {
@@ -304,7 +483,7 @@ describe('InicioComponent · Dashboard con métricas por periodo', () => {
 
   it('si suben los leads, la diferencia lleva «+» y el sentido, no solo el color', async () => {
     await montar();
-    expect(el('[data-diferencia]')?.dataset.sentido).toBe('sube');
+    expect(el('[data-diferencia]')?.dataset['sentido']).toBe('sube');
     expect(texto('[data-diferencia]')).toContain('+4');
   });
 
@@ -312,17 +491,16 @@ describe('InicioComponent · Dashboard con métricas por periodo', () => {
     await montar({
       respuesta: dias => of(metricas(dias, { leads: { serie: serie(dias), total: 5, totalAnterior: 8, promedioDiario: 0.4 } })),
     });
-    expect(el('[data-diferencia]')?.dataset.sentido).toBe('baja');
+    expect(el('[data-diferencia]')?.dataset['sentido']).toBe('baja');
     expect(texto('[data-diferencia]')).toContain('−3');
   });
 
-  it('las gráficas reciben los datos de la API', async () => {
+  it('los canales van en columnas, de más a menos leads, con el nombre del panel', async () => {
     await montar();
-    const tipos = fabrica.creadas.map(configuracion => configuracion.type);
-    expect(tipos).toContain('doughnut');
-    const dona = fabrica.creadas.find(configuracion => configuracion.type === 'doughnut');
-    expect(dona?.data.labels).toEqual(['WhatsApp', 'Instagram', 'Panel', 'Referido', 'Facebook']);
-    expect(dona?.data.datasets[0]?.data).toEqual([4, 2, 1, 1, 0]);
+    const columnas = todos('[data-bloque="canal"] .columnas__item');
+    expect(columnas.map(columna => columna.dataset['canal'])).toEqual(['whatsapp', 'instagram', 'local', 'referido', 'facebook']);
+    expect(columnas[0]?.textContent).toContain('WhatsApp');
+    expect(columnas[0]?.textContent).toContain('4');
   });
 });
 

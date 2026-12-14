@@ -88,7 +88,7 @@ type AccionesModal =
 const ETAPAS_MAX = 20;
 
 /** Colores con los que nacen las etapas nuevas, por turno: así dos seguidas no salen iguales. */
-const COLORES = ['#d08ba5', '#93405f', '#b0577a', '#c9a46a', '#7a3e58', '#a8854c'] as const;
+const COLORES = ['#3b82f6', '#3fb9c9', '#9a6cf0', '#f0a93e', '#4fbf87', '#f26d8a'] as const;
 
 function colorEnTurno(posicion: number): string {
   return COLORES[posicion % COLORES.length] ?? COLORES[0];

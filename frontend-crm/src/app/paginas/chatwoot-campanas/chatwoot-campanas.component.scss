@@ -1,3 +1,4 @@
+@use 'settings/pestanas-pildora' as pildora;
 // Pestaña de Chatwoot: fija sobre la ventana del iframe y con su propio scroll,
 // como «Servicios y claves» y «Respuestas de la IA» (`chatwoot-claves.component.scss`).
 :host {
@@ -161,4 +162,22 @@
   height: 3rem;
   border-radius: var(--crm-radio-m);
   background: var(--crm-borde-suave);
+}
+
+//*****************************//
+//**** PESTAÑAS EN PÍLDORA DE VIDRIO (rediseño)
+//*****************************//
+// Reemplaza el subrayado de antes por el control segmentado de todo el panel (`settings/_pestanas-pildora.scss`).
+// Doble clase para ganarle a las reglas de arriba, incluidas las de los @media.
+.cc__pestanas.cc__pestanas {
+  @include pildora.grupo($envolver: false);
+  margin-bottom: var(--crm-e4);
+}
+
+.cc__pestanas .cc__pestana.cc__pestana {
+  @include pildora.pestana;
+}
+
+.cc__pestanas .cc__pestana--activa.cc__pestana--activa {
+  @include pildora.activa;
 }

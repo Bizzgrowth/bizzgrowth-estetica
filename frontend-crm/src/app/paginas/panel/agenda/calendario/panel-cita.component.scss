@@ -4,13 +4,13 @@
 // como variables locales hasta que existan sus tokens en `_crm.scss`.
 
 :host {
-  --panel-borde: var(--crm-agenda-borde, #EFE6E1);
-  --panel-asesoria-fondo: var(--crm-cita-asesoria-fondo, #F6E4EA);
-  --panel-asesoria-franja: var(--crm-cita-asesoria-franja, #B0577A);
-  --panel-servicio-fondo: var(--crm-cita-servicio-fondo, #FBEFF3);
-  --panel-servicio-franja: var(--crm-cita-servicio-franja, #D08BA5);
-  --panel-control-fondo: var(--crm-cita-control-fondo, #FBEFF3);
-  --panel-control-franja: var(--crm-cita-control-franja, #8A7178);
+  --panel-borde: var(--crm-agenda-borde, #e6e9f0);
+  --panel-asesoria-fondo: var(--crm-cita-asesoria-fondo, #eef4ff);
+  --panel-asesoria-franja: var(--crm-cita-asesoria-franja, #3b82f6);
+  --panel-servicio-fondo: var(--crm-cita-servicio-fondo, #eef4ff);
+  --panel-servicio-franja: var(--crm-cita-servicio-franja, #3b82f6);
+  --panel-control-fondo: var(--crm-cita-control-fondo, #eef4ff);
+  --panel-control-franja: var(--crm-cita-control-franja, #6b6f7e);
   --panel-sin-llegar: var(--crm-agenda-sin-llegar, #8e5400);
 
   display: flex;
@@ -116,9 +116,9 @@
   border: 1px solid var(--panel-borde);
 
   &--por_confirmar {
-    background-color: #F6E4EA;
-    color: #3B1F2B;
-    border-color: #E7C3D1;
+    background-color: var(--crm-tono-ambar-fondo);
+    color: var(--crm-agenda-por-confirmar);
+    border-color: color-mix(in srgb, var(--crm-tono-ambar) 45%, transparent);
   }
 
   &--en_atencion {

@@ -28,7 +28,7 @@
   // botones quedaban más bajos que los campos de al lado). El login fija su propio alto.
   --crm-campo-alto: var(--crm-control-alto);
   --crm-campo-radio: 0.75rem; // 12px
-  --crm-campo-halo: 0 0 0 4px rgba(176, 87, 122, 0.16);
+  --crm-campo-halo: 0 0 0 4px #{rgba($marca-acento, 0.16)};
   --crm-acento-presionado: #{$crm-acento-presionado};
   --crm-aviso-error-fondo: #{$crm-aviso-error-fondo};
   --crm-aviso-error-borde: #{$crm-aviso-error-borde};
@@ -72,9 +72,9 @@
   --crm-radio-pildora: 999px;
 
   // Sombras muy sutiles: la jerarquía la da el borde, no la sombra.
-  --crm-sombra-s: 0 1px 2px rgba(43, 26, 33, 0.04);
-  --crm-sombra-m: 0 2px 8px rgba(43, 26, 33, 0.06);
-  --crm-sombra-l: 0 8px 24px rgba(43, 26, 33, 0.1);
+  --crm-sombra-s: 0 1px 2px rgba(31, 36, 51, 0.04);
+  --crm-sombra-m: 0 8px 30px rgba(31, 36, 51, 0.06);
+  --crm-sombra-l: 0 18px 48px -12px rgba(31, 36, 51, 0.18);
 
   // Espaciado (múltiplos de 4).
   --crm-e1: 0.25rem;
@@ -117,26 +117,24 @@
 
   // Calendario de la agenda (vistas Día y Semana). Colores que
   // dio el usuario: cada tipo de cita con fondo claro y franja izquierda.
-  --crm-cita-asesoria-fondo: #f6e4ea;
-  --crm-cita-asesoria-franja: #f6e4ea;
-  --crm-cita-servicio-fondo: #faf0f3;
-  --crm-cita-servicio-franja: #faf0f3;
-  --crm-cita-control-fondo: #f8efe1;
-  --crm-cita-control-franja: #f8efe1;
+  --crm-cita-asesoria-fondo: #{$core-tertiary-tertiary95};
+  --crm-cita-asesoria-franja: #{$core-tertiary-tertiary60};
+  --crm-cita-servicio-fondo: #{$core-primary-primary95};
+  --crm-cita-servicio-franja: #{$core-primary-primary60};
+  --crm-cita-control-fondo: #{$core-aqua-aqua95};
+  --crm-cita-control-franja: #{$core-aqua-aqua60};
   // Rejilla: bordes, fondo, texto y la línea de la hora actual.
-  --crm-agenda-borde: #efe4e4;
-  --crm-agenda-fondo: #fdfaf7;
-  --crm-agenda-texto: #2b1a21;
-  --crm-agenda-texto-suave: #66535a;
-  --crm-agenda-ahora: #a8854c;
-  --crm-agenda-activo-fondo: #f6e4ea;
+  --crm-agenda-borde: #{$core-neutral-variant-neutral-variant90};
+  --crm-agenda-fondo: #{$core-neutral-variant-neutral-variant99};
+  --crm-agenda-texto: #{$core-neutral-neutral30};
+  --crm-agenda-texto-suave: #{$core-neutral-neutral60};
+  --crm-agenda-ahora: #{$core-error-error50};
+  --crm-agenda-activo-fondo: #{$core-primary-primary95};
   // Estados de la cita. Los tres leen sobre blanco con contraste ≥ 4,5:1
-  // (rojo 6,6; verde 5,3; naranja 4,6), porque también colorean texto. El
-  // naranja de «por confirmar» es más oscuro y amarillento que el de la línea
-  // de la hora actual para no confundirse con ella.
-  --crm-agenda-sin-llegar: #7a5a22;
-  --crm-agenda-por-confirmar: #8c6a32;
-  --crm-agenda-en-atencion: #93405f;
+  // porque también colorean texto.
+  --crm-agenda-sin-llegar: #{$core-error-error30};
+  --crm-agenda-por-confirmar: #{$core-warning-warning30};
+  --crm-agenda-en-atencion: #{$core-primary-primary30};
 
   // Escala de capas: lo único que decide qué se pinta encima de qué. Ningún
   // componente pone un z-index propio por encima de `--crm-capa-fija`; usa
@@ -397,7 +395,7 @@
 
 // El velo de los diálogos: oscurece lo de detrás sin llegar a esconderlo.
 .cdk-overlay-dark-backdrop {
-  background: rgba(59, 31, 43, 0.42);
+  background: rgba(31, 36, 51, 0.32);
   backdrop-filter: blur(1.5px);
 }
 

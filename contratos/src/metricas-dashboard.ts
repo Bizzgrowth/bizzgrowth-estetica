@@ -35,11 +35,11 @@ export const NOMBRE_ETAPA_EMBUDO_DASHBOARD: Record<EtapaEmbudoDashboard, string>
 
 /** Colores fijos por canal en la dona: no dependen de los datos ni del orden. Decididos por el usuario. */
 export const COLOR_CANAL_DASHBOARD: Record<Canal, string> = {
-  whatsapp: '#B0577A',
-  instagram: '#C9A46A',
-  referido: '#7A3E58',
-  local: '#E7C9A0',
-  facebook: '#D08BA5',
+  whatsapp: '#4FBF87',
+  instagram: '#F26D8A',
+  referido: '#9A6CF0',
+  local: '#3FB9C9',
+  facebook: '#5B8DEF',
 };
 
 export interface PuntoSerieLeadsDashboard {

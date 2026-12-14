@@ -1,3 +1,4 @@
+@use 'settings/pestanas-pildora' as pildora;
 // Respuestas de la IA y cola de correcciones. Lo comparten las dos
 // pestañas. La pregunta y la respuesta van como burbujas de chat, la de la
 // cliente a la izquierda y la de la IA a la derecha, como en Chatwoot: así se
@@ -312,4 +313,22 @@
     font-weight: 600;
     color: var(--crm-texto);
   }
+}
+
+//*****************************//
+//**** PESTAÑAS EN PÍLDORA DE VIDRIO (rediseño)
+//*****************************//
+// Reemplaza el subrayado de antes por el control segmentado de todo el panel (`settings/_pestanas-pildora.scss`).
+// Doble clase para ganarle a las reglas de arriba, incluidas las de los @media.
+.ria-pestanas.ria-pestanas {
+  @include pildora.grupo;
+  margin-bottom: var(--crm-e4);
+}
+
+.ria-pestanas .ria-pestana.ria-pestana {
+  @include pildora.pestana;
+}
+
+.ria-pestanas .ria-pestana--activa.ria-pestana--activa {
+  @include pildora.activa;
 }

@@ -140,9 +140,10 @@ export interface PestanaModulo {
       }
       .pestanas-modulo__titulo {
         margin: 0;
-        font-size: 1.5rem;
+        font-size: 1.625rem;
         font-weight: 700;
-        line-height: 1.25;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
         color: var(--crm-texto-titulo);
       }
       .pestanas-modulo__acciones {
@@ -153,10 +154,20 @@ export interface PestanaModulo {
       .pestanas-modulo__acciones:empty {
         display: none;
       }
+      /* Pestañas como grupo segmentado sobre una píldora de vidrio (lenguaje de la referencia). */
       .pestanas-modulo__franja {
         position: relative;
         min-width: 0;
-        border-bottom: 1px solid var(--crm-borde);
+        max-width: 100%;
+        justify-self: start;
+        padding: 0.25rem;
+        border-radius: 14px;
+        background-color: var(--crm-vidrio-fuerte);
+        -webkit-backdrop-filter: var(--crm-vidrio-desenfoque);
+        backdrop-filter: var(--crm-vidrio-desenfoque);
+        border: 1px solid var(--crm-vidrio-borde);
+        box-shadow: var(--crm-sombra-s);
+        box-sizing: border-box;
       }
       /* Una sola fila: si no caben (celular), se desliza de lado dentro de su propia franja, nunca se apilan. */
       .pestanas-modulo__lista {
@@ -186,7 +197,7 @@ export interface PestanaModulo {
         border-radius: 50%;
         background: var(--crm-superficie);
         color: var(--crm-texto);
-        box-shadow: 0 0.125rem 0.375rem rgba(59, 31, 43, 0.15);
+        box-shadow: 0 0.125rem 0.375rem rgba(31, 36, 51, 0.12);
         cursor: pointer;
         transform: translateY(-50%);
       }
@@ -205,30 +216,35 @@ export interface PestanaModulo {
         display: inline-flex;
         align-items: center;
         gap: var(--crm-e1);
-        min-height: 2.75rem;
-        padding: 0 var(--crm-e3);
+        min-height: 2.5rem;
+        padding: 0 0.875rem;
         border: 0;
-        border-bottom: 0.125rem solid transparent;
+        border-radius: 10px;
         background: none;
         font: inherit;
         cursor: pointer;
         color: var(--crm-texto-suave);
-        font-size: 0.9375rem;
+        font-size: 0.875rem;
         font-weight: 600;
+        transition:
+          background-color var(--crm-transicion),
+          color var(--crm-transicion);
         text-decoration: none;
         white-space: nowrap;
       }
       .pestanas-modulo__opcion:hover {
-        color: var(--crm-texto);
+        color: var(--crm-texto-titulo);
+        background-color: var(--crm-acento-tenue);
       }
       .pestanas-modulo__opcion:focus-visible {
         outline: 0.125rem solid var(--crm-acento);
         outline-offset: -0.125rem;
-        border-radius: 0.25rem;
       }
-      .pestanas-modulo__opcion--activa {
-        color: var(--crm-acento);
-        border-bottom-color: var(--crm-acento);
+      .pestanas-modulo__opcion--activa,
+      .pestanas-modulo__opcion--activa:hover {
+        color: var(--crm-acento-fuerte);
+        background-color: var(--crm-superficie);
+        box-shadow: 0 1px 3px rgba(31, 36, 51, 0.08), 0 0 0 1px var(--crm-acento-borde);
       }
       .pestanas-modulo__aviso {
         display: inline-flex;

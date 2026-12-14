@@ -1,8 +1,8 @@
 // Agenda en calendario, vista Día (AGENDA-CALENDARIO, fase 2).
 //
-// Colores del pedido del usuario: bordes #EFE6E1, texto principal #2B1A21
-// (`--crm-texto-titulo`), texto secundario #8A7178 (`--crm-campo-accion`) y
-// la opción activa en #F6E4EA con texto azul (`--crm-acento`). Los que no
+// Colores del pedido del usuario: bordes #e6e9f0, texto principal #2e3140
+// (`--crm-texto-titulo`), texto secundario #6b6f7e (`--crm-campo-accion`) y
+// la opción activa en #eef4ff con texto azul (`--crm-acento`). Los que no
 // tienen token propio todavía van como variables locales con el valor del
 // pedido; cuando lleguen los tokens de la plataforma (`_crm.scss`), se
 // sustituyen aquí y en ningún otro sitio.
@@ -11,20 +11,20 @@
 // abierto o plegado cambia el espacio útil más que con la ventana.
 
 :host {
-  --agenda-borde: var(--crm-agenda-borde, #EFE6E1);
-  --agenda-activo-fondo: var(--crm-agenda-activo-fondo, #F6E4EA);
+  --agenda-borde: var(--crm-agenda-borde, #e6e9f0);
+  --agenda-activo-fondo: var(--crm-agenda-activo-fondo, #eef4ff);
   --agenda-texto-secundario: var(--crm-campo-accion);
   --agenda-por-confirmar: var(--crm-agenda-por-confirmar, #b25e09);
   --agenda-por-confirmar-fondo: #fef0c7;
   --agenda-sin-llegar: var(--crm-agenda-sin-llegar, #8e5400);
   --agenda-sin-llegar-fondo: #fef3f2;
   // Colores por tipo de cita (los mismos del bloque de cita, para la leyenda).
-  --agenda-asesoria-fondo: var(--crm-cita-asesoria-fondo, #F6E4EA);
-  --agenda-asesoria-franja: var(--crm-cita-asesoria-franja, #B0577A);
-  --agenda-servicio-fondo: var(--crm-cita-servicio-fondo, #FBEFF3);
-  --agenda-servicio-franja: var(--crm-cita-servicio-franja, #D08BA5);
-  --agenda-control-fondo: var(--crm-cita-control-fondo, #FBEFF3);
-  --agenda-control-franja: var(--crm-cita-control-franja, #8A7178);
+  --agenda-asesoria-fondo: var(--crm-cita-asesoria-fondo, #eef4ff);
+  --agenda-asesoria-franja: var(--crm-cita-asesoria-franja, #3b82f6);
+  --agenda-servicio-fondo: var(--crm-cita-servicio-fondo, #eef4ff);
+  --agenda-servicio-franja: var(--crm-cita-servicio-franja, #3b82f6);
+  --agenda-control-fondo: var(--crm-cita-control-fondo, #eef4ff);
+  --agenda-control-franja: var(--crm-cita-control-franja, #6b6f7e);
 
   display: block;
   container: agenda / inline-size;
@@ -145,7 +145,7 @@
   pointer-events: none;
 }
 
-// Selector de vista: un grupo segmentado; la activa en #F6E4EA y texto azul.
+// Selector de vista: un grupo segmentado; la activa en #eef4ff y texto azul.
 .vistas {
   display: inline-flex;
   padding: 0.1875rem;
@@ -267,7 +267,7 @@
   max-width: calc(100vw - 2rem);
   margin-top: var(--crm-e1);
   background-color: var(--crm-superficie);
-  border: 1px solid #EFE6E1;
+  border: 1px solid #e6e9f0;
   border-radius: var(--crm-radio-m);
   box-shadow: var(--crm-sombra-m);
 }
@@ -277,7 +277,7 @@
   align-items: center;
   gap: var(--crm-e2);
   padding: var(--crm-e2) var(--crm-e3);
-  border-bottom: 1px solid #EFE6E1;
+  border-bottom: 1px solid #e6e9f0;
   color: var(--crm-campo-icono);
 
   app-icono {
@@ -330,11 +330,11 @@
     background-color: var(--crm-superficie-hover);
   }
 
-  // Elegido: borde azul y fondo #F6E4EA; los demás quedan atenuados.
+  // Elegido: borde azul y fondo #eef4ff; los demás quedan atenuados.
   &--elegida {
     color: var(--crm-texto-titulo);
     border-color: var(--crm-acento);
-    background-color: #F6E4EA;
+    background-color: var(--crm-acento-suave);
   }
 
   &--todos {

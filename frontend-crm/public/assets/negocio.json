@@ -2,7 +2,8 @@
   "marca": {
     "nombre": "Aura Clínica Estética",
     "subtitulo": "con Bizzgrowth CRM",
-    "logo": "assets/marca-aura.svg"
+    "logo": "assets/marca-aura.svg",
+    "monograma": "A"
   },
   "avatares": "iniciales",
   "ocultar": [
