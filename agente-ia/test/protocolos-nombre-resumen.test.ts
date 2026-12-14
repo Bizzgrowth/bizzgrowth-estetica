@@ -19,7 +19,7 @@ import { guardarResumenCaso, huellaResumenCaso, resumenCasoLimpio } from '../src
 import { leerRespuestaEstructurada } from '../src/cerebro/afirmaciones';
 import { conIaDetenida } from '../src/turnos/casos-turno';
 import { decidir, ETIQUETA_IA_APAGADA, etiquetasDelPaso, FLAG_IA_DETENIDA, notaDeEscalado, type EstadoConversacion } from '../src/turnos/decidir';
-import { conIdentificacion, seIdentifica } from '../src/turnos/identificacion';
+import { conIdentificacion, conIdentificacionDelPrimero, seIdentifica } from '../src/turnos/identificacion';
 import { suplantaHumano } from '../src/llm/verificar-salida';
 import { serviciosPorDefecto } from '../src/cerebro/servicios';
 import { AHORA, conversacion, crmFalso, herramienta, resultadoDe, texto } from './cerebro-herramientas-apoyo';
@@ -194,14 +194,29 @@ describe('2. el nombre de la asistente y «tu representante legal»', () => {
 
   it('la identificación del primer mensaje lleva el nombre y sigue diciendo «asistente virtual»', () => {
     const conSaludo = conIdentificacion('¡Hola! 🌸 ¿En qué te ayudo?', { nombre: 'Clara' });
-    assert.equal(conSaludo, '¡Hola! Soy Clara, asistente virtual del negocio. 🌸 ¿En qué te ayudo?');
+    assert.equal(conSaludo, '¡Hola! Soy Clara, asistente virtual de Negocio Ejemplo. 🌸 ¿En qué te ayudo?');
     assert.ok(seIdentifica(conSaludo));
     const sinSaludo = conIdentificacion('La asesoría cuesta $300.000.', { nombre: 'Clara' });
     assert.match(sinSaludo, /^Este chat lo atiende Clara, asistente virtual de /);
-    assert.match(conIdentificacion('Hello! How can I help?', { nombre: 'Clara', idioma: 'en' }), /I'm Clara, the business's virtual assistant\./);
+    assert.match(conIdentificacion('Hello! How can I help?', { nombre: 'Clara', idioma: 'en' }), /I'm Clara, the virtual assistant of Negocio Ejemplo\./);
     // Sin nombre, la de siempre; el texto propio del CRM manda sobre el nombre.
-    assert.match(conIdentificacion('¡Hola! ¿En qué te ayudo?'), /Soy el asistente virtual del negocio\./);
+    assert.match(conIdentificacion('¡Hola! ¿En qué te ayudo?'), /Soy el asistente virtual de Negocio Ejemplo\./);
     assert.match(conIdentificacion('¡Hola! ¿En qué te ayudo?', { nombre: 'Clara', delCrm: 'Te atiende la inteligencia artificial del negocio.' }), /inteligencia artificial/);
+  });
+
+  it('la identificación dice el nombre del negocio y, tras «Hola,», va pegada al saludo (no a mitad del párrafo)', () => {
+    assert.equal(conIdentificacion('¡Hola! ¿En qué te ayudo?', { nombre: 'Alma', negocio: 'Serena Spa' }), '¡Hola! Soy Alma, asistente virtual de Serena Spa. ¿En qué te ayudo?');
+    assert.equal(
+      conIdentificacion('Hola, el masaje relajante vale $150.000 y dura 60 minutos. También hay paquete de 4 sesiones.', { nombre: 'Alma', negocio: 'Serena Spa' }),
+      'Hola, soy Alma, asistente virtual de Serena Spa. El masaje relajante vale $150.000 y dura 60 minutos. También hay paquete de 4 sesiones.',
+    );
+    assert.equal(conIdentificacion('Buenas tardes, ¿en qué le ayudo?', { negocio: 'Restrepo Contadores' }), 'Buenas tardes, soy el asistente virtual de Restrepo Contadores. ¿En qué le ayudo?');
+    assert.equal(conIdentificacion('Hello, how can I help?', { nombre: 'Lina', negocio: 'Calzado Rivera', idioma: 'en' }), "Hello, I'm Lina, the virtual assistant of Calzado Rivera. How can I help?");
+    // El texto propio del CRM no se parte: va detrás, como siempre.
+    assert.equal(conIdentificacion('Hola, ¿en qué te ayudo?', { delCrm: 'Te atiende la IA de Serena Spa.' }), 'Hola, ¿en qué te ayudo? Te atiende la IA de Serena Spa.');
+    assert.match(lineaDeIdentidad('Lina', 'Calzado Rivera'), /preséntate como Lina, asistente virtual de Calzado Rivera;/);
+    const d = conIdentificacionDelPrimero({ respuesta: '¡Hola! ¿Qué buscas?', motivo: null, flags: [] as string[] }, true, 'es', null, 'Lina', 'Calzado Rivera');
+    assert.equal(d.respuesta, '¡Hola! Soy Lina, asistente virtual de Calzado Rivera. ¿Qué buscas?');
   });
 
   it('en el cerebro: el primer mensaje con el nombre publicado se presenta como Clara, asistente virtual', async () => {
@@ -210,7 +225,7 @@ describe('2. el nombre de la asistente y «tu representante legal»', () => {
       assert.match(m.find((x) => x.role === 'system')!.content!, /Te llamas Clara/);
       return json({ texto: '¡Hola! 🌸 ¿En qué te puedo ayudar?', tema: 'informacion' });
     }], { configuracionIa: conNombre('Clara') });
-    assert.match(t.r!.texto, /Soy Clara, asistente virtual del negocio\./);
+    assert.match(t.r!.texto, /Soy Clara, asistente virtual de Negocio Ejemplo\./);
   });
 
   it('la verificación del camino anterior sigue rechazando hacerse pasar por una persona (no cambia)', () => {

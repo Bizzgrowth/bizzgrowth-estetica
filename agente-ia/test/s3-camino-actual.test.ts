@@ -23,7 +23,7 @@ describe('S3c · camino actual: el primer mensaje dice que es el asistente virtu
       modelo: () => '¡Hola! Qué gusto saludarte. ¿En qué te puedo ayudar?',
     });
     try {
-      assert.match(leido(salidas[0]!), /Soy el asistente virtual del negocio\./, leido(salidas[0]!));
+      assert.match(leido(salidas[0]!), /Soy el asistente virtual de Negocio Ejemplo\./, leido(salidas[0]!));
       assert.ok(salidas[0]!.flags.includes('identificacion_art15'), salidas[0]!.flags.join(','));
       assert.doesNotMatch(leido(salidas[1]!), /asistente virtual/);
     } finally {

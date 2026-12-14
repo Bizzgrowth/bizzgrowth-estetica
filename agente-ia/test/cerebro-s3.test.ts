@@ -71,7 +71,7 @@ describe('S3c · identificación como asistente virtual en el primer mensaje', (
   it('el primer mensaje lo dice; el segundo no lo repite', async () => {
     const c = conversacion();
     const t1 = await c.turno('hola', [texto('¡Hola! 🌸 ¿En qué te ayudo?')]);
-    assert.equal(t1.r!.texto, '¡Hola! Soy el asistente virtual del negocio. 🌸 ¿En qué te ayudo?');
+    assert.equal(t1.r!.texto, '¡Hola! Soy el asistente virtual de Negocio Ejemplo. 🌸 ¿En qué te ayudo?');
     assert.ok(t1.r!.flags.includes('cerebro:identificacion'));
     const t2 = await c.turno('¿dónde quedan?', [texto('Estamos en la ciudad del negocio 🌸')]);
     assert.ok(!seIdentifica(t2.r!.texto));
@@ -80,7 +80,7 @@ describe('S3c · identificación como asistente virtual en el primer mensaje', (
   it('si ya lo dice, no se toca; en inglés, en inglés', async () => {
     const c = conversacion({ idioma: 'en' });
     const t = await c.turno('hello', [texto('Hi! How can I help you?')]);
-    assert.equal(t.r!.texto, "Hi! I'm the business's virtual assistant. How can I help you?");
+    assert.equal(t.r!.texto, "Hi! I'm the virtual assistant of Negocio Ejemplo. How can I help you?");
     assert.equal(conIdentificacion('Soy el asistente virtual del negocio 🌸'), 'Soy el asistente virtual del negocio 🌸');
     assert.equal(conIdentificacion('Te cuento: el plan premium relaja los músculos.'), 'Este chat lo atiende el asistente virtual de Negocio Ejemplo.\n\nTe cuento: el plan premium relaja los músculos.');
     assert.equal(conIdentificacion('Llama al 123.', { urgente: true }), 'Llama al 123.\n\nEste chat lo atiende el asistente virtual de Negocio Ejemplo.');

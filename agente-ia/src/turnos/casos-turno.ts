@@ -24,7 +24,7 @@ import { conCronometro, Cronometro, cronometroDelTurno, lineaDeTiempos, medirEta
 import { seudonimizar } from '../llm/seudonimizar';
 import { AlmacenTrazas, construirTraza, decisionDeTraza, diasDeTrazas, modelosDelTurno, type DatosTrazaCerebro } from '../transparencia/trazas';
 import { configuracionEscribiendo, IndicadorEscribiendo } from '../integraciones/escribiendo';
-import { ConfiguracionIaEnCaliente, huellaIaDelContexto, interruptoresDeVoz, protocoloDetieneIa, versionIaDelContexto, type ConfiguracionIaEfectiva, type FuenteConfiguracionIa } from '../nucleo/config-ia';
+import { ConfiguracionIaEnCaliente, datosDelNegocio, huellaIaDelContexto, interruptoresDeVoz, protocoloDetieneIa, versionIaDelContexto, type ConfiguracionIaEfectiva, type FuenteConfiguracionIa } from '../nucleo/config-ia';
 import { operacionNegocio } from '../nucleo/operacion-negocio';
 import {
   hayEmergencia,
@@ -3362,7 +3362,7 @@ export class CasosTurno implements OnModuleInit {
     const identificarse = !firmaDicha || (porCerebro !== undefined && saludo.vuelve === true);
     // S3c; deshace en este punto): el primer mensaje de la conversación dice que es el asistente virtual
     // del negocio. Lo que redacta el modelo (o el cerebro) se identifica al cerrar la redacción (redactarYCerrar).
-    if (!redacta && contexto && identificarse) decision = conIdentificacionDelPrimero(decision, true, idioma, textoDeIdentificacion(contexto.ajustes, idioma), this.configIa.actual.comportamiento.nombreAsistente ?? null);
+    if (!redacta && contexto && identificarse) decision = conIdentificacionDelPrimero(decision, true, idioma, textoDeIdentificacion(contexto.ajustes, idioma), this.configIa.actual.comportamiento.nombreAsistente ?? null, datosDelNegocio(this.configIa.actual).nombre);
     // la nota de voz del motor. Con ella el turno lleva FLAG_CON_VOZ: mientras genera el
     // audio sigue `decidido` y los mensajes posteriores esperan (no se responden antes que este).
     // una de cada AGENTE_VOZ_CADA respuestas; el número de esta se cuenta aquí, con la conversación bloqueada.
@@ -4333,7 +4333,7 @@ export class CasosTurno implements OnModuleInit {
     // S3c; deshace en este punto): el primer mensaje de la conversación dice que es el asistente virtual
     // del negocio, lo escriba el modelo, el cerebro o, si fallaron, el motor.
     // Sandbox: solo si este mensaje la lleva (`identificarse`), con el texto del CRM si lo hay.
-    const identificada: Decision = conIdentificacionDelPrimero(conMemoria, p.identificarse ?? !p.actual.identificada, p.idioma ?? 'es', textoDeIdentificacion(p.contexto.ajustes, p.idioma ?? 'es'), this.configIa.actual.comportamiento.nombreAsistente ?? null);
+    const identificada: Decision = conIdentificacionDelPrimero(conMemoria, p.identificarse ?? !p.actual.identificada, p.idioma ?? 'es', textoDeIdentificacion(p.contexto.ajustes, p.idioma ?? 'es'), this.configIa.actual.comportamiento.nombreAsistente ?? null, datosDelNegocio(this.configIa.actual).nombre);
     // (conversación 3655): un cierre o un saludo idéntico al último mensaje del agente no se repite (otra frase de las
     // del motor o, si ya se dijeron todas, nada). Lo que se envía es entonces texto del código: su voz sale de él.
     const sinRepetir = identificada.escalar ? null : cierreSinRepetir(identificada.respuesta, identificada.flags, dichos);

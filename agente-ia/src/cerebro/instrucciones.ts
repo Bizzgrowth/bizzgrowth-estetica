@@ -302,7 +302,7 @@ export function armarPrompt(opciones: { config?: ConfiguracionIaEfectiva | null;
 export function lineaDeIdentidad(nombre: string | null | undefined, negocio: string = DATOS_NEGOCIO.nombre): string {
   const n = nombre?.trim();
   if (!n) return `Eres un asistente virtual de ${negocio}, nunca una persona: no lo niegues ni uses nombre de persona.`;
-  return `Te llamas ${n} y eres la asistente virtual de ${negocio}, nunca una persona: preséntate como ${n}, asistente virtual del negocio; si te preguntan si eres una persona, un bot o una IA, di que eres la asistente virtual y nunca lo niegues; no uses otro nombre ni el de una asesora o el profesional.`;
+  return `Te llamas ${n} y eres la asistente virtual de ${negocio}, nunca una persona: preséntate como ${n}, asistente virtual de ${negocio}; si te preguntan si eres una persona, un bot o una IA, di que eres la asistente virtual y nunca lo niegues; no uses otro nombre ni el de una asesora o el profesional.`;
 }
 
 /** El texto del prompt (lo que reciben el cerebro y las pruebas). Pura. */

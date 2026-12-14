@@ -370,7 +370,7 @@ describe('INT-AG · de punta a punta con el doble del gateway (AGENTE_VISION enc
     // AGN (puntos 8 y 9): el documento con su agradecimiento, que ya dice que la pasa: el saludo de una línea.
     assert.ok(texto!.includes(`\n\n${TEXTO_GRACIAS_DOCUMENTO}\n\n`) && texto!.endsWith(AVISO_DATOS), texto);
     // S3c: el saludo de una línea lleva la identificación de asistente virtual (deshace).
-    assert.match(texto!, /^¡(?:Hola, )?[Bb]uen(?:os|as) (?:días|tardes|noches)! Soy el asistente virtual del negocio\.\n\n/, texto);
+    assert.match(texto!, /^¡(?:Hola, )?[Bb]uen(?:os|as) (?:días|tardes|noches)! Soy el asistente virtual de Negocio Ejemplo\.\n\n/, texto);
     assert.doesNotMatch(texto!, /¿Cómo estás\?|[Bb]ienvenid/, texto);
   });
 
