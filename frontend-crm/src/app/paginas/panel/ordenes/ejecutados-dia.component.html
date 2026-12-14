@@ -1,0 +1,110 @@
+<div class="barra">
+  <div class="barra__dia">
+    <button matIconButton type="button" [attr.aria-label]="'EJECUTADOS.DIA_ANTERIOR' | translate" (click)="moverDia(-1)">
+      <app-icono nombre="atras" [tamanoIcono]="18" />
+    </button>
+    <label class="barra__campo">
+      <span class="barra__etiqueta">{{ 'EJECUTADOS.DIA' | translate }}</span>
+      <input class="barra__fecha" type="date" [ngModel]="dia()" (ngModelChange)="cambiarDia($event)" />
+    </label>
+    <button
+      matIconButton
+      type="button"
+      [disabled]="esHoy()"
+      [attr.aria-label]="'EJECUTADOS.DIA_SIGUIENTE' | translate"
+      (click)="moverDia(1)"
+    >
+      <app-icono nombre="adelante" [tamanoIcono]="18" />
+    </button>
+  </div>
+
+  @if (listado(); as datos) {
+    <div class="barra__total">
+      <span class="barra__etiqueta">{{ 'EJECUTADOS.TOTAL_DIA' | translate }}</span>
+      <span class="barra__cifra crm-cifra" data-total>{{ monto(datos.totalCop) }}</span>
+    </div>
+  }
+
+  <label class="barra__campo">
+    <span class="barra__etiqueta">{{ 'EJECUTADOS.SEPARADOR' | translate }}</span>
+    <app-selector class="barra__fecha" compacto data-separador [(ngModel)]="separador">
+      <app-opcion value=",">{{ 'EJECUTADOS.SEPARADOR_COMA' | translate }}</app-opcion>
+      <app-opcion value=";">{{ 'EJECUTADOS.SEPARADOR_PUNTO_Y_COMA' | translate }}</app-opcion>
+    </app-selector>
+  </label>
+
+  <button
+    matButton="outlined"
+    type="button"
+    [disabled]="exportando() || lectura.primeraCarga() || !listado()?.items?.length"
+    (click)="exportar()"
+  >
+    <span class="accion"><app-icono nombre="descargar" [tamanoIcono]="18" /> {{ 'EJECUTADOS.EXPORTAR' | translate }}</span>
+  </button>
+</div>
+
+<p class="nota">{{ 'EJECUTADOS.NOTA' | translate }}</p>
+
+<section class="crm-tarjeta tabla-caja">
+  @if (lectura.primeraCarga()) {
+    <app-cargando-marca variante="linea" />
+  } @else if (lectura.error() && !lectura.tieneDatos()) {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+      [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+      [textoAccion]="'APP.REINTENTAR' | translate"
+      (accion)="lectura.recargar()"
+    />
+  } @else if (!listado()?.items?.length) {
+    <app-estado-vacio
+      icono="documento"
+      [titulo]="'EJECUTADOS.VACIO_TITULO' | translate"
+      [descripcion]="'EJECUTADOS.VACIO_TEXTO' | translate"
+    />
+  } @else {
+    <div class="tabla-desplazable" appAparecer>
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'EJECUTADOS.ORDEN' | translate }}</th>
+            <th scope="col">{{ 'EJECUTADOS.CLIENTE' | translate }}</th>
+            <th scope="col">{{ 'EJECUTADOS.ITEM' | translate }}</th>
+            <th scope="col">{{ 'EJECUTADOS.CANTIDAD' | translate }}</th>
+            <th scope="col">{{ 'EJECUTADOS.VALOR_APLICADO' | translate }}</th>
+            <th scope="col">{{ 'EJECUTADOS.RESPONSABLE' | translate }}</th>
+            <th scope="col">{{ 'EJECUTADOS.HORA' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of listado()!.items; track item.itemId) {
+            <tr data-fila>
+              <td class="crm-cifra">#{{ item.ordenNumero }}</td>
+              <td class="tabla__nombre">
+                {{ item.clienteNombre }}
+                @if (item.esDemo) {
+                  <span class="crm-badge crm-badge--info" data-prueba="ejecutado-demo">Demostración</span>
+                }
+              </td>
+              <td>{{ item.descripcion }}</td>
+              <td class="crm-cifra">{{ item.cantidad }}</td>
+              <td class="crm-cifra">{{ monto(item.valorAplicadoCop) }}</td>
+              <td>{{ item.responsableNombre || ('EJECUTADOS.SIN_RESPONSABLE' | translate) }}</td>
+              <td class="crm-cifra">{{ hora(item.ejecutadoEn) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="tabla-caja__pie crm-cifra">
+      {{ 'EJECUTADOS.CONTEO' | translate: { n: listado()!.items.length, total: monto(listado()!.totalCop) } }}
+    </p>
+    @if (lectura.error()) {
+      <!-- Falló el refresco de fondo: el listado es el último bueno. -->
+      <p class="tabla-caja__pie" role="status" data-sin-actualizar>
+        No pudimos actualizar el listado. Lo que ves es de las {{ horaListado() }}.
+      </p>
+    }
+  }
+</section>

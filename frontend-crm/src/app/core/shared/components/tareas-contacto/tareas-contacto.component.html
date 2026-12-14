@@ -1,0 +1,141 @@
+@if (puedeLeer) {
+  @if (reincide()) {
+    <p class="aviso" role="note" data-reincide>
+      <app-icono nombre="alerta" [tamanoIcono]="18" />
+      <span>No asistió a {{ noAsistio() }} citas: confírmale bien la próxima antes de agendar.</span>
+    </p>
+  }
+
+  <div class="encabezado">
+    <h3 class="encabezado__titulo">Tareas</h3>
+    @if (puedeEscribir && !abierto()) {
+      <button matButton type="button" (click)="abrir()" data-nueva-tarea>
+        <span class="accion"><app-icono nombre="mas" [tamanoIcono]="18" />Nueva tarea</span>
+      </button>
+    }
+  </div>
+
+  @if (abierto()) {
+    <form class="formulario" (ngSubmit)="guardar()" novalidate data-formulario-tarea>
+      <div class="campo formulario__titulo">
+        <label class="campo__etiqueta" for="tarea-titulo-{{ personaId }}">Qué hay que hacer</label>
+        <div class="campo__caja">
+          <input
+            id="tarea-titulo-{{ personaId }}"
+            name="titulo"
+            class="campo__control"
+            type="text"
+            [maxlength]="tituloMaximo"
+            [(ngModel)]="titulo"
+            data-campo="titulo"
+          />
+        </div>
+      </div>
+      <div class="campo">
+        <label class="campo__etiqueta" for="tarea-fecha-{{ personaId }}">Día</label>
+        <div class="campo__caja">
+          <input id="tarea-fecha-{{ personaId }}" name="fecha" class="campo__control" type="date" [min]="hoy()" [(ngModel)]="fecha" data-campo="fecha" />
+        </div>
+      </div>
+      <div class="campo">
+        <label class="campo__etiqueta" for="tarea-hora-{{ personaId }}">Hora (opcional)</label>
+        <div class="campo__caja">
+          <input id="tarea-hora-{{ personaId }}" name="hora" class="campo__control" type="time" [(ngModel)]="hora" data-campo="hora" />
+        </div>
+      </div>
+      <div class="campo">
+        <label class="campo__etiqueta" for="tarea-responsable-{{ personaId }}">Responsable</label>
+        <div class="campo__caja">
+          <app-selector
+            id="tarea-responsable-{{ personaId }}"
+            name="responsable"
+            class="campo__control campo__control--select"
+            [(ngModel)]="responsable"
+            data-campo="responsable"
+          >
+            <app-opcion [value]="sinResponsable">Cualquiera del equipo</app-opcion>
+            @for (persona of responsables(); track persona.id) {
+              <app-opcion [value]="persona.id">{{ persona.nombre }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+      @if (error(); as motivo) {
+        <p class="formulario__error" role="alert">{{ motivo }}</p>
+      }
+      <div class="formulario__acciones">
+        <button matButton="outlined" type="button" (click)="cerrar()">Cancelar</button>
+        <button matButton="filled" type="submit" [disabled]="!listo()" data-guardar-tarea>Guardar tarea</button>
+      </div>
+    </form>
+  }
+
+  @if (cargando()) {
+    <div class="esqueletos">
+      <span class="crm-skeleton esqueletos__fila"></span>
+    </div>
+  } @else if (fallo()) {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      titulo="No pudimos traer las tareas"
+      descripcion="Revisa la conexión e inténtalo de nuevo."
+      textoAccion="Reintentar"
+      (accion)="cargar()"
+    />
+  } @else {
+    @if (pendientes().length === 0) {
+      <p class="vacio" data-sin-tareas>Sin tareas pendientes.</p>
+    } @else {
+      <ul class="lista" data-pendientes>
+        @for (tarea of pendientes(); track tarea.id) {
+          <li class="tarea" [class.tarea--vencida]="tarea.vencida" [attr.data-tarea]="tarea.id">
+            <div class="tarea__principal">
+              <span class="tarea__titulo">{{ tarea.titulo }}</span>
+              <span class="tarea__meta">
+                <span class="tarea__cuando" [class.tarea__cuando--vencida]="tarea.vencida">
+                  @if (tarea.vencida) {
+                    Vencida ·
+                  }
+                  {{ cuando(tarea) }}
+                </span>
+                <span>· {{ tarea.responsable?.nombre ?? 'Cualquiera del equipo' }}</span>
+                @if (tarea.origen === 'no_asistio') {
+                  <span class="crm-badge crm-badge--aviso" data-automatica>No asistió</span>
+                }
+              </span>
+            </div>
+            @if (puedeEscribir) {
+              <div class="tarea__acciones">
+                <button matButton type="button" [disabled]="cambiando() === tarea.id" (click)="marcar(tarea, 'hecha')" data-hecha>
+                  <span class="accion"><app-icono nombre="exito" [tamanoIcono]="16" />Hecha</span>
+                </button>
+                <button matButton type="button" [disabled]="cambiando() === tarea.id" (click)="posponer(tarea)" data-posponer>Mañana</button>
+                <button matButton type="button" [disabled]="cambiando() === tarea.id" (click)="marcar(tarea, 'cancelada')" data-quitar>Quitar</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (cerradas().length > 0) {
+      <details class="cerradas">
+        <summary>Cerradas ({{ cerradas().length }})</summary>
+        <ul class="lista">
+          @for (tarea of cerradas(); track tarea.id) {
+            <li class="tarea tarea--cerrada">
+              <div class="tarea__principal">
+                <span class="tarea__titulo">{{ tarea.titulo }}</span>
+                <span class="tarea__meta">{{ cierre(tarea) }}</span>
+              </div>
+              @if (puedeEscribir) {
+                <button matButton type="button" [disabled]="cambiando() === tarea.id" (click)="marcar(tarea, 'pendiente')" data-reabrir>Reabrir</button>
+              }
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  }
+}

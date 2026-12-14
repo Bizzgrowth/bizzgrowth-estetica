@@ -1,0 +1,215 @@
+<app-cabecera-pagina
+  titulo="Protocolos de la IA"
+  descripcion="Qué hace la IA ante una crisis, un comprobante de pago, una queja, un síntoma, una solicitud de datos o cuando piden hablar con una asesora. Puedes agregar los tuyos."
+  diferencia="Los cuidados después de un servicio están en «Seguimiento del cliente»."
+  [enlaces]="[{ texto: 'Ir a «Seguimiento del cliente»', ruta: '/panel/seguimiento' }]"
+/>
+<p class="ia-suave" data-enlace-servicios>
+  Los servicios del negocio (servicios, precios y lo que sabe la IA de cada uno) se editan en
+  @if ('/panel/servicios' | puedeAbrir) {
+    <a class="ia-enlace" routerLink="/panel/servicios">Configuración → Servicios</a>.
+  } @else {
+    «Configuración → Servicios».
+  }
+</p>
+
+@if (editor.cargando()) {
+  <app-cargando-marca texto="Cargando los protocolos…" />
+} @else if (editor.errorCarga(); as e) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar los protocolos" [descripcion]="e" textoAccion="Reintentar" (accion)="editor.cargar()" />
+} @else {
+  <div class="ia-pagina" data-prueba="servicios">
+    <app-modo-ia modo="consulta-borrador" />
+    @if (!editor.puedeEditar()) {
+      <app-solo-lectura-ia />
+    }
+
+    <app-maestro-detalle-ia [abierto]="!!editor.edicion()" textoVacio="Elige un protocolo de la lista para ver o cambiar qué hace la IA." (cerrar)="editor.cerrar()">
+      <section class="crm-tarjeta ia-tarjeta ia-maestra" aria-labelledby="ia-procs-lista">
+        <div class="ia-editor__cabeza">
+          <h2 id="ia-procs-lista" class="ia-tarjeta__titulo">Protocolos ({{ editor.items().length }})</h2>
+          @if (editor.puedeEditar()) {
+            <button type="button" class="ia-boton ia-boton--suave ia-boton--chico" data-agregar [disabled]="lleno()" (click)="agregar()">
+              <app-icono nombre="mas" [tamanoIcono]="14" /> Agregar protocolo
+            </button>
+          }
+        </div>
+        <div class="ia-maestra__desplazable">
+        <ul class="ia-lista">
+          @for (item of editor.items(); track item.clave; let primero = $first, ultimo = $last) {
+            <li
+              class="ia-fila"
+              [class.ia-fila--activa]="editor.edicion()?.clave === item.clave"
+              [class.ia-fila--apagada]="!item.activo"
+              [attr.data-servicio]="item.clave"
+            >
+              <button type="button" class="ia-boton-fila" (click)="editor.elegir(item.clave)">
+                <span class="ia-fila__cuerpo">
+                  <span class="ia-fila__titulo">{{ item.efectivo.nombre }}</span>
+                  <span class="ia-acciones ia-acciones--izquierda">
+                    <span class="ia-chip" [class.ia-chip--acento]="item.origen !== 'por_defecto'">{{ origen(item) }}</span>
+                    @if (esObligatorio(item.clave)) {
+                      <span class="ia-chip ia-chip--error">Obligatorio</span>
+                    }
+                    @if (!item.activo) {
+                      <span class="ia-chip">Desactivado</span>
+                    }
+                    @if (item.efectivo.urgente) {
+                      <span class="ia-chip ia-chip--aviso">Urgente</span>
+                    }
+                  </span>
+                </span>
+              </button>
+              @if (editor.puedeEditar()) {
+                <span class="ia-fila__acciones">
+                  <button type="button" class="ia-icono-boton" [attr.aria-label]="'Subir ' + item.efectivo.nombre" [disabled]="primero || editor.guardando()" (click)="editor.mover(item.clave, -1)">
+                    <app-icono nombre="escalar" [tamanoIcono]="16" />
+                  </button>
+                  <button type="button" class="ia-icono-boton ia-icono-boton--abajo" [attr.aria-label]="'Bajar ' + item.efectivo.nombre" [disabled]="ultimo || editor.guardando()" (click)="editor.mover(item.clave, 1)">
+                    <app-icono nombre="escalar" [tamanoIcono]="16" />
+                  </button>
+                </span>
+              }
+            </li>
+          }
+        </ul>
+        </div>
+      </section>
+
+      <ng-template #detalleIa>
+      @if (editor.edicion(); as e) {
+        <section class="crm-tarjeta ia-tarjeta ia-editor" aria-labelledby="ia-proc-editor" data-editor>
+          <div class="ia-editor__cabeza">
+            <h2 id="ia-proc-editor" class="ia-tarjeta__titulo">{{ e.nuevo ? 'Nuevo protocolo' : (editor.elegido()?.efectivo?.nombre ?? e.clave) }}</h2>
+            <button type="button" class="ia-icono-boton" aria-label="Cerrar" data-cerrar-detalle (click)="editor.cerrar()"><app-icono nombre="cerrar" [tamanoIcono]="16" /></button>
+          </div>
+          @if (obligatorio()) {
+            <p class="ia-banda ia-banda--info"><app-icono nombre="candado" [tamanoIcono]="16" /><span>Obligatorio: su texto se edita, pero no se apaga.</span></p>
+          }
+
+          <app-campo-texto-ia id="ia-proc-nombre" etiqueta="Nombre" [multilinea]="false" [valor]="e.datos.nombre" [porDefecto]="defecto('nombre')"
+            [min]="limites.servicioNombre.min" [max]="limites.servicioNombre.max" [soloLectura]="!editor.puedeEditar()" [error]="editor.errorDe('nombre')" (cambio)="texto('nombre', $event)" />
+          @if (e.nuevo) {
+            <p class="campo__pista" data-clave-nueva>Se guarda como: <code>{{ e.clave || '—' }}</code></p>
+            @if (editor.errorDe('clave'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+          }
+          <app-campo-texto-ia id="ia-proc-cuando" etiqueta="Cuándo aplica" ayuda="Qué tiene que pasar en la conversación para que la IA use este protocolo."
+            [valor]="e.datos.cuandoAplica" [porDefecto]="defecto('cuandoAplica')" [min]="limites.cuandoAplica.min" [max]="limites.cuandoAplica.max" [filas]="4"
+            [soloLectura]="!editor.puedeEditar()" [error]="editor.errorDe('cuandoAplica')" (cambio)="texto('cuandoAplica', $event)" />
+          <app-campo-texto-ia id="ia-proc-hace" etiqueta="Qué hace la IA" [valor]="e.datos.queHace" [porDefecto]="defecto('queHace')"
+            [min]="limites.queHace.min" [max]="limites.queHace.max" [soloLectura]="!editor.puedeEditar()" [error]="editor.errorDe('queHace')" (cambio)="texto('queHace', $event)" />
+
+          <div class="ia-rejilla crm-form-rejilla">
+            <div class="campo">
+              <div class="ia-etiqueta"><label class="campo__etiqueta" for="ia-proc-resp">A quién avisa</label></div>
+              <div class="campo__caja">
+                <app-selector [valor]="e.datos.responsable" id="ia-proc-resp" class="campo__input" [disabled]="!editor.puedeEditar()" (cambio)="elegirResponsable($event)" data-responsable>
+                  @if (porDefecto()) {
+                    <app-opcion value="">Por defecto ({{ nombreResponsable(porDefecto()!.responsable) }})</app-opcion>
+                  } @else {
+                    <app-opcion value="">Nadie</app-opcion>
+                  }
+                  @for (r of responsables(); track r.clave) {
+                    <app-opcion [value]="r.clave">{{ r.nombre }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+              <p class="campo__pista"><a class="ia-enlace" routerLink="../responsables">Ver o editar los responsables</a></p>
+              @if (editor.errorDe('responsable'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+            </div>
+            <app-campo-texto-ia id="ia-proc-etiqueta" etiqueta="Qué etiqueta pone en Chatwoot" [multilinea]="false" [valor]="e.datos.etiqueta" [porDefecto]="defecto('etiqueta')"
+              pista="Minúsculas, números, «-» o «_». Por ejemplo: pago-por-verificar." [max]="50" [soloLectura]="!editor.puedeEditar()" [error]="editor.errorDe('etiqueta')" (cambio)="texto('etiqueta', $event)" />
+          </div>
+
+          <app-campo-texto-ia id="ia-proc-mensaje" etiqueta="Qué le dice al cliente" ayuda="Es una guía: la IA lo dice con sus palabras."
+            [valor]="e.datos.mensajeCliente" [porDefecto]="defecto('mensajeCliente')" [min]="limites.mensajeCliente.min" [max]="limites.mensajeCliente.max" [filas]="3"
+            [soloLectura]="!editor.puedeEditar()" [error]="editor.errorDe('mensajeCliente')" (cambio)="texto('mensajeCliente', $event)" />
+
+          <div class="ia-rejilla crm-form-rejilla">
+            <div class="campo">
+              <label class="campo__etiqueta" for="ia-proc-sigue">Después, sigue atendiendo otras dudas</label>
+              <div class="campo__caja">
+                <app-selector [valor]="aTri(e.datos.sigueAtendiendo)" id="ia-proc-sigue" class="campo__input" [disabled]="!editor.puedeEditar()" (cambio)="tri('sigueAtendiendo', $event)">
+                  <app-opcion value="">Por defecto ({{ siNo(porDefecto()?.sigueAtendiendo ?? true) }})</app-opcion>
+                  <app-opcion value="si">Sí</app-opcion>
+                  <app-opcion value="no">No</app-opcion>
+                </app-selector>
+              </div>
+              <!-- y cambio de: Sí, la IA avisa y sigue; No, deja de responder en esa conversación. Vale para todas las conversaciones, no para un chat. -->
+              <p class="campo__pista" data-pista-detiene>Sí: la IA avisa al equipo y sigue respondiendo. No: si el protocolo pasa la conversación a una asesora, la IA deja de responder en esa conversación hasta que alguien del equipo pulse «La IA continúa» en Chatwoot. Aplica a todas las conversaciones al publicar.</p>
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="ia-proc-persona">Pasa la conversación a una asesora (su responsable)</label>
+              <div class="campo__caja">
+                <app-selector [valor]="aTri(e.datos.pasaAPersona)" id="ia-proc-persona" class="campo__input" [disabled]="!editor.puedeEditar()" (cambio)="tri('pasaAPersona', $event)">
+                  <app-opcion value="">Por defecto ({{ siNo(porDefecto()?.pasaAPersona ?? false) }})</app-opcion>
+                  <app-opcion value="si">Sí</app-opcion>
+                  <app-opcion value="no">No</app-opcion>
+                </app-selector>
+              </div>
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="ia-proc-urgente">El aviso al equipo va como URGENTE</label>
+              <div class="campo__caja">
+                <app-selector [valor]="aTri(e.datos.urgente)" id="ia-proc-urgente" class="campo__input" [disabled]="!editor.puedeEditar()" (cambio)="tri('urgente', $event)">
+                  <app-opcion value="">Por defecto ({{ siNo(porDefecto()?.urgente ?? false) }})</app-opcion>
+                  <app-opcion value="si">Sí</app-opcion>
+                  <app-opcion value="no">No</app-opcion>
+                </app-selector>
+              </div>
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="ia-proc-datos">Pide los «Datos para agendar» antes de pasar a una asesora</label>
+              <div class="campo__caja">
+                <app-selector [valor]="aTri(e.datos.pideDatos)" id="ia-proc-datos" class="campo__input" [disabled]="!editor.puedeEditar()" (cambio)="tri('pideDatos', $event)">
+                  <app-opcion value="">Por defecto ({{ siNo(porDefecto()?.pideDatos ?? false) }})</app-opcion>
+                  <app-opcion value="si">Sí</app-opcion>
+                  <app-opcion value="no">No</app-opcion>
+                </app-selector>
+              </div>
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="ia-proc-registra">Además, registra</label>
+              <div class="campo__caja">
+                <app-selector [valor]="e.datos.registra" id="ia-proc-registra" class="campo__input" [disabled]="!editor.puedeEditar()" (cambio)="elegirRegistra($event)">
+                  <app-opcion value="">
+                    {{ porDefecto() ? 'Por defecto (' + (porDefecto()!.registra ? 'una solicitud de datos' : 'nada') + ')' : 'Nada' }}
+                  </app-opcion>
+                  <app-opcion value="solicitud_datos">Una solicitud de datos personales</app-opcion>
+                </app-selector>
+              </div>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label class="campo__etiqueta" for="ia-proc-palabras">Palabras clave (separadas por coma)</label>
+            <div class="campo__caja">
+              <input id="ia-proc-palabras" class="campo__input" type="text" [value]="palabrasTexto()" [readOnly]="!editor.puedeEditar()"
+                [placeholder]="(porDefecto()?.palabrasClave ?? []).join(', ')" (change)="palabras($event)" />
+            </div>
+            <p class="campo__pista">Ayudan a la IA a reconocer cuándo usar este protocolo. Si lo dejas vacío, usa las de por defecto.</p>
+            @if (editor.errorDe('palabrasClave'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+          </div>
+
+          <label class="ia-casilla">
+            <input type="checkbox" [checked]="e.activo" [disabled]="!editor.puedeEditar() || obligatorio()" (change)="activo($event)" data-activo />
+            Activo: la IA lo usa
+          </label>
+
+          <app-pie-edicion-ia
+            [sucio]="editor.sucio()"
+            [guardando]="editor.guardando()"
+            [puedeEditar]="editor.puedeEditar()"
+            [conflicto]="editor.conflicto()"
+            [errores]="editor.mensajesError()"
+            [textoSecundario]="e.nuevo ? '' : editor.elegido()?.origen === 'negocio' ? 'Eliminar' : editor.elegido()?.origen === 'editado' ? 'Volver al valor por defecto' : ''"
+            (secundario)="editor.borrar(e.clave)"
+            (guardar)="editor.guardar()"
+            (deshacer)="editor.deshacer()"
+          />
+        </section>
+      }
+      </ng-template>
+    </app-maestro-detalle-ia>
+  </div>
+}

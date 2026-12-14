@@ -1,0 +1,45 @@
+// Pestaña de Chatwoot: fija sobre la ventana del iframe y con su propio scroll,
+// como «Respuestas de la IA» (`chatwoot-respuestas-ia.component.scss`).
+:host {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--crm-fondo);
+  color: var(--crm-texto);
+  font-size: 0.875rem;
+}
+
+.cc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--crm-e4);
+}
+
+.cc__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--crm-e2);
+  padding-bottom: var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde);
+}
+
+.cc__tipo {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+.cc__titulo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}

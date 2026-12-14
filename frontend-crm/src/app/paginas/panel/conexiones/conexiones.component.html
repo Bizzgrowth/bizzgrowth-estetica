@@ -1,0 +1,79 @@
+<app-cabecera-pagina titulo="Conexiones" descripcion="Conecta y revisa WhatsApp, Chatwoot y la IA, Facebook, Instagram, las llamadas, la agenda y las copias del negocio." />
+
+@if (cargando()) {
+  <app-cargando-marca variante="linea" texto="Cargando las conexiones…" />
+} @else if (fallo(); as mensaje) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar las conexiones" [descripcion]="mensaje" textoAccion="Reintentar" data-prueba="cx-fallo" (accion)="cargar()" />
+} @else if (estado(); as e) {
+  <div class="cx">
+    <section class="cx-grupo" aria-labelledby="cx-whatsapp" data-prueba="cx-whatsapp">
+      <header class="cx-cabecera">
+        <h2 id="cx-whatsapp" class="cx-titulo">WhatsApp</h2>
+        <p class="cx-descripcion">Los números por los que escriben los clientes.</p>
+      </header>
+      <app-conector-whatsapp [whatsapp]="e.whatsapp" [puedeEditar]="puedeEditar" [midiendo]="midiendo()" (actualizado)="actualizar($event)" (recargar)="cargar($event)" />
+    </section>
+
+    @if (verServicios) {
+      <section class="cx-grupo" aria-labelledby="cx-servicios" data-prueba="cx-servicios">
+        <header class="cx-cabecera">
+          <h2 id="cx-servicios" class="cx-titulo">Chatwoot y la IA</h2>
+          <p class="cx-descripcion">La bandeja de las asesoras y la IA que responde por WhatsApp.</p>
+        </header>
+        <app-estado-servicios />
+      </section>
+    }
+
+    <section class="cx-grupo" aria-labelledby="cx-redes" data-prueba="cx-redes">
+      <header class="cx-cabecera">
+        <h2 id="cx-redes" class="cx-titulo">Redes</h2>
+        <p class="cx-descripcion">Facebook e Instagram. Primero la app de Meta; después, las páginas y cuentas.</p>
+        <a class="cx-enlace" [routerLink]="rutaReglas" data-prueba="cx-reglas">Respuestas y reglas</a>
+      </header>
+      <app-conector-meta [meta]="e.meta" [puedeEditar]="puedeEditar" (recargar)="cargar()" />
+    </section>
+
+    <section class="cx-grupo" aria-labelledby="cx-anuncios" data-prueba="cx-anuncios">
+      <header class="cx-cabecera">
+        <h2 id="cx-anuncios" class="cx-titulo">Anuncios</h2>
+        <p class="cx-descripcion">De qué anuncio llega cada lead y qué contactos avanzan, para que la pauta busque personas parecidas.</p>
+      </header>
+      <div class="cx-filas">
+        <app-interruptores pantalla="conexiones-meta" titulo="Anuncios de Facebook e Instagram" [ayuda]="null" />
+        <app-conector-google-ads [lineas]="e.whatsapp.lineas" />
+      </div>
+    </section>
+
+    <section class="cx-grupo" aria-labelledby="cx-voz" data-prueba="cx-voz">
+      <header class="cx-cabecera">
+        <h2 id="cx-voz" class="cx-titulo">Voz</h2>
+        <p class="cx-descripcion">La voz de la IA y su saldo.</p>
+      </header>
+      <div class="cx-filas">
+        <app-conector-elevenlabs />
+      </div>
+    </section>
+
+    <section class="cx-grupo" aria-labelledby="cx-cobros" data-prueba="cx-cobros">
+      <header class="cx-cabecera">
+        <h2 id="cx-cobros" class="cx-titulo">Cobros</h2>
+        <p class="cx-descripcion">Un pago aprobado espera a que alguien del negocio lo revise.</p>
+      </header>
+      <div class="cx-filas">
+        <app-conector-mercadopago />
+      </div>
+    </section>
+
+    <section class="cx-grupo" aria-labelledby="cx-copias" data-prueba="cx-copias">
+      <header class="cx-cabecera">
+        <h2 id="cx-copias" class="cx-titulo">Copias y avisos</h2>
+        <p class="cx-descripcion">La copia de seguridad y quién se entera cuando algo falla.</p>
+      </header>
+      <div class="cx-filas">
+        <app-conector-copia-externa />
+        <app-avisos-plataforma />
+        <app-avisos-plataforma grupo="marketing" />
+      </div>
+    </section>
+  </div>
+}

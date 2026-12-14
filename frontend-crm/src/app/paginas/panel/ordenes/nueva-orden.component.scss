@@ -1,0 +1,78 @@
+// «Nueva orden». Los campos de cliente y notas usan el campo común del CRM (el mismo de «Agendar cita»): etiqueta
+// arriba y caja con el borde y el foco.
+@use '../leads/campo';
+
+// Compacto, como «Agendar cita».
+:host {
+  --crm-campo-alto: 2.75rem;
+}
+
+.renglones {
+  display: grid;
+  gap: var(--crm-e2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.renglones__titulo {
+  padding: 0;
+  margin-bottom: var(--crm-e1);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+.renglones__nota {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-tenue);
+}
+.renglones__total {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+}
+.renglones__agregar {
+  justify-self: start;
+}
+// Servicio, cantidad, precio y quitar en una fila; en angosto el servicio ocupa su propia fila.
+.renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+.renglon__servicio {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.renglon__cantidad {
+  flex: 0 0 4.5rem;
+  width: 4.5rem;
+}
+.renglon__precio {
+  flex: 1 1 6rem;
+  margin-left: auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  text-align: right;
+}
+.campo-control {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0.5rem var(--crm-e3);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 0.0625rem solid var(--crm-borde);
+  border-radius: var(--crm-radio-s);
+}
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}

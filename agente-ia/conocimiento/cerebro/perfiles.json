@@ -1,0 +1,17 @@
+[
+  {
+    "id": "recurrente",
+    "nombre": "Cliente que ya compró",
+    "como_se_detecta": [
+      "Dice que ya es cliente o que ya tuvo un servicio"
+    ],
+    "reglas": [],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ]
+  }
+]

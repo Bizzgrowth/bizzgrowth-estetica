@@ -1,0 +1,903 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "bizzgrowth-crm/cerebro/v0.1",
+  "title": "Cerebro de Negocio Ejemplo: base de conocimiento única del agente y del CRM",
+  "description": "Cada archivo de cerebro/ se valida contra la definición del mismo nombre. Ver esquema.md (justificación campo por campo).",
+  "type": "object",
+  "properties": {
+    "indice": {
+      "$ref": "#/definitions/indice"
+    },
+    "hechos": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/hecho"
+      }
+    },
+    "tratamientos": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/tratamiento"
+      }
+    },
+    "perfiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/perfil"
+      }
+    },
+    "momentos": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/momento"
+      }
+    },
+    "intenciones": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/intencion"
+      }
+    },
+    "reglas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/regla"
+      }
+    },
+    "preguntas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/pregunta"
+      }
+    },
+    "material": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/material"
+      }
+    },
+    "relaciones": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/relacion"
+      }
+    }
+  },
+  "definitions": {
+    "estado": {
+      "type": "string",
+      "enum": [
+        "VIGENTE",
+        "POR CONFIRMAR",
+        "CONTRADICTORIA",
+        "DESEADO"
+      ]
+    },
+    "quien": {
+      "type": "string",
+      "enum": [
+        "gerencia",
+        "profesional_principal",
+        "contact_center",
+        "marketing",
+        "recepcion",
+        "responsable_crm",
+        "legal"
+      ]
+    },
+    "id_regla": {
+      "type": "string",
+      "pattern": "^RB-[0-9]{3}$"
+    },
+    "id_pr": {
+      "type": "string",
+      "pattern": "^PR-[0-9]{3}$"
+    },
+    "id_hecho": {
+      "type": "string",
+      "pattern": "^H-[0-9]{3}$"
+    },
+    "id_material": {
+      "type": "string",
+      "pattern": "^MAT-[0-9]{3}$"
+    },
+    "lista_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "fuente": {
+      "type": "object",
+      "required": [
+        "tipo",
+        "ref"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "conv",
+            "audio",
+            "rn",
+            "reunion",
+            "chat_previo",
+            "web",
+            "decision",
+            "contrato",
+            "material",
+            "agente",
+            "estilo"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 2
+        },
+        "fecha": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "cita": {
+          "type": "string"
+        }
+      }
+    },
+    "pregunta_negocio": {
+      "type": "object",
+      "required": [
+        "texto",
+        "opcion_defecto",
+        "a_quien"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "texto": {
+          "type": "string",
+          "minLength": 10
+        },
+        "opciones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "opcion_defecto": {
+          "type": "string",
+          "minLength": 1
+        },
+        "a_quien": {
+          "$ref": "#/definitions/quien"
+        }
+      }
+    },
+    "version": {
+      "type": "object",
+      "required": [
+        "dice",
+        "fuentes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "dice": {
+          "type": "string",
+          "minLength": 3
+        },
+        "fuentes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/fuente"
+          }
+        },
+        "fecha_mas_reciente": {
+          "type": "string"
+        },
+        "frecuencia": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "frecuencia": {
+      "type": "object",
+      "required": [
+        "conversaciones"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversaciones": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mensajes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agendaron": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metodo": {
+          "type": "string"
+        }
+      }
+    },
+    "indice": {
+      "type": "object",
+      "required": [
+        "version",
+        "fecha",
+        "fuentes",
+        "apartadas",
+        "conteos"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "fecha": {
+          "type": "string"
+        },
+        "estado_documento": {
+          "type": "string"
+        },
+        "fuentes": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "apartadas": {
+          "type": "object"
+        },
+        "conteos": {
+          "type": "object"
+        }
+      }
+    },
+    "hecho": {
+      "type": "object",
+      "required": [
+        "id",
+        "nombre",
+        "valor",
+        "estado",
+        "fuentes",
+        "confirma"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id_hecho"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 3
+        },
+        "valor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "estado": {
+          "$ref": "#/definitions/estado"
+        },
+        "fuentes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/fuente"
+          }
+        },
+        "fecha_evidencia": {
+          "type": "string"
+        },
+        "versiones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/version"
+          }
+        },
+        "confirma": {
+          "$ref": "#/definitions/quien"
+        },
+        "pregunta": {
+          "$ref": "#/definitions/pregunta_negocio"
+        },
+        "dueno_externo": {
+          "type": "string"
+        },
+        "variable": {
+          "type": "string",
+          "pattern": "^[a-z_]+$",
+          "description": "Nombre de la variable {x} con que reglas y respuestas citan este hecho"
+        },
+        "texto_variable": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Texto que sustituye a {variable} mientras el hecho no cambie"
+        }
+      }
+    },
+    "tratamiento": {
+      "type": "object",
+      "required": [
+        "id",
+        "nombre",
+        "area",
+        "se_realiza",
+        "fuentes",
+        "politica_precio",
+        "reglas"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "area": {
+          "type": "string"
+        },
+        "familia": {
+          "type": "string"
+        },
+        "especialidad": {
+          "type": "string"
+        },
+        "origen": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "web",
+              "chat_previo",
+              "conversaciones",
+              "reunion"
+            ]
+          }
+        },
+        "se_realiza": {
+          "type": "string",
+          "enum": [
+            "si",
+            "no",
+            "por_confirmar"
+          ]
+        },
+        "sinonimos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "zonas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "para_que_sirve": {
+          "type": "string"
+        },
+        "candidatos": {
+          "type": "string"
+        },
+        "no_candidatos": {
+          "type": "string"
+        },
+        "cuidados_antes": {
+          "type": "string"
+        },
+        "cuidados_despues": {
+          "type": "string"
+        },
+        "estado_info_medica": {
+          "$ref": "#/definitions/estado"
+        },
+        "politica_precio": {
+          "$ref": "#/definitions/id_regla"
+        },
+        "requisitos": {
+          "type": "object"
+        },
+        "asesoria_virtual": {
+          "type": "string",
+          "enum": [
+            "si",
+            "no",
+            "por_confirmar"
+          ]
+        },
+        "alternativa": {
+          "type": "string"
+        },
+        "material": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_material"
+          }
+        },
+        "reglas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_regla"
+          }
+        },
+        "preguntas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_pr"
+          }
+        },
+        "frecuencia": {
+          "$ref": "#/definitions/frecuencia"
+        },
+        "fuentes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/fuente"
+          }
+        }
+      }
+    },
+    "perfil": {
+      "type": "object",
+      "required": [
+        "id",
+        "nombre",
+        "como_se_detecta",
+        "reglas",
+        "fuentes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "como_se_detecta": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reglas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_regla"
+          }
+        },
+        "frecuencia": {
+          "$ref": "#/definitions/frecuencia"
+        },
+        "fuentes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/fuente"
+          }
+        }
+      }
+    },
+    "momento": {
+      "type": "object",
+      "required": [
+        "id",
+        "nombre",
+        "objetivo",
+        "siguiente",
+        "reglas"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "orden": {
+          "type": "integer"
+        },
+        "objetivo": {
+          "type": "string"
+        },
+        "senales": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "siguiente": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reglas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_regla"
+          }
+        },
+        "fuentes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/fuente"
+          }
+        }
+      }
+    },
+    "intencion": {
+      "type": "object",
+      "required": [
+        "id",
+        "descripcion",
+        "frecuencia",
+        "preguntas"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "descripcion": {
+          "type": "string"
+        },
+        "momento_tipico": {
+          "type": "string"
+        },
+        "frecuencia": {
+          "$ref": "#/definitions/frecuencia"
+        },
+        "preguntas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_pr"
+          }
+        },
+        "reglas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_regla"
+          }
+        }
+      }
+    },
+    "regla": {
+      "type": "object",
+      "required": [
+        "id",
+        "titulo",
+        "aplica",
+        "hacer",
+        "decir",
+        "no_hacer",
+        "material",
+        "fuentes",
+        "frecuencia",
+        "estado",
+        "confirma"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id_regla"
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 5
+        },
+        "aplica": {
+          "type": "object",
+          "required": [
+            "tratamientos",
+            "perfiles",
+            "momentos"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "tratamientos": {
+              "$ref": "#/definitions/lista_ids"
+            },
+            "perfiles": {
+              "$ref": "#/definitions/lista_ids"
+            },
+            "momentos": {
+              "$ref": "#/definitions/lista_ids"
+            },
+            "intenciones": {
+              "$ref": "#/definitions/lista_ids"
+            },
+            "condicion": {
+              "type": "string"
+            }
+          }
+        },
+        "hacer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decir": {
+          "type": "string"
+        },
+        "decir_audio": {
+          "type": "string"
+        },
+        "no_hacer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "material": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_material"
+          }
+        },
+        "hechos": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_hecho"
+          }
+        },
+        "fuentes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/fuente"
+          }
+        },
+        "frecuencia": {
+          "$ref": "#/definitions/frecuencia"
+        },
+        "fecha_evidencia": {
+          "type": "string"
+        },
+        "estado": {
+          "$ref": "#/definitions/estado"
+        },
+        "confirma": {
+          "$ref": "#/definitions/quien"
+        },
+        "pregunta": {
+          "$ref": "#/definitions/pregunta_negocio"
+        },
+        "versiones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/version"
+          }
+        },
+        "efecto_en_agenda": {
+          "type": "string"
+        },
+        "choca_con": {
+          "type": "string"
+        },
+        "decir_riesgo_vital": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "pregunta": {
+      "type": "object",
+      "required": [
+        "id",
+        "intencion",
+        "formulaciones",
+        "respuesta",
+        "reglas",
+        "material",
+        "tratamientos",
+        "perfiles",
+        "fuentes",
+        "estado"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id_pr"
+        },
+        "intencion": {
+          "type": "string"
+        },
+        "titulo": {
+          "type": "string"
+        },
+        "formulaciones": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "respuesta": {
+          "type": "string",
+          "minLength": 10
+        },
+        "audio": {
+          "type": "string"
+        },
+        "variantes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "perfil",
+              "texto"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "perfil": {
+                "type": "string"
+              },
+              "texto": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reglas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_regla"
+          }
+        },
+        "material": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id_material"
+          }
+        },
+        "tratamientos": {
+          "$ref": "#/definitions/lista_ids"
+        },
+        "perfiles": {
+          "$ref": "#/definitions/lista_ids"
+        },
+        "momentos": {
+          "$ref": "#/definitions/lista_ids"
+        },
+        "frecuencia": {
+          "$ref": "#/definitions/frecuencia"
+        },
+        "fuentes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/fuente"
+          }
+        },
+        "estado": {
+          "$ref": "#/definitions/estado"
+        },
+        "hechos": {
+          "$ref": "#/definitions/lista_ids"
+        },
+        "confirma": {
+          "$ref": "#/definitions/quien"
+        },
+        "formulaciones_boton": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Texto fijo de botones o anuncios del flujo (no es una formulación del cliente)"
+        }
+      }
+    },
+    "material": {
+      "type": "object",
+      "required": [
+        "id",
+        "tipo",
+        "nombre",
+        "cuando",
+        "fuentes",
+        "estado"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id_material"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "imagen_ficha",
+            "imagen",
+            "pdf",
+            "enlace",
+            "texto_plantilla",
+            "audio_guion",
+            "video"
+          ]
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "archivo": {
+          "type": "string"
+        },
+        "texto": {
+          "type": "string"
+        },
+        "cuando": {
+          "type": "string"
+        },
+        "momentos": {
+          "$ref": "#/definitions/lista_ids"
+        },
+        "tratamientos": {
+          "$ref": "#/definitions/lista_ids"
+        },
+        "frecuencia": {
+          "$ref": "#/definitions/frecuencia"
+        },
+        "fuentes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/fuente"
+          }
+        },
+        "estado": {
+          "$ref": "#/definitions/estado"
+        },
+        "hechos": {
+          "$ref": "#/definitions/lista_ids"
+        }
+      }
+    },
+    "relacion": {
+      "type": "object",
+      "required": [
+        "de",
+        "a",
+        "tipo"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "de": {
+          "type": "string"
+        },
+        "a": {
+          "type": "string"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "tratamiento_regla",
+            "perfil_regla",
+            "momento_regla",
+            "momento_siguiente",
+            "regla_material",
+            "regla_hecho",
+            "pr_regla",
+            "pr_material",
+            "intencion_pr",
+            "tratamiento_material",
+            "tratamiento_familia"
+          ]
+        }
+      }
+    }
+  }
+}

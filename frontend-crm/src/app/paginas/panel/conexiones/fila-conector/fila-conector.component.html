@@ -1,0 +1,121 @@
+<article class="crm-tarjeta fc" [class.fc--abierta]="abierta()" [attr.data-conector]="clave()" [attr.data-estado]="estado()" data-prueba="fc">
+  <div class="fc-fila">
+    <span class="fc-logo" aria-hidden="true"><ng-content select="[logo]" /></span>
+
+    <div class="fc-texto">
+      <div class="fc-encabezado">
+        <h3 class="fc-titulo" data-prueba="fc-titulo">{{ titulo() }}</h3>
+        @if (estado(); as e) {
+          <span [class]="'crm-badge fc-estado fc-estado--' + e" data-prueba="fc-estado"><span class="crm-badge__punto" aria-hidden="true"></span>{{ textoEstado() }}</span>
+        }
+        @if (uso()) {
+          <span class="fc-uso" data-prueba="fc-uso">{{ uso() }}</span>
+        }
+        <ng-content select="[etiqueta]" />
+        <!-- QA 24-nov (5): abierta, «Cerrar» va en la línea del nombre, no solo en una línea aparte. -->
+        @if (configurable() && abierta() && !cargando() && !error()) {
+          <button
+            matButton="outlined"
+            type="button"
+            class="fc-abrir fc-cerrar"
+            data-prueba="fc-abrir"
+            [attr.aria-expanded]="true"
+            [attr.aria-controls]="idPanel"
+            (click)="alternar()"
+          >
+            Cerrar
+          </button>
+        }
+      </div>
+      @if (queEs()) {
+        <p class="fc-que-es" data-prueba="fc-que-es">{{ queEs() }}</p>
+      }
+      @if (cargando()) {
+        <p class="fc-resumen fc-resumen--tenue" role="status" data-prueba="fc-cargando">Cargando…</p>
+      } @else if (error(); as mensaje) {
+        <p class="fc-resumen fc-resumen--error" role="alert" data-prueba="fc-error">{{ mensaje }}</p>
+      } @else if (resumenVisible()) {
+        <p class="fc-resumen fc-resumen--estado" [class.fc-resumen--falla]="estado() === 'falla'" data-prueba="fc-resumen">{{ resumenVisible() }}</p>
+      }
+    </div>
+
+    <div class="fc-acciones">
+      <ng-content select="[cabecera]" />
+      @if (!cargando() && !error()) {
+        @if (puedeProbar()) {
+          <button matButton="outlined" type="button" data-prueba="fc-probar" [disabled]="probando()" (click)="probar.emit()">
+            {{ probando() ? 'Probando…' : 'Probar conexión' }}
+          </button>
+        }
+        @if (textoBoton()) {
+          @if (enlace(); as url) {
+            <a matButton="filled" [href]="url" target="_blank" rel="noopener noreferrer" data-prueba="fc-principal">{{ textoBoton() }}</a>
+          } @else {
+            <button matButton="filled" type="button" data-prueba="fc-principal" [disabled]="botonDeshabilitado()" (click)="principal.emit()">{{ textoBoton() }}</button>
+          }
+        }
+        @if (configurable() && !abierta()) {
+          <button
+            matButton="filled"
+            type="button"
+            class="fc-abrir"
+            data-prueba="fc-abrir"
+            [attr.aria-expanded]="false"
+            [attr.aria-controls]="idPanel"
+            [attr.aria-describedby]="razonAbrir() ? idPanel + '-razon' : null"
+            [disabled]="!!razonAbrir()"
+            (click)="alternar()"
+          >
+            {{ textoAbrir() }}
+          </button>
+          @if (razonAbrir()) {
+            <span class="fc-razon" [id]="idPanel + '-razon'" data-prueba="fc-razon">{{ razonAbrir() }}</span>
+          }
+        }
+      }
+    </div>
+  </div>
+
+  <div class="fc-cuerpo"><ng-content /></div>
+
+  @if (resultado(); as r) {
+    <p class="fc-resultado" [class.fc-resultado--ok]="r.ok" role="status" data-prueba="fc-resultado">
+      <app-icono [nombre]="r.ok ? 'exito' : 'alerta'" [tamanoIcono]="16" />
+      <span>
+        {{ r.mensaje }}
+        @if (cuando()) {
+          <span class="fc-cuando">{{ cuando() }}</span>
+        }
+      </span>
+    </p>
+  }
+
+  @if (configurable()) {
+    <div class="fc-panel" [id]="idPanel" [hidden]="!abierta()" data-prueba="fc-panel">
+      <ng-content select="[panel]" />
+    </div>
+  }
+
+  @if (verPasos()) {
+    <details class="fc-como" data-prueba="fc-como">
+      <summary>¿Cómo se hace?</summary>
+      <ol class="fc-pasos">
+        @for (paso of pasos(); track paso.titulo; let i = $index) {
+          <li data-prueba="fc-paso">
+            <strong>{{ paso.titulo }}</strong>
+            <span>{{ paso.detalle }}</span>
+            @if (enlaces()[i]; as e) {
+              @if (e.externo) {
+                <a class="fc-paso-enlace" [href]="e.url" target="_blank" rel="noopener noreferrer" data-prueba="fc-paso-enlace">
+                  {{ e.texto }} <app-icono nombre="externo" [tamanoIcono]="14" />
+                </a>
+              } @else {
+                <a class="fc-paso-enlace" [routerLink]="e.ruta" [queryParams]="e.consulta" data-prueba="fc-paso-enlace">{{ e.texto }}</a>
+              }
+            }
+          </li>
+        }
+      </ol>
+    </details>
+  }
+</article>

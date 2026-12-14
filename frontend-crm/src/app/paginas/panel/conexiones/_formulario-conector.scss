@@ -1,0 +1,210 @@
+// el formulario de los conectores de «Conexiones» (Meta, voz, copia externa), dentro del panel que se
+// despliega en su fila. Fila fluida: tantos campos de 16rem o más como quepan, uno solo en angosto. Las etiquetas van
+// arriba de todos los campos con la misma altura (nada de escalera); las acciones, juntas al final del formulario.
+// Los campos son los del CRM (`leads/_campo.scss`). Se trae con `@use '../formulario-conector'`.
+@use '../leads/campo';
+
+//
+// QA: era una rejilla `auto-fit`, pero los hijos a todo lo ancho (`1 / -1`: el texto, las acciones) ocupaban
+// las columnas vacías y `auto-fit` ya no las plegaba: dos campos se quedaban en 2/3 del ancho con hueco a la derecha
+// y las acciones lejos. Ahora es una fila flexible: los campos se reparten el ancho (mínimo 16rem cada uno, uno
+// por línea en angosto) y lo que va a todo lo ancho baja a su propia línea.
+.formulario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--crm-e4);
+  min-width: 0;
+
+  > * {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+
+  > :is(.campo--ancho, .formulario__titulo, .formulario__texto, .formulario__acciones, .atajo) {
+    flex-basis: 100%;
+  }
+}
+
+// La etiqueta y su ayuda (?) en una línea de alto fijo: así todas las cajas de una fila de la rejilla empiezan a la
+// misma altura, tenga ayuda o no.
+.campo__cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-width: 0;
+  min-height: 1.5rem;
+}
+
+.campo__caja:has(> .campo__control:disabled) {
+  background-color: var(--crm-superficie-tenue);
+}
+
+.campo__control:disabled {
+  color: var(--crm-texto-tenue);
+}
+
+.campo__pista--ok {
+  color: var(--crm-exito);
+}
+
+.campo__pista--error {
+  color: var(--crm-error);
+}
+
+// Un secreto guardado (clave, token, cuenta de servicio): la caja de siempre, con el candado, «Guardada ••••1234» y
+// «Cambiar». Nunca enseña lo guardado. Lo usan `app-campo-secreto` y la cuenta de servicio de la copia externa.
+.cs-guardada {
+  background: var(--crm-superficie-tenue);
+}
+
+.cs-texto {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--crm-texto-titulo);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-boton {
+  flex: none;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--crm-acento-suave);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+// Un título de paso dentro del panel («1. App de Meta»).
+.formulario__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.formulario__texto {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+// Las acciones del formulario: juntas, al final, alineadas a la derecha (y partidas si no caben).
+.formulario__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding-top: var(--crm-e3);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+// Lo que va a la izquierda de las acciones (Desconectar): empuja el resto a la derecha.
+.formulario__accion-aparte {
+  margin-right: auto;
+}
+
+.boton-peligro:not(:disabled) {
+  color: var(--crm-error);
+}
+
+// Un atajo plegado («Pegar el correo de la cuenta de servicio»).
+.atajo {
+  font-size: 0.8125rem;
+
+  summary {
+    cursor: pointer;
+    inline-size: fit-content;
+    font-weight: 600;
+    color: var(--crm-acento);
+  }
+
+  > .atajo__cuerpo {
+    display: grid;
+    gap: var(--crm-e2);
+    margin-top: var(--crm-e2);
+  }
+}
+
+// El botón de archivo, con el aspecto de un botón del panel: el `<input type="file">` va oculto (sigue accesible).
+.archivo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: var(--crm-campo-alto);
+  padding: 0 var(--crm-e3);
+  border: 1px solid var(--crm-borde-fuerte);
+  border-radius: var(--crm-campo-radio);
+  background: var(--crm-superficie);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  cursor: pointer;
+  transition: border-color var(--crm-transicion), background-color var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-acento);
+    background: var(--crm-superficie-tenue);
+  }
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+
+  input[type='file'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.archivo__nombre {
+  min-width: 0;
+  font-weight: 400;
+  color: var(--crm-texto-suave);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Tres números cortos en una fila (la retención): se reparten el ancho, y bajan en angosto.
+.trio {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--crm-e3);
+  min-width: 0;
+}
+
+.nota {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,123 @@
+<!-- Formulario: lo que hoy se anota en el Docs «seguimiento». -->
+@if (puedeRegistrar) {
+  <form class="registro" (ngSubmit)="registrar()" aria-labelledby="gestiones-titulo">
+    <h3 id="gestiones-titulo" class="registro__titulo">{{ 'GESTIONES.REGISTRAR_TITULO' | translate }}</h3>
+
+    <div class="registro__grupo" role="radiogroup" [attr.aria-label]="'GESTIONES.TIPO_ETIQUETA' | translate">
+      @for (opcion of tipos; track opcion) {
+        <button
+          type="button"
+          role="radio"
+          class="opcion"
+          [class.opcion--activa]="tipo() === opcion"
+          [attr.aria-checked]="tipo() === opcion"
+          [attr.data-tipo]="opcion"
+          (click)="tipo.set(opcion)"
+        >
+          {{ etiquetaTipo(opcion) }}
+        </button>
+      }
+    </div>
+
+    <div class="registro__grupo" role="radiogroup" [attr.aria-label]="'GESTIONES.RESULTADO_ETIQUETA' | translate">
+      @for (opcion of resultados; track opcion) {
+        <button
+          type="button"
+          role="radio"
+          class="opcion"
+          [class.opcion--activa]="resultado() === opcion"
+          [attr.aria-checked]="resultado() === opcion"
+          [attr.data-resultado]="opcion"
+          (click)="elegirResultado(opcion)"
+        >
+          {{ etiquetaResultado(opcion) }}
+        </button>
+      }
+    </div>
+
+    @if (resultado() === 'volver_a_llamar') {
+      <label class="registro__cita">
+        <span class="registro__etiqueta">{{ 'GESTIONES.VOLVER_EL' | translate }}</span>
+        <input class="registro__fecha" type="date" name="volverEl" [min]="hoy" [(ngModel)]="volverEl" data-volver-el />
+      </label>
+    }
+
+    @if (citas.length > 0) {
+      <label class="registro__cita">
+        <span class="registro__etiqueta">{{ 'GESTIONES.CITA' | translate }}</span>
+        <app-selector name="citaId" class="registro__select" compacto [(ngModel)]="citaId">
+          <app-opcion value="">{{ 'GESTIONES.SIN_CITA' | translate }}</app-opcion>
+          @for (cita of citas; track cita.id) {
+            <app-opcion [value]="cita.id">{{ etiquetaCita(cita) }}</app-opcion>
+          }
+        </app-selector>
+      </label>
+    }
+
+    <mat-form-field appearance="outline" class="registro__nota">
+      <mat-label>{{ 'GESTIONES.NOTA' | translate }}</mat-label>
+      <textarea
+        matInput
+        name="nota"
+        rows="2"
+        [maxlength]="notaMaxima"
+        [(ngModel)]="nota"
+      ></textarea>
+      <mat-hint align="end">{{ nota.length }} / {{ notaMaxima }}</mat-hint>
+    </mat-form-field>
+
+    <div class="registro__acciones">
+      <button matButton="filled" type="submit" [disabled]="!listo()">
+        <span class="accion"><app-icono nombre="telefono" [tamanoIcono]="18" /> {{ 'GESTIONES.REGISTRAR' | translate }}</span>
+      </button>
+    </div>
+  </form>
+}
+
+@if (puedeLeer) {
+  @if (cargando()) {
+    <div class="esqueletos">
+      @for (hueco of [1, 2]; track hueco) {
+        <span class="crm-skeleton esqueletos__fila"></span>
+      }
+    </div>
+  } @else if (fallo()) {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+      [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+      [textoAccion]="'APP.REINTENTAR' | translate"
+      (accion)="cargar()"
+    />
+  } @else if (items().length === 0) {
+    <app-estado-vacio
+      icono="telefono"
+      [titulo]="'GESTIONES.VACIO_TITULO' | translate"
+      [descripcion]="'GESTIONES.VACIO_TEXTO' | translate"
+    />
+  } @else {
+    <p class="conteo" data-conteo>{{ conteo() }}</p>
+    <ul class="historial">
+      @for (gestion of items(); track gestion.id) {
+        <li class="historial__fila">
+          <div class="historial__principal">
+            <span class="historial__tipo">{{ etiquetaTipo(gestion.tipo) }}</span>
+            @if (gestion.nota) {
+              <span class="historial__nota">{{ gestion.nota }}</span>
+            }
+            @if (gestion.citaId) {
+              <span class="historial__cita">
+                {{ citaDe(gestion) ? ('GESTIONES.SOBRE_CITA' | translate: { cita: etiquetaCita(citaDe(gestion)!) }) : ('GESTIONES.SOBRE_UNA_CITA' | translate) }}
+              </span>
+            }
+            <span class="historial__autor">
+              {{ 'GESTIONES.POR' | translate: { nombre: gestion.creadaPorNombre || ('GESTIONES.SIN_AUTOR' | translate), cuando: cuando(gestion.creadoEn) } }}
+            </span>
+          </div>
+          <app-badge-estado [tonoBadge]="tono(gestion.resultado)" [etiqueta]="etiquetaResultado(gestion.resultado)" />
+        </li>
+      }
+    </ul>
+  }
+}

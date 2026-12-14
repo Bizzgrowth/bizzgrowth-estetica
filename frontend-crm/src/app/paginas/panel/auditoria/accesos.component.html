@@ -1,0 +1,229 @@
+<!-- TRAZABILIDAD: accesos y acciones delicadas. Mismo campo compacto y la misma tabla que «Eventos». -->
+<div class="auditoria">
+  <section class="filtros" aria-label="Filtros de accesos">
+    <div class="filtros__campos filtros__campos--seis crm-form-rejilla crm-form-rejilla--filtros">
+      <div class="campo campo--buscar" [class.campo--activo]="persona()">
+        <label class="campo__etiqueta" for="accesos-persona">Persona</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="usuarios" [tamanoIcono]="18" />
+          <input
+            id="accesos-persona"
+            class="campo__control"
+            type="search"
+            autocomplete="off"
+            placeholder="Nombre o correo (Enter)"
+            data-filtro-persona
+            [ngModel]="personaEscrita()"
+            (ngModelChange)="personaEscrita.set($event)"
+            (keydown.enter)="aplicarPersona()"
+            (blur)="aplicarPersona()"
+          />
+        </div>
+      </div>
+
+      <div class="campo" [class.campo--activo]="tipo()">
+        <label class="campo__etiqueta" for="accesos-tipo">Tipo</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+          <app-selector
+            id="accesos-tipo"
+            class="campo__control campo__control--select"
+            data-filtro-tipo
+            [ngModel]="tipo()"
+            (ngModelChange)="tipo.set($event)"
+          >
+            <app-opcion value="">Todo</app-opcion>
+            <app-opcion value="acceso">Inicios de sesión</app-opcion>
+            <app-opcion value="accion">Acciones delicadas</app-opcion>
+          </app-selector>
+        </div>
+      </div>
+
+      <div class="campo" [class.campo--activo]="origen()">
+        <label class="campo__etiqueta" for="accesos-origen">Dónde</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="conversaciones" [tamanoIcono]="18" />
+          <app-selector
+            id="accesos-origen"
+            class="campo__control campo__control--select"
+            data-filtro-origen
+            [ngModel]="origen()"
+            (ngModelChange)="origen.set($event)"
+          >
+            <app-opcion value="">CRM y Chatwoot</app-opcion>
+            <app-opcion value="crm">CRM</app-opcion>
+            <app-opcion value="chatwoot">Chatwoot</app-opcion>
+          </app-selector>
+        </div>
+      </div>
+
+      <div class="campo" [class.campo--activo]="ip()">
+        <label class="campo__etiqueta" for="accesos-ip">IP</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="buscar" [tamanoIcono]="18" />
+          <input
+            id="accesos-ip"
+            class="campo__control"
+            type="search"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="190.85. (Enter)"
+            data-filtro-ip
+            [ngModel]="ipEscrita()"
+            (ngModelChange)="ipEscrita.set($event)"
+            (keydown.enter)="aplicarIp()"
+            (blur)="aplicarIp()"
+          />
+        </div>
+      </div>
+
+      <div class="campo" [class.campo--activo]="fechaDesde()">
+        <label class="campo__etiqueta" for="accesos-desde">Desde</label>
+        <div class="campo__caja">
+          <button type="button" class="campo__icono campo__abrir" aria-label="Elegir la fecha «Desde» en el calendario" (click)="selectorDesde.open()">
+            <app-icono nombre="agenda" [tamanoIcono]="18" />
+          </button>
+          <input
+            id="accesos-desde"
+            class="campo__control"
+            autocomplete="off"
+            placeholder="Elegir fecha"
+            readonly
+            [matDatepicker]="selectorDesde"
+            (click)="selectorDesde.open()"
+            (keydown.enter)="selectorDesde.open()"
+            [max]="fechaHasta() ?? hoy"
+            [ngModel]="fechaDesde()"
+            (ngModelChange)="fechaDesde.set($event)"
+          />
+          <mat-datepicker #selectorDesde />
+        </div>
+      </div>
+
+      <div class="campo" [class.campo--activo]="fechaHasta()" [class.campo--error]="rangoAlReves()">
+        <label class="campo__etiqueta" for="accesos-hasta">Hasta</label>
+        <div class="campo__caja">
+          <button type="button" class="campo__icono campo__abrir" aria-label="Elegir la fecha «Hasta» en el calendario" (click)="selectorHasta.open()">
+            <app-icono nombre="agenda" [tamanoIcono]="18" />
+          </button>
+          <input
+            id="accesos-hasta"
+            class="campo__control"
+            autocomplete="off"
+            placeholder="Elegir fecha"
+            readonly
+            [matDatepicker]="selectorHasta"
+            (click)="selectorHasta.open()"
+            (keydown.enter)="selectorHasta.open()"
+            [min]="fechaDesde()"
+            [max]="hoy"
+            [ngModel]="fechaHasta()"
+            (ngModelChange)="fechaHasta.set($event)"
+          />
+          <mat-datepicker #selectorHasta />
+        </div>
+      </div>
+    </div>
+
+    <div class="filtros__acciones">
+      @if (hayFiltros()) {
+        <button matButton type="button" class="filtros__limpiar" data-quitar-filtros (click)="limpiarFiltros()">
+          <span class="boton"><app-icono nombre="cerrar" [tamanoIcono]="16" />Quitar filtros</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="crm-tarjeta tabla-caja" aria-label="Accesos y acciones delicadas">
+    @if (rangoAlReves()) {
+      <app-estado-vacio
+        icono="sin-resultados"
+        titulo="El rango de fechas está al revés"
+        descripcion="«Desde» tiene que ser igual o anterior a «Hasta»."
+        textoAccion="Quitar filtros"
+        (accion)="limpiarFiltros()"
+      />
+    } @else if (cargando()) {
+      <app-cargando-marca texto="Cargando los accesos…" />
+    } @else if (fallo()) {
+      <app-estado-vacio
+        icono="error"
+        variante="error"
+        titulo="No pudimos cargar los accesos"
+        descripcion="Vuelve a intentarlo en un momento."
+        textoAccion="Reintentar"
+        (accion)="registro.recargar()"
+      />
+    } @else if (items().length === 0) {
+      <app-estado-vacio
+        icono="sin-resultados"
+        titulo="Nada con esos filtros"
+        descripcion="Cambia las fechas o quita los filtros. Se guardan los últimos 12 meses."
+        textoAccion="Quitar filtros"
+        data-vacio-accesos
+        (accion)="limpiarFiltros()"
+      />
+    } @else {
+      <div class="tabla-desplazable" appAparecer>
+        <table class="tabla accesos-tabla">
+          <thead>
+            <tr>
+              <th scope="col">Cuándo</th>
+              <th scope="col">Persona</th>
+              <th scope="col">Qué</th>
+              <th scope="col">Dónde</th>
+              <th scope="col">IP</th>
+              <th scope="col">Equipo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of items(); track r.id) {
+              <tr
+                class="tabla__fila"
+                tabindex="0"
+                data-acceso
+                [class.accesos-fila--fallida]="esFallido(r)"
+                [attr.aria-expanded]="abierto() === r.id"
+                (click)="alternar(r.id)"
+                (keydown.enter)="alternar(r.id)"
+              >
+                <th scope="row" class="tabla__nombre crm-cifra">{{ fechaHora(r.ocurridoEn) }}</th>
+                <td data-quien>{{ quien(r) }}</td>
+                <td>
+                  <span class="accesos-tipo" [class.accesos-tipo--accion]="r.tipo === 'accion'">{{ r.tipo === 'accion' ? 'Acción' : 'Acceso' }}</span>
+                  {{ evento(r) }}
+                </td>
+                <td>{{ r.origen === 'chatwoot' ? 'Chatwoot' : 'CRM' }}</td>
+                <td class="crm-cifra">{{ r.equipo.ip || '—' }}</td>
+                <td>{{ equipo(r) }}</td>
+              </tr>
+              @if (abierto() === r.id) {
+                <tr class="accesos-detalle" data-detalle-acceso>
+                  <td colspan="6">
+                    <dl class="accesos-detalle__lista">
+                      @for (linea of lineasDetalle(r); track linea.clave) {
+                        <div class="accesos-detalle__fila">
+                          <dt>{{ linea.clave }}</dt>
+                          <dd class="crm-cifra">{{ linea.valor }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="tabla-caja__pie crm-cifra" data-conteo-accesos>{{ items().length }} registros</p>
+      @if (enElTope()) {
+        <p class="tabla-caja__pie" role="status">Se muestran los {{ items().length }} más recientes. Acota las fechas o la persona para ver los anteriores.</p>
+      }
+    }
+  </section>
+  <p class="accesos-aviso">
+    Se guardan 12 meses. La IP y el computador muestran desde dónde se entró, no quién: si varias personas comparten un usuario, no se
+    puede saber cuál fue.
+  </p>
+</div>

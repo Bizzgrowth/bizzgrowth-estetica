@@ -1,0 +1,85 @@
+@use '../../panel/leads/campo';
+
+// «Asesoras en Chatwoot» en la vista «Equipos» del Pipeline.
+// QA #9 y #11: relleno interno como las demás tarjetas, rejilla fluida de fichas (nombre arriba y selector a
+// ancho completo) que llena el ancho sin dejar media tarjeta vacía, y una sola columna en el celular sin desbordar.
+.ac {
+  display: grid;
+  gap: var(--crm-e4);
+  padding: var(--crm-e5);
+  min-width: 0;
+}
+
+.ac__titulo {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ac__nota {
+  margin: var(--crm-e1) 0 0;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.ac__aviso {
+  display: flex;
+  gap: var(--crm-e2);
+  align-items: center;
+  margin: 0;
+}
+
+.ac__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+}
+
+.ac__textos {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.ac__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ac__ficha {
+  display: grid;
+  align-content: start;
+  gap: var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  background-color: var(--crm-superficie);
+}
+
+.ac__nombre {
+  font-weight: 600;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.ac__caja {
+  min-width: 0;
+  width: 100%;
+}
+
+.ac__sugerido {
+  justify-self: start;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  white-space: normal;
+  text-align: start;
+}

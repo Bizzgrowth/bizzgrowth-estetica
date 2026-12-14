@@ -1,0 +1,620 @@
+// El tablero mide su propio ancho, no el de la ventana: con la barra lateral
+// abierta o plegada el espacio útil cambia 176 px y las columnas deben seguirlo.
+// Las gráficas toman el ancho de su tarjeta (Chart.js observa su contenedor).
+:host {
+  display: block;
+  container-type: inline-size;
+  container-name: tablero;
+}
+
+//*********************************//
+//**** FILTRO DE PERIODO         ****//
+//*********************************//
+
+.periodo {
+  display: inline-flex;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0.1875rem;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background-color: var(--crm-superficie);
+}
+
+.periodo__opcion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.375rem var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+  transition:
+    background-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  &:hover {
+    color: var(--crm-texto-titulo);
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &--activa,
+  &--activa:hover {
+    background-color: var(--crm-acento);
+    color: var(--crm-texto-inverso);
+  }
+
+  // El radio real sigue ahí para el teclado y el lector de pantalla; el foco
+  // se ve en la opción entera.
+  &:has(.periodo__radio:focus-visible) {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.periodo__radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+//*********************************//
+//**** REJILLA                   ****//
+//*********************************//
+
+.tablero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: row dense;
+  gap: var(--crm-e4);
+  align-items: stretch;
+}
+
+.cifras,
+.tablero__cierre {
+  grid-column: 1 / -1;
+}
+
+// Dos columnas desde 50 rem: más angosto, cada tarjeta quedaba de ~22 rem, la dona bajaba su leyenda y la tarjeta de
+// al lado (el embudo, la temperatura) se estiraba con un hueco en blanco. En una columna cada gráfica cabe a lo ancho.
+@container tablero (min-width: 50rem) {
+  .tablero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tablero__ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+// En 1920 px caben tres columnas sin que las filas se vuelvan ilegibles.
+@container tablero (min-width: 90rem) {
+  .tablero {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tablero__ancho {
+    grid-column: span 2;
+  }
+  // «Carga por asesora» ocupa el hueco que queda junto a «Lo más urgente»
+  // (Por temperatura · Lo más urgente · Carga), en vez de bajar sola a lo
+  // ancho y dejar ese hueco vacío. En dos columnas sigue a lo ancho.
+  .tablero__cierre {
+    grid-column: auto;
+  }
+}
+
+//*********************************//
+//**** TONOS                     ****//
+//*********************************//
+// Un solo sitio decide qué color lleva cada tono; las barras y los datos lo
+// leen de `data-tono`. Son los mismos estados de los badges.
+
+[data-tono='error'] {
+  --tono: var(--crm-error);
+  --tono-fondo: var(--crm-error-fondo);
+}
+[data-tono='aviso'] {
+  --tono: var(--crm-aviso);
+  --tono-fondo: var(--crm-aviso-fondo);
+}
+[data-tono='exito'] {
+  --tono: var(--crm-exito);
+  --tono-fondo: var(--crm-exito-fondo);
+}
+[data-tono='info'] {
+  --tono: var(--crm-acento);
+  --tono-fondo: var(--crm-acento-suave);
+}
+[data-tono='neutro'] {
+  --tono: var(--crm-neutro);
+  --tono-fondo: var(--crm-neutro-fondo);
+}
+
+//*********************************//
+//**** CIFRAS PRINCIPALES        ****//
+//*********************************//
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--crm-e4);
+}
+
+.cifra {
+  // cada cifra mide su propio ancho (de 14rem a un cuarto de la pantalla) y acomoda el número, la gráfica
+  // pequeña y el relleno a ese ancho.
+  container: cifra / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+.cifra__cabecera {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.cifra__icono {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--crm-radio-m);
+  background-color: var(--crm-acento-suave);
+  color: var(--crm-acento);
+}
+
+.cifra__titulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+// Número grande y, a su lado, la línea del periodo.
+.cifra__cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e2) var(--crm-e4);
+}
+
+// El número nunca se parte («1.198» en dos líneas): baja de tamaño con la tarjeta.
+.cifra__valor {
+  margin: 0;
+  font-size: clamp(1.5rem, 14cqi, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--crm-texto-titulo);
+}
+
+// Solo en una cifra muy angosta (el celular de 320 px) la gráfica baja debajo del número.
+@container cifra (max-width: 11rem) {
+  .cifra__mini {
+    flex-basis: 100%;
+  }
+}
+
+.cifra__mini {
+  flex: 1 1 4rem;
+  min-width: 4rem;
+}
+
+.cifra__pie {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+}
+
+// Diferencia contra el periodo anterior: flecha, signo y color dicen lo mismo.
+.cifra__diferencia {
+  strong {
+    font-weight: 700;
+  }
+
+  &[data-sentido='sube'] {
+    .cifra__flecha,
+    strong {
+      color: var(--crm-exito);
+    }
+  }
+  &[data-sentido='baja'] {
+    .cifra__flecha,
+    strong {
+      color: var(--crm-error);
+    }
+  }
+}
+
+.cifra__flecha {
+  font-size: 0.6875rem;
+}
+
+.cifra__estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+}
+
+.cifra__esqueleto {
+  display: block;
+
+  &--valor {
+    width: 5rem;
+    height: 2.25rem;
+  }
+  &--pie {
+    width: 70%;
+    height: 1rem;
+  }
+}
+
+.cifras__error {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+  color: var(--crm-error);
+}
+
+.cifras__error-texto {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+}
+
+// Refresco fallido con las cifras a la vista.
+.cifras__aviso {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-aviso);
+}
+
+//*********************************//
+//**** GRÁFICAS EN SU BLOQUE     ****//
+//*********************************//
+
+// Gráfica sola en el bloque: el mismo margen que las filas.
+.grafica-bloque {
+  display: block;
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+.serie {
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+// Total y promedio del periodo, encima de la gráfica.
+.serie__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e6);
+  margin: 0 0 var(--crm-e4);
+}
+
+.serie__dato {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.125rem;
+
+  dt {
+    font-size: 0.8125rem;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--crm-texto-titulo);
+  }
+}
+
+//*********************************//
+//**** PIEZAS DE LOS BLOQUES     ****//
+//*********************************//
+
+.nota {
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e5) var(--crm-e4);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  &--aviso {
+    padding-top: var(--crm-e3);
+    border-top: 1px solid var(--crm-borde-suave);
+    color: var(--crm-aviso);
+  }
+}
+
+.todo-bien {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e4) var(--crm-e5);
+  font-size: 0.875rem;
+  color: var(--crm-exito);
+}
+
+// Lista de filas: lead o cita.
+.filas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // La agenda de un día lleno no puede empujar al resto del tablero.
+  &--desplazable {
+    max-height: 22rem;
+    overflow-y: auto;
+  }
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e5);
+  border-bottom: 1px solid var(--crm-borde-suave);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.fila__hora {
+  flex: none;
+  min-width: 4.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.fila__principal {
+  flex: 1 1 9rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fila__titulo,
+.fila__detalle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila__titulo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.fila__detalle {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.fila__dato {
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--tono, var(--crm-texto));
+}
+
+// Por temperatura: rótulo, pista y número siempre visible.
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: var(--crm-e4) var(--crm-e5);
+  list-style: none;
+}
+
+.barras__fila {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--crm-e3);
+}
+
+.barras__rotulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+}
+
+.barras__pista {
+  display: block;
+  height: 0.5rem;
+  border-radius: var(--crm-radio-pildora);
+  background-color: var(--crm-borde-suave);
+  overflow: hidden;
+}
+
+.barras__relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--tono, var(--crm-acento));
+  transition: width var(--crm-transicion-lenta);
+}
+
+.barras__valor {
+  min-width: 2rem;
+  text-align: right;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+//*********************************//
+//**** AGENDA DE HOY             ****//
+//*********************************//
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e5);
+  list-style: none;
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+//*********************************//
+//**** CARGA POR ASESORA         ****//
+//*********************************//
+
+.carga {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carga__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(3rem, 6rem) auto;
+  grid-template-areas:
+    'nombre pista total'
+    'chips chips chips';
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e5);
+  border-bottom: 1px solid var(--crm-borde-suave);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.carga__nombre {
+  grid-area: nombre;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+
+  &--sin-asignar {
+    font-style: italic;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.carga__pista {
+  grid-area: pista;
+}
+
+.carga__total {
+  grid-area: total;
+  min-width: 2rem;
+  text-align: right;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.carga__chips {
+  grid-area: chips;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .periodo__opcion,
+  .barras__relleno {
+    transition: none;
+  }
+}
+
+//*********************************//
+//**** SECCIONES: TU DÍA Y NEGOCIO ****//
+//*********************************//
+
+.seccion + .seccion {
+  margin-top: var(--crm-e6);
+}
+
+.seccion__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  margin-bottom: var(--crm-e3);
+}
+
+.seccion__titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.tu-dia .seccion__titulo {
+  margin-bottom: var(--crm-e3);
+}
+
+// Filas sin huecos: los bloques de una misma fila se estiran al alto del más alto (el fondo blanco es de la tarjeta,
+// no un agujero en la página) y un bloque que queda solo en su fila ocupa todo el ancho. Con columnas CSS la tercera
+// tarjeta quedaba sola a la derecha y la columna terminaba a la mitad.
+// Una columna en el celular; dos en tableta y portátil; todas en una fila en pantallas grandes.
+.tu-dia__columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4);
+}
+
+@container tablero (min-width: 46rem) {
+  .tu-dia__columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@container tablero (min-width: 90rem) {
+  .tu-dia__columnas {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+
+    > :last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+  }
+}

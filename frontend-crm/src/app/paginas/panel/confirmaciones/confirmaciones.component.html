@@ -1,0 +1,99 @@
+<!-- Sin botón «Actualizar»: la bandeja se refresca sola cada 60 s con la
+     pestaña visible. «Enviar ronda» se queda: manda avisos, no solo lee. -->
+<!-- La pestaña «Por confirmar» del módulo «Agenda». -->
+<app-pestanas-agenda [descripcion]="'CONFIRMACIONES.DESCRIPCION' | translate">
+  @if (puedeActuar && recordatoriosEncendidos()) {
+    <button matButton type="button" data-enviar-recordatorios [disabled]="procesando()" (click)="procesar()">
+      <span class="accion">
+        <app-icono nombre="refrescar" [tamanoIcono]="18" />
+        {{ 'CONFIRMACIONES.ENVIAR_RONDA' | translate }}
+      </span>
+    </button>
+  }
+</app-pestanas-agenda>
+
+<section class="crm-tarjeta tabla-caja">
+  @if (lista.primeraCarga()) {
+    <app-cargando-marca />
+  } @else if (lista.error() && !lista.tieneDatos()) {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+      [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+      [textoAccion]="'APP.REINTENTAR' | translate"
+      (accion)="lista.recargar()"
+    />
+  } @else if (items().length === 0) {
+    <app-estado-vacio
+      icono="exito"
+      [titulo]="'CONFIRMACIONES.VACIO_TITULO' | translate"
+      [descripcion]="'CONFIRMACIONES.VACIO_TEXTO' | translate"
+    />
+  } @else {
+    <div class="tabla-desplazable" appAparecer>
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'CONFIRMACIONES.CUANDO' | translate }}</th>
+            <th scope="col">{{ 'CONFIRMACIONES.MOTIVO' | translate }}</th>
+            <th scope="col">{{ 'CONFIRMACIONES.AVISOS' | translate }}</th>
+            <th scope="col" class="tabla__acciones-columna">
+              <span class="visualmente-oculto">{{ 'COMUN.ACCIONES' | translate }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (cita of items(); track cita.citaId) {
+            <tr [class.fila-hoy]="esHoy(cita.inicio)">
+              <th scope="row" class="tabla__nombre crm-cifra">
+                {{ fecha(cita.inicio) }}
+                @if (esHoy(cita.inicio)) {
+                  <span class="crm-badge crm-badge--info">{{ 'AGENDA.HOY' | translate }}</span>
+                }
+              </th>
+              <td>{{ cita.motivo }}</td>
+              <td>
+                <span
+                  class="crm-badge"
+                  [class.crm-badge--aviso]="enRiesgo(cita.intentos)"
+                  [matTooltip]="enRiesgo(cita.intentos) ? ('CONFIRMACIONES.EN_RIESGO' | translate) : ''"
+                >
+                  {{ intentosTexto(cita.intentos) }}
+                </span>
+              </td>
+              <td class="tabla__acciones">
+                @if (puedeActuar) {
+                  <button matButton="outlined" type="button" (click)="confirmar(cita)">
+                    {{ 'CONFIRMACIONES.CONFIRMAR' | translate }}
+                  </button>
+                  @if (esHoy(cita.inicio)) {
+                    <button matButton="filled" type="button" (click)="llego(cita)">
+                      {{ 'CONFIRMACIONES.LLEGO' | translate }}
+                    </button>
+                    <button matButton type="button" (click)="noLlego(cita)">
+                      {{ 'CONFIRMACIONES.NO_LLEGO' | translate }}
+                    </button>
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="tabla-caja__pie crm-cifra">
+      {{ items().length === 1 ? '1 cita sin confirmar' : ('CONFIRMACIONES.CONTEO' | translate: { n: items().length }) }}
+    </p>
+    @if (lista.error()) {
+      <!-- Falló el refresco de fondo: la lista es la última buena. -->
+      <p class="tabla-caja__pie" role="status" data-sin-actualizar>
+        No pudimos actualizar las confirmaciones. Lo que ves es de las {{ horaLista() }}.
+      </p>
+    }
+  }
+</section>
+
+<!-- E-P2E: confirmación del profesional y avisos de agenda. -->
+<app-confirmacion-profesional />

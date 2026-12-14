@@ -1,0 +1,513 @@
+// Campo de formulario del CRM (estándar): el de Leads, hasta
+// que exista la clase global de campo (TABLERO F4-T02).
+@use '../leads/campo';
+
+// Etiquetas (rediseño, mismo lenguaje que Equipo y Negocios).
+//
+// - Formulario «Nueva etiqueta» en una tarjeta, con los campos del estándar
+//   del CRM repartidos a lo ancho y el botón alineado con las cajas.
+// - Tabla de anchos fijos que cabe a 1366×768 sin scroll horizontal; por
+//   debajo de 48rem cada etiqueta es una tarjeta.
+// - Todo se acomoda al ancho del contenido (container query), no al de la
+//   ventana: el sidebar abierto o plegado cambia más el espacio útil.
+
+.etq {
+  container: etiquetas / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+}
+
+// Contenido de un botón con icono y texto (mismo patrón que `.boton` de Equipo).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// Qué se hace aquí y qué sigue en Chatwoot: una banda informativa.
+.etq-distincion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  background-color: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+    color: var(--crm-info);
+  }
+}
+
+.etq-titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+}
+
+// ── Nueva etiqueta ───────────────────────────────────────────────────────
+
+.etq-nueva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e5);
+}
+
+// Nombre, color y descripción en la rejilla de formularios (`crm-form-rejilla`, global: etiquetas, cajas y pistas a
+// la misma altura); «Crear etiqueta» al final en `crm-form-acciones`. F7: antes el botón iba en la
+// fila de las cajas, bajado con un margen calculado.
+.etq-nueva__campos {
+  grid-template-columns: minmax(min(15rem, 100%), 1fr) minmax(min(9.5rem, 100%), auto) minmax(min(18rem, 100%), 2fr);
+}
+
+@container etiquetas (max-width: 44rem) {
+  .etq-nueva__campos {
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  }
+}
+
+.etq-opcional {
+  font-weight: 400;
+  color: var(--crm-texto-suave);
+}
+
+// El selector de color del navegador, como una muestra redonda dentro de la caja.
+.etq-color {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--crm-borde);
+  border-radius: 50%;
+  cursor: pointer;
+
+  &::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  &::-webkit-color-swatch {
+    border: none;
+    border-radius: 50%;
+  }
+
+  &::-moz-color-swatch {
+    border: none;
+    border-radius: 50%;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.etq-color__hex {
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+  text-transform: uppercase;
+}
+
+// ── Revisión antes de eliminar ───────────────────────────────────────────
+
+// El contenido del diálogo «Eliminar»: el diálogo pone el fondo, el borde y la sombra.
+.etq-revision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  max-height: 85dvh;
+  padding: var(--crm-e5);
+  overflow-y: auto;
+}
+
+.etq-revision__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+
+  app-icono {
+    flex: none;
+    color: var(--crm-error);
+  }
+}
+
+.etq-nota {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.etq-aviso {
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.875rem;
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border-radius: var(--crm-radio-m);
+}
+
+.etq-usos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etq-uso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--crm-e1) var(--crm-e2);
+  padding: var(--crm-e2) var(--crm-e3);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie-tenue);
+  border-radius: var(--crm-radio-m);
+}
+
+.etq-uso__lugar {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.etq-uso__nombre {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.etq-uso__efecto {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.etq-limites {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  summary {
+    width: fit-content;
+    font-weight: 600;
+    color: var(--crm-acento);
+    cursor: pointer;
+  }
+
+  ul {
+    margin: var(--crm-e2) 0 0;
+    padding-left: var(--crm-e5);
+  }
+}
+
+.etq-confirmar {
+  max-width: 28rem;
+
+  code {
+    padding: 0 0.3125rem;
+    font-weight: 600;
+    background-color: var(--crm-neutro-fondo);
+    border-radius: var(--crm-radio-s);
+  }
+}
+
+.etq-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+.etq-peligro {
+  --mat-button-filled-container-color: var(--crm-error);
+  --mat-button-filled-label-text-color: var(--crm-texto-inverso);
+}
+
+// ── Tabla ────────────────────────────────────────────────────────────────
+
+// QA #3: buscador encima de la tabla, del ancho de un campo.
+.etq-busqueda {
+  padding: var(--crm-e4);
+  border-bottom: 1px solid var(--crm-borde-suave);
+
+  app-buscador {
+    max-width: 28rem;
+  }
+}
+
+// `fixed`: los anchos salen de las columnas, no del texto más largo.
+// Etiqueta 26 % · Quién la usa 28 % · Acciones 7rem (dos botones de 2.25rem
+// con su relleno: QA #2, con 4.5rem la papelera se salía y se cortaba)
+// Descripción el resto.
+.tabla--etiquetas {
+  table-layout: fixed;
+  width: 100%;
+
+  .col-etiqueta {
+    width: 26%;
+  }
+
+  .col-uso {
+    width: 28%;
+  }
+
+  .col-acciones {
+    width: 7rem;
+  }
+
+  tbody td,
+  tbody th {
+    overflow: hidden;
+    vertical-align: top;
+  }
+
+  // La regla global da a esta cabecera un 1 %: aquí manda la columna.
+  .tabla__acciones-columna {
+    width: auto;
+  }
+}
+
+.etq-nombre {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+
+  code {
+    font-size: 0.875rem;
+    color: var(--crm-texto-titulo);
+  }
+}
+
+.etq-muestra {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--crm-borde);
+  border-radius: 50%;
+}
+
+// QA #1/#3: una frase corta por motivo, sin viñeta; filas de altura pareja.
+.etq-motivos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: var(--crm-e1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+}
+
+// Los botones de la fila, juntos y alineados a la derecha.
+.etq-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--crm-e1);
+}
+
+.sin-dato {
+  color: var(--crm-texto-tenue);
+}
+
+// Texto que no cabe: una línea con «…»; el completo, en el `title`.
+.recorte {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Botón de icono: centrado en su círculo (Material lo apoya en la línea base).
+.accion {
+  --mdc-icon-button-state-layer-size: 2.25rem;
+  --mat-icon-button-state-layer-size: 2.25rem;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
+// Destructivo: gris en reposo y rojo solo al apuntarlo.
+.accion--eliminar {
+  color: var(--crm-texto-suave);
+
+  &:hover {
+    color: var(--crm-error);
+  }
+}
+
+// ── Celular: cada etiqueta es una tarjeta ────────────────────────────────
+@container etiquetas (max-width: 47.99rem) {
+  .tabla-desplazable {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .tabla--etiquetas {
+    table-layout: auto;
+
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'etiqueta acciones'
+        'descripcion descripcion'
+        'uso uso';
+      align-items: center;
+      gap: var(--crm-e1) var(--crm-e3);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody th,
+    tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      border-bottom: none;
+    }
+
+    .celda-etiqueta {
+      grid-area: etiqueta;
+    }
+
+    .celda-acciones {
+      grid-area: acciones;
+    }
+
+    // Alineadas con el nombre, a la derecha de la muestra de color (12 + 8px).
+    .celda-descripcion,
+    .celda-uso {
+      padding-left: calc(0.75rem + var(--crm-e2));
+      font-size: 0.8125rem;
+    }
+
+    .celda-descripcion {
+      grid-area: descripcion;
+    }
+
+    .celda-uso {
+      grid-area: uso;
+      padding-top: var(--crm-e1);
+    }
+  }
+
+  .etq-nueva__color {
+    flex: 1 1 9.5rem;
+  }
+}
+
+// pestañas «Etiquetas» y «Bandeja de las asesoras».
+.etq-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e4);
+  border-bottom: 1px solid var(--crm-campo-borde);
+}
+
+.etq-pestana {
+  padding: var(--crm-e2) var(--crm-e4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--crm-texto);
+  cursor: pointer;
+
+  &--activa {
+    color: var(--crm-texto-titulo);
+    border-bottom-color: var(--crm-primario, #93405f);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-primario, #93405f);
+    outline-offset: 2px;
+  }
+}
+
+// editar qué significa una etiqueta, en su propia fila.
+.etq-edicion {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--crm-e2);
+  align-items: center;
+
+  .campo__error,
+  .etq-botones {
+    grid-column: 1 / -1;
+  }
+}
+
+.etq-edicion__texto {
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 var(--crm-e3);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.etq-propuesta {
+  display: block;
+  margin-top: var(--crm-e1, 4px);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave, var(--crm-texto));
+}
+
+// Las pestañas «Listas de las asesoras» y «En Chatwoot»: los interruptores arriba y lo demás debajo.
+.etq-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+// En celular, las tres pestañas caben en dos líneas.
+@media (max-width: 40rem) {
+  .etq-pestana {
+    padding: var(--crm-e2) var(--crm-e3);
+  }
+}

@@ -1,0 +1,104 @@
+// Campo de formulario del CRM (estándar).
+@use '../leads/campo';
+
+.titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  margin-top: var(--crm-e2);
+}
+
+.pasos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  align-items: flex-start;
+}
+
+.pasos__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.pasos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  width: 100%;
+}
+
+.paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+// Los campos de cada paso van en la rejilla compartida (`crm-form-rejilla`, F7): etiquetas con su «?», cajas y
+// errores alineados por filas aunque una etiqueta salte de línea. Antes era una fila flex alineada por abajo.
+.paso__campos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--crm-e3);
+}
+
+// La fila de «Pide foto» y «Quitar».
+.paso__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e3);
+}
+
+.paso__foto,
+.confirmado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: var(--crm-campo-alto);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  cursor: pointer;
+}
+
+.paso__quitar {
+  margin-left: auto;
+}
+
+.campo__error {
+  color: var(--crm-error);
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-aviso-fondo);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-aviso);
+}
+
+// Etiqueta con su «i» de ayuda al lado.
+.campo__cabecera,
+.con-ayuda {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+

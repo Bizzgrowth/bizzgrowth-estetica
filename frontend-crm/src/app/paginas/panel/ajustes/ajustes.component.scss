@@ -1,0 +1,331 @@
+@use './cuenta-piezas';
+
+// «Mi cuenta» por secciones (rediseño). Arriba la persona y su
+// foto; debajo, cada sección es un frame con su título y su descripción
+// arriba, como encabezado, y el contenido a todo el ancho del frame. Hasta el
+// el título iba en una columna de 15rem a la izquierda y le quitaba ese
+// ancho a los campos; el usuario pidió subirlo al frame. El ancho se mide en el
+// propio contenedor (container queries), no en la ventana: así responde igual
+// con el sidebar abierto o plegado.
+
+// Toda la pantalla (cabecera y frames) es un solo bloque centrado en el área
+// de contenido. El tope baja de 72rem a 64rem (1024 px) ahora que todo va
+// apilado: a 1366 px con el sidebar abierto el área útil ya es menor que eso y
+// nada cambia; a 1920 px evita campos de más de ~540 px de ancho y
+// descripciones de una sola línea muy larga, que cuestan de leer. Con 64rem
+// cada campo de «Tus datos» queda en ~475 px, la medida de un formulario.
+:host {
+  display: block;
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.cuenta {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+  min-width: 0;
+}
+
+//**** Perfil ****//
+
+// Relleno de 24 px por los cuatro lados, el mismo que el encabezado y el
+// cuerpo de cada sección: así la foto arranca en la misma vertical que los
+// títulos y los campos de abajo (antes tenía 32 px a los lados).
+.perfil {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--crm-e5);
+  padding: var(--crm-e5);
+  background:
+    linear-gradient(135deg, var(--crm-acento-tenue) 0%, var(--crm-superficie) 60%),
+    var(--crm-superficie);
+}
+
+// El círculo blanco del avatar. Recorta lo que tenga dentro
+// (`overflow: hidden` con `border-radius: 50%`): el dibujo «respira» y se
+// mece con transformaciones que, sin recorte, se salían del círculo. El anillo
+// es `box-shadow`, que el propio recorte no corta. `flex: none` y el lado fijo
+// impiden que la rejilla lo encoja en anchos de portátil.
+.perfil__foto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 6.5rem;
+  height: 6.5rem;
+  min-width: 6.5rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: var(--crm-superficie);
+  box-shadow:
+    0 0 0 4px var(--crm-superficie),
+    0 0 0 5px var(--crm-borde);
+
+  app-avatar {
+    display: block;
+    flex: none;
+  }
+}
+
+.perfil__foto--ocupada app-avatar {
+  opacity: 0.45;
+}
+
+.perfil__foto-carga {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.perfil__identidad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.perfil__nombre {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+}
+
+.perfil__email {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.perfil__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e2);
+}
+
+.perfil__acceso {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.perfil__acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--crm-e2);
+  max-width: 16rem;
+  text-align: right;
+}
+
+.perfil__botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+// El selector de archivo no se ve: lo abre «Subir una foto».
+.perfil__selector,
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+  margin: -1px;
+}
+
+.perfil__esqueleto-foto {
+  display: block;
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: 50%;
+}
+
+.perfil__esqueleto-linea {
+  display: block;
+  width: 16rem;
+  max-width: 100%;
+  height: 1.25rem;
+
+  &--corta {
+    width: 10rem;
+  }
+}
+
+//**** Secciones ****//
+
+// El frame (`crm-tarjeta`) de cada sección: encabezado arriba y, debajo, su
+// contenido (un formulario o sus partes).
+.seccion {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// Encabezado dentro del frame. La línea de abajo lo separa del contenido, igual
+// que la línea de arriba separa el pie con el botón.
+.seccion__cabecera {
+  min-width: 0;
+  padding: var(--crm-e5) var(--crm-e5) var(--crm-e4);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+// 18 px y 700: un escalón por encima del subtítulo de cada parte (15 px y 600)
+// y por debajo del nombre de la persona en el perfil (20 px).
+.seccion__titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--crm-texto-titulo);
+}
+
+.seccion__ayuda {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// El formulario de «Tus datos» ocupa el resto del frame: cuerpo y pie.
+.seccion__formulario {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// Campos en dos columnas si caben («Tus datos» y la contraseña); en una sola
+// en pantallas estrechas (ver «Anchos»).
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-e4) var(--crm-e5);
+}
+
+// El nombre completo, a lo ancho.
+.campos__ancho {
+  grid-column: 1 / -1;
+}
+
+// Empieza fila en la primera columna. En la contraseña deja la actual sola en
+// su fila y pone la nueva y su repetición juntas debajo.
+.campos__inicio {
+  grid-column: 1;
+}
+
+//**** Anchos ****//
+
+// Estrecho (portátil pequeño con poco ancho útil, tableta): la foto y sus
+// botones bajan debajo de los datos.
+@container (max-width: 44rem) {
+  .perfil {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .perfil__acciones {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    max-width: none;
+    text-align: left;
+  }
+
+  .perfil__botones {
+    justify-content: flex-start;
+  }
+}
+
+// Celular: todo en una columna, centrado arriba.
+@container (max-width: 30rem) {
+  .perfil {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--crm-e4);
+    padding: var(--crm-e5) var(--crm-e4);
+    text-align: center;
+  }
+
+  .perfil__etiquetas {
+    justify-content: center;
+  }
+
+  .perfil__acceso {
+    justify-content: center;
+  }
+
+  .perfil__acciones {
+    align-items: center;
+    text-align: center;
+  }
+
+  .perfil__botones {
+    justify-content: center;
+  }
+
+  // En celular el frame pierde relleno (24 → 16 px) para dejar el ancho a los
+  // campos; encabezado, subtítulos y cuerpo bajan a la vez para seguir
+  // alineados en la misma vertical.
+  .seccion__cabecera {
+    padding: var(--crm-e4) var(--crm-e4) var(--crm-e3);
+  }
+
+  .bloque__cabecera {
+    padding: var(--crm-e4) var(--crm-e4) 0;
+  }
+
+  .tarjeta__cuerpo {
+    padding: var(--crm-e4);
+  }
+
+  .bloque__cabecera + .tarjeta__cuerpo {
+    padding-top: var(--crm-e3);
+  }
+
+  .tarjeta__pie {
+    padding-inline: var(--crm-e4);
+  }
+}
+
+// Una columna de campos bajo 40rem: por debajo, cada una de las dos cajas
+// quedaría en menos de ~285 px y las pistas se partirían en tres líneas.
+@container (max-width: 40rem) {
+  .campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// en pantallas muy anchas (2560 px) el bloque de 64rem dejaba más de la mitad de la pantalla vacía. Desde
+// 1920 px de ventana, «Tus datos» y «Seguridad» van una al lado de la otra bajo el perfil (cada formulario sigue
+// con la medida de un formulario) y el bloque crece hasta el ancho de página del CRM. Va al final del archivo
+// para ganarle a `.cuenta` de arriba.
+@media (min-width: 120rem) {
+  :host {
+    max-width: var(--crm-ancho-pagina);
+  }
+
+  .cuenta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+
+    > .perfil {
+      grid-column: 1 / -1;
+    }
+  }
+}

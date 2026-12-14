@@ -1,0 +1,139 @@
+// E-P3X: lista «ya gestionado» (mismas variables que bajas-presupuesto.component.scss).
+// Filtros con el campo del panel (etiqueta arriba + desplegable propio) en la rejilla compartida.
+@use '../leads/campo';
+:host {
+  display: block;
+}
+
+.ya-gestionados {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+}
+
+.estado {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.estado--apagado {
+  color: var(--crm-aviso);
+}
+
+// qué es la lista, en corto.
+.intro {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  max-width: 46rem;
+}
+
+.detalle {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.detalle--aviso {
+  color: var(--crm-aviso);
+}
+
+.acciones,
+.buscar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--crm-e3);
+}
+
+.buscar mat-form-field {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.acciones {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.marcas,
+.candidatos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) 0;
+  border-top: 1px solid var(--crm-borde);
+  font-size: 0.75rem;
+}
+
+.fila--revertida {
+  color: var(--crm-texto-suave);
+}
+
+.fila__texto {
+  flex: 1 1 16rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pildora {
+  padding: 0.0625rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-neutro-fondo);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.hash {
+  word-break: break-all;
+  font-size: 0.6875rem;
+}
+
+.detalles {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+
+  summary {
+    cursor: pointer;
+    width: fit-content;
+    font-weight: 600;
+  }
+
+  > .detalle {
+    margin-top: var(--crm-e1);
+  }
+}
+
+.detalles--fila {
+  flex: 1 1 100%;
+}
+
+.subtitulo {
+  margin: var(--crm-e3) 0 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}

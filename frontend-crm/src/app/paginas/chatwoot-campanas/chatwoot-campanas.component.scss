@@ -1,0 +1,164 @@
+// Pestaña de Chatwoot: fija sobre la ventana del iframe y con su propio scroll,
+// como «Servicios y claves» y «Respuestas de la IA» (`chatwoot-claves.component.scss`).
+:host {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--crm-fondo);
+  color: var(--crm-texto);
+  font-size: 0.875rem;
+}
+
+.cc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--crm-e4);
+}
+
+.cc__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde);
+}
+
+.cc__tipo {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+.cc__pestanas {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--crm-e1);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.cc__pestana {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cc__pestana--activa {
+  border-bottom-color: var(--crm-info);
+  color: var(--crm-texto);
+  font-weight: 600;
+}
+
+.cc__abrir {
+  margin-bottom: var(--crm-e2);
+}
+
+.cc__contenido {
+  min-width: 0;
+}
+
+// La pantalla de campañas del panel trae su propia barra «Campañas | Plantillas
+// de WhatsApp»: aquí las pestañas las da esta página, así que se esconde (la
+// prueba `chatwoot-campanas.component.spec.ts` vigila que no se vea).
+.cc__modulo ::ng-deep app-campanas .pestanas {
+  display: none;
+}
+
+.cc__leyenda {
+  margin: 0 0 var(--crm-e3);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-neutro-fondo);
+  color: var(--crm-texto-suave);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+
+  p,
+  ul {
+    margin: 0;
+  }
+
+  ul {
+    padding-left: 1.25rem;
+    margin-top: var(--crm-e1);
+  }
+}
+
+.cc__boton {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--crm-e1);
+  min-height: 2rem;
+  padding: 0 var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cc__boton--primario {
+  border-color: var(--crm-acento);
+  background: var(--crm-acento);
+  color: var(--crm-texto-inverso);
+}
+
+.cc__aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e6) var(--crm-e4);
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.cc__aviso--error {
+  color: var(--crm-error);
+}
+
+.cc__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--crm-e2);
+}
+
+.cc__carga {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+}
+
+.cc__hueso {
+  height: 3rem;
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-borde-suave);
+}

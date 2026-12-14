@@ -1,0 +1,242 @@
+@use './campo';
+
+.ficha__cabecera {
+  padding: var(--crm-e4) var(--crm-e5) var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+.ficha__titulo-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  margin-bottom: var(--crm-e3);
+}
+
+// Volver con texto y no solo un aspa: un icono suelto no dice a dónde lleva.
+.ficha__volver {
+  margin-left: calc(var(--crm-e3) * -1);
+}
+
+.ficha__nombre {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.ficha__telefono {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-e3);
+  margin: var(--crm-e4) 0;
+}
+
+.dato__rotulo {
+  margin: 0;
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--crm-texto-tenue);
+}
+
+.dato__valor {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.bloque__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.bloque__texto {
+  margin: 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--crm-texto);
+  white-space: pre-wrap;
+}
+
+.bloque__vacio {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.aviso-convertido {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: var(--crm-e4) 0 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-exito-fondo);
+  color: var(--crm-exito);
+  font-size: 0.8125rem;
+}
+
+.bloque--whatsapp {
+  margin-bottom: var(--crm-e5);
+}
+
+//**** Modo pipeline ****//
+
+.bloque + .bloque {
+  margin-top: var(--crm-e5);
+}
+
+// Seguimiento: las tareas con fecha arriba, separadas de las llamadas.
+app-tareas-contacto {
+  margin-bottom: var(--crm-e5);
+}
+
+.bloque__ayuda {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+}
+
+// Detalle del puntaje: criterio a la izquierda, puntos a la derecha.
+.aportes {
+  margin: 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+.aporte {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: 0.1875rem 0;
+}
+
+.aporte__nombre {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.aporte__puntos {
+  margin: 0;
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+// Selector de temperatura: tres opciones visibles (radios nativos, se recorren
+// con las flechas), la actual marcada y deshabilitada.
+.niveles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e3);
+}
+
+.nivel {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: var(--crm-control-alto);
+  padding: 0 var(--crm-e3);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+  background: #fff;
+  font-size: 0.875rem;
+  color: var(--crm-texto-titulo);
+  cursor: pointer;
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+}
+
+.nivel--elegido {
+  border-color: var(--crm-acento);
+}
+
+.nivel--actual {
+  cursor: default;
+  color: var(--crm-texto-tenue);
+  background: var(--crm-superficie-tenue);
+}
+
+.bloque__acciones {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e3);
+}
+
+// QA #15: lo secundario (Editar, Ver por temperatura, Eliminar) a la izquierda y la acción principal a la
+// derecha, cada grupo junto; si no caben, el grupo principal baja entero alineado al final.
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e3);
+}
+
+.acciones__grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+
+  // El espacio entre botones lo da `gap`: el margen que Material añade entre botones vecinos de un diálogo lo sumaba
+  // dos veces y, en el celular, «Ver por temperatura» bajaba solo a otra línea.
+  > .mat-mdc-button-base + .mat-mdc-button-base {
+    margin-left: 0;
+  }
+}
+
+.acciones__grupo--principal {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+
+.acciones__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.acciones__eliminar {
+  color: var(--crm-error);
+}
+
+@media (max-width: 30rem) {
+  .niveles {
+    grid-template-columns: 1fr;
+  }
+}
+
+// «Asignar» o «Cambiar» junto a la asesora.
+.dato__accion {
+  height: 1.75rem;
+  margin-left: var(--crm-e2);
+  padding: 0 var(--crm-e2);
+  font-size: 0.75rem;
+}

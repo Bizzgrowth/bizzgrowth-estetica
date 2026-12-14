@@ -1,0 +1,40 @@
+// La orden a la que va el cobro: una caja como la del comprobante, con la frase de qué pasa con el saldo.
+.orden-cobro {
+  display: grid;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e2);
+  padding: var(--crm-e3);
+  background-color: var(--crm-superficie-tenue);
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.orden-cobro__etiqueta {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+}
+
+.orden-cobro__campo {
+  width: 100%;
+  min-height: var(--crm-control-alto);
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 0.0625rem solid var(--crm-campo-borde, var(--crm-borde));
+  border-radius: var(--crm-radio-m);
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+}
+
+.orden-cobro__efecto {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}

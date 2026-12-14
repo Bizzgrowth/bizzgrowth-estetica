@@ -1,0 +1,31 @@
+{
+  "fuente": {
+    "url": "https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview",
+    "consultada": "2026-10-10",
+    "nota": "Ejemplo de creación de una plantilla con parámetros posicionales y respuesta de la consulta de su estado. El nombre del ejemplo, cambiado por uno inventado."
+  },
+  "creacion": {
+    "name": "order_confirmation",
+    "language": "en_US",
+    "category": "utility",
+    "parameter_format": "positional",
+    "components": [
+      {
+        "type": "body",
+        "text": "Hi {{1}}! Your order number is {{2}}. Thank you.",
+        "example": {
+          "body_text": [
+            [
+              "Ana",
+              "860198-230332"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "estado": {
+    "status": "APPROVED",
+    "id": "1259544702043867"
+  }
+}

@@ -1,0 +1,236 @@
+// «Rendimiento de la IA y del equipo» en Supervisión, con el aspecto de las otras tarjetas.
+@use '../leads/campo';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ri {
+  overflow: hidden;
+}
+
+.ri__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+}
+
+.ri__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.ri__subtitulo {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.ri__ayuda {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.ri__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) var(--crm-e3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  background: none;
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: 0.5rem;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+// La rejilla y las columnas las pone `crm-form-rejilla--filtros` (global); aquí solo el relleno y el ancho tope.
+.ri__filtros {
+  padding: var(--crm-e3) var(--crm-e5) var(--crm-e4);
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+}
+
+// QA 24-nov #5: los hijos de la columna flex pueden encoger (`min-width: 0`); sin esto la caja de la tabla medía lo
+// que la tabla y la tarjeta (overflow: hidden) cortaba «Conversión a cita». Ahora la tabla se desplaza dentro.
+.ri__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e4) var(--crm-e5);
+
+  > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .tabla-desplazable {
+    max-height: none;
+    overflow-x: auto;
+  }
+}
+
+.ri__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.ri__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e5);
+}
+
+.ri__cifra {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+
+  strong {
+    font-size: 1.75rem;
+  }
+
+  small {
+    color: var(--crm-texto-tenue);
+  }
+}
+
+.ri__tabla {
+  width: 100%;
+  font-size: 0.8125rem;
+
+  caption {
+    text-align: left;
+    font-weight: 700;
+    padding-bottom: var(--crm-e2);
+  }
+
+  // Una cifra con su «%» no se parte en dos renglones.
+  td.crm-cifra {
+    white-space: nowrap;
+  }
+}
+
+
+// Un bloque con su título y su gráfica, hasta un ancho cómodo de leer.
+.ri__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  max-width: 48rem;
+}
+
+// «Quién agendó»: una barra partida en tres, con su leyenda (el color nunca va solo).
+.ri__partes {
+  display: flex;
+  gap: 0.125rem;
+  height: 0.75rem;
+  border-radius: var(--crm-radio-pildora);
+  overflow: hidden;
+  background: var(--crm-neutro-fondo);
+}
+
+.ri__parte {
+  flex-basis: 0;
+}
+
+.ri__parte--ia {
+  background: var(--crm-exito);
+}
+
+.ri__parte--mixta {
+  background: var(--crm-acento-claro);
+}
+
+.ri__parte--persona {
+  background: var(--crm-acento);
+}
+
+.ri__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--crm-e1);
+  }
+}
+
+.ri__muestra {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.1875rem;
+}
+
+.ri__nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e1);
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-tenue);
+}
+
+.ri__tablas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  margin-top: var(--crm-e3);
+}
+
+.ri__detalle summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+}
+
+.ri__glosario {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.8125rem;
+
+  dt {
+    margin-top: var(--crm-e2);
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--crm-texto);
+  }
+}
+
+// «sin IA» en una línea y «sin vincular» en una asesora: texto secundario, nunca solo color.
+.ri__marca {
+  display: inline-block;
+  margin-left: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--crm-texto-tenue);
+}

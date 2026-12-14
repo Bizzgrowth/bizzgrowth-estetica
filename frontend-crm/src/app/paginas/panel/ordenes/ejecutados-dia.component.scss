@@ -1,0 +1,77 @@
+// F7: los controles se alinean por abajo (la caja del separador con los botones), no por el centro
+// del bloque con su rótulo encima.
+.barra {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--crm-e4);
+  flex-wrap: wrap;
+  margin-bottom: var(--crm-e3);
+}
+
+.barra__dia {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+}
+
+.barra__campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  // El desplegable toma el ancho del campo: sin esto mediría lo que el rótulo.
+  min-inline-size: min(14rem, 100%);
+}
+
+.barra__etiqueta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+}
+
+.barra__fecha {
+  padding: 0.375rem var(--crm-e2);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-s);
+}
+
+.barra__total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin-left: auto;
+}
+
+.barra__cifra {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.nota {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.esqueletos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e4);
+}
+
+.esqueletos__fila {
+  height: 2.5rem;
+}

@@ -1,0 +1,123 @@
+// Ajustes plegados al pie de «Indicadores de gestión»: el resumen semanal por correo y el plazo de deserción.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.aj {
+  border-top: 0.0625rem solid var(--crm-borde-suave);
+}
+
+.aj__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e5);
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.aj__estado {
+  font-weight: 400;
+  color: var(--crm-texto-tenue);
+}
+
+.aj__cuerpo {
+  display: grid;
+  gap: var(--crm-e4);
+  padding: 0 var(--crm-e5) var(--crm-e4);
+}
+
+.aj__grupo {
+  display: grid;
+  gap: var(--crm-e3);
+  min-width: 0;
+}
+
+.aj__subtitulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.aj__ayuda {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-tenue);
+}
+
+.aj__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e3) var(--crm-e4);
+}
+
+.aj__correos {
+  width: 100%;
+  min-height: 5rem;
+  box-sizing: border-box;
+  padding: var(--crm-e2) var(--crm-e3);
+  font: inherit;
+  font-size: 0.875rem;
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: 0.5rem;
+  resize: vertical;
+  background: var(--crm-superficie);
+  color: inherit;
+}
+
+.aj__previa {
+  margin: 0;
+  padding: var(--crm-e3);
+  border-radius: 0.5rem;
+  background: var(--crm-superficie-tenue);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.aj__frase {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 2.25;
+}
+
+.aj__numero {
+  width: 4.5rem;
+  margin: 0 var(--crm-e1);
+  padding: var(--crm-e1) var(--crm-e2);
+  font: inherit;
+  text-align: right;
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: 0.5rem;
+  background: var(--crm-superficie);
+  color: inherit;
+}
+
+.aj__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-error);
+}
+
+.aj__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+.campo {
+  display: grid;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.campo__etiqueta {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}

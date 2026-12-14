@@ -1,0 +1,46 @@
+{
+  "fuente": {
+    "url": "https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview",
+    "consultada": "2026-10-10",
+    "nota": "Primer ejemplo JSON de la página (mensaje de texto entrante). Nombre, teléfonos y texto cambiados por valores inventados; claves, tipos y valores fijos, tal cual."
+  },
+  "ejemplo": {
+    "object": "whatsapp_business_account",
+    "entry": [
+      {
+        "id": "100000000000001",
+        "changes": [
+          {
+            "value": {
+              "messaging_product": "whatsapp",
+              "metadata": {
+                "display_phone_number": "573909990000",
+                "phone_number_id": "100000000000002"
+              },
+              "contacts": [
+                {
+                  "profile": {
+                    "name": "Ana Prueba"
+                  },
+                  "wa_id": "573909990101"
+                }
+              ],
+              "messages": [
+                {
+                  "from": "573909990101",
+                  "id": "wamid.HBgLMTY1MDM4Nzk0MzkVAgASGBQzQTRBNjU5OUFFRTAzODEwMTQ0RgA=",
+                  "timestamp": "1749416383",
+                  "type": "text",
+                  "text": {
+                    "body": "hola"
+                  }
+                }
+              ]
+            },
+            "field": "messages"
+          }
+        ]
+      }
+    ]
+  }
+}

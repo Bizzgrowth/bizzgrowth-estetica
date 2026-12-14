@@ -1,0 +1,178 @@
+// Hoja compartida por los diálogos que todavía usan `mat-form-field`:
+// convertir lead y nuevo pago (la cargan con
+// `styleUrls: ['../clientes/formulario-cliente.component.scss']`).
+// El formulario de cliente ya no la usa desde el rediseño
+// (`formulario-cliente-campos.scss`); se deja aquí sin cambios para no
+// alterar esos diálogos. Al rediseñarlos, se muda o se borra.
+
+.titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding-top: var(--crm-e2);
+}
+
+.formulario__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--crm-error);
+  background-color: var(--crm-error-fondo);
+  border: 1px solid currentColor;
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.grupo {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.grupo__titulo {
+  padding: 0 0 var(--crm-e2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--crm-e1) var(--crm-e3);
+}
+
+.ancho-completo {
+  grid-column: 1 / -1;
+}
+
+.prefijo {
+  color: var(--crm-texto-tenue);
+  font-size: 0.875rem;
+}
+
+// Aviso de cédula: informa sin bloquear el guardado.
+.aviso-cedula {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: var(--crm-e2) 0 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.casillas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e2);
+}
+
+mat-dialog-actions {
+  gap: var(--crm-e2);
+}
+
+//**** Adjuntar comprobante (pagos) ****//
+
+.comprobante {
+  margin-top: var(--crm-e2);
+  padding: var(--crm-e3);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.comprobante__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+}
+
+.comprobante__selector {
+  display: inline-block;
+  cursor: pointer;
+}
+
+.comprobante__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: 0.4375rem var(--crm-e3);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  background-color: var(--crm-acento-suave);
+  border-radius: var(--crm-radio-m);
+  transition: background-color var(--crm-transicion);
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+}
+
+.comprobante__ayuda {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+.comprobante__adjunto {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+}
+
+.comprobante__nombre {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Deja claro que adjuntar no aprueba: lo aprueba una persona.
+.comprobante__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+    color: var(--crm-acento);
+  }
+}

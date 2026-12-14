@@ -1,0 +1,57 @@
+@use "settings/colors" as *;
+@use "settings/typography" as *;
+@use 'settings/utils' as util;
+
+.footer-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .logo-footer {
+    max-width: util.px-to-rem(314px);
+    width: 100%;
+  }
+
+
+  .links-footer {
+    display: flex;
+    justify-content: end;
+    align-items: center;
+    gap: util.px-to-rem(16px);
+    margin-top: util.px-to-rem(4px);
+
+    @media (max-width: 500px) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}
+
+.text-footer {
+  p {
+    color: $core-neutral-variant-neutral-variant30;
+    @extend .label-medium;
+  }
+}
+
+::ng-deep .drawer-footer-custom {
+  .logo-footer {
+    display: none;
+  }
+
+  .container {
+    padding-bottom: 0 !important;
+
+    .footer-container {
+      padding: 0;
+    }
+  }
+
+}

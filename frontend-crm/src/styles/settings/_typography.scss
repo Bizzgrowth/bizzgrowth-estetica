@@ -1,0 +1,398 @@
+// Inter (texto) y Fraunces (títulos) se sirven en local desde assets/fuentes (ver _aura.scss);
+// sin CDN en tiempo de ejecución.
+
+$base-font-size: 16px;
+
+:root {
+  --base-font-size: #{$base-font-size};
+}
+// Typography
+$font-family: "Inter", sans-serif;
+// Typography
+$display-large: 3rem;      // 48px
+$display-medium: 2.5rem;   // 40px
+$display-small: 2.25rem;   // 36px
+$headline-large: 2rem;     // 32px
+$headline-medium: 1.75rem; // 28px
+$headline-small: 1.5rem;   // 24px
+$title-large: 1.375rem;    // 22px
+$title-medium: 1.125rem;   // 18px
+$body-large: 1rem;         // 16px
+$title-small: 0.875rem;    // 14px
+$label-medium: 0.75rem;    // 12px
+$label-small: 0.6875rem;   // 11px
+$font-weight: 100;
+$small-bold: 400;
+$medium-bold: 500;
+// $semi-bold: 600;
+$bold: 700;
+$extra-bold: 900;
+$line-height-s: 1rem;      // 16px
+$line-height-m: 1.25rem;   // 20px
+$line-height-l: 1.5rem;    // 24px
+
+
+@mixin fonts($tipo) {
+  @if $tipo =="body-large" {
+    font-family: $font-family;
+    font-size: 1rem; //16px
+    line-height: 1.5rem; //24px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="body-large-semi-bold" {
+    font-family: $font-family;
+    font-size: 1rem; //16px
+    line-height: 1.5rem; //24px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="body-large-bold" {
+    font-family: $font-family;
+    font-size: 1rem; //16px
+    line-height: 1.5rem; //24px
+    font-weight: 700;
+  }
+
+  @else if $tipo =="body-medium" {
+    font-family: $font-family;
+    font-size: 0.875rem; //14px
+    line-height: 1.25rem; //20px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="body-medium-semi-bold" {
+    font-family: $font-family;
+    font-size: 0.875rem; //14px
+    line-height: 1.25rem; //20px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="body-medium-bold" {
+    font-family: $font-family;
+    font-size: 0.875rem; //14px
+    line-height: 1.25rem; //20px
+    font-weight: 700;
+  }
+
+  @else if $tipo =="body-small" {
+    font-family: $font-family;
+    font-size: 0.75rem; //12px
+    line-height: 1rem; //16px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="display-large" {
+    font-family: $font-family;
+    font-size: 3rem; //48px
+    line-height: 3.375rem; //54px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="display-medium" {
+    font-family: $font-family;
+    font-size: 2.5rem; //40px
+    line-height: 2.9375rem; //47px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="display-medium-bold" {
+    font-family: $font-family;
+    font-size: 2.5rem; //40px
+    line-height: 2.9375rem; //47px
+    font-weight: 700;
+  }
+
+  @else if $tipo =="display-small" {
+    font-family: $font-family;
+    font-size: 2.25rem; //36px
+    line-height: 2.75rem; //44px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="h1-headline-large" {
+    font-family: $font-family;
+    font-size: 2rem; //32px
+    line-height: 2.5rem; //40px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="h1-headline-large-semi-bold" {
+    font-family: $font-family;
+    font-size: 2rem; //32px
+    line-height: 2.5rem; //40px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="h2-headline-medium" {
+    font-family: $font-family;
+    font-size: 1.75rem; //28px
+    line-height: 2.25rem; //36px
+    font-weight: 700;
+  }
+
+  @else if $tipo =="h2-headline-medium-semi-bold" {
+    font-family: $font-family;
+    font-size: 1.75rem; //28px
+    line-height: 2.25rem; //36px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="h3-headline-small" {
+    font-family: $font-family;
+    font-size: 1.5rem; //24px
+    line-height: 2rem; //32px
+    font-weight: 700;
+  }
+
+  @else if $tipo =="h3-headline-small-semi-bold" {
+    font-family: $font-family;
+    font-size: 1.5rem; //24px
+    line-height: 2rem; //32px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="h4-title-large" {
+    font-family: $font-family;
+    font-size: 1.375rem; //22px
+    line-height: 1.75rem; //28px
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+
+  @else if $tipo =="h4-title-large-semibold" {
+    font-family: $font-family;
+    font-size: 1.375rem; //22px
+    line-height: 1.75rem; //28px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="h5-title-bold" {
+    font-family: $font-family;
+    font-size: 1rem; //16px
+    line-height: 1.5rem; //24px
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  @else if $tipo =="h5-title-semibold" {
+    font-family: $font-family;
+    font-size: 1rem; //16px
+    line-height: 1.5rem; //24px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="h5-title-medium" {
+    font-family: $font-family;
+    font-size: 1rem; //16px
+    line-height: 1.5rem; //24px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="title-medium-bold" {
+    font-family: $font-family;
+    font-size: 1.125rem; //18px
+    line-height: 1.5rem; //24px
+    font-weight: 700;
+  }
+
+  @else if $tipo =="h6-title-small" {
+    font-family: $font-family;
+    font-size: 1rem; //16px
+    line-height: 1.5rem; //24px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="label-large" {
+    font-family: $font-family;
+    font-size: 0.875rem; //14px
+    line-height: 1.25rem; //20px
+    font-weight: 700;
+  }
+
+  @else if $tipo =="label-large-semibold" {
+    font-family: $font-family;
+    font-size: 0.875rem; //14px
+    line-height: 1.25rem; //20px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="label-medium" {
+    font-family: $font-family;
+    font-size: 0.75rem; //12px
+    line-height: 1rem; //16px
+    font-weight: 400;
+  }
+
+  @else if $tipo =="label-medium-semibold" {
+    font-family: $font-family;
+    font-size: 0.75rem; //12px
+    line-height: 1rem; //16px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="label-medium-bold" {
+    font-family: $font-family;
+    font-size: 0.75rem; //12px
+    line-height: 1rem; //16px
+    font-weight: 700;
+  }
+
+  @else if $tipo =="label-small-semibold" {
+    font-family: $font-family;
+    font-size: 0.6875rem; //11px
+    line-height: 1rem; //16px
+    font-weight: 600;
+  }
+
+  @else if $tipo =="label-small-regular" {
+    font-family: $font-family;
+    font-size: 0.6875rem; //11px
+    line-height: 1rem; //16px
+    font-weight: 400;
+
+  }
+
+}
+
+// Uso del mixin
+.body-large {
+  @include fonts("body-large");
+}
+
+.body-large-semi-bold {
+  @include fonts("body-large-semi-bold");
+}
+
+.body-large-bold {
+  @include fonts("body-large-bold");
+}
+
+.body-medium {
+  @include fonts("body-medium");
+}
+
+.body-medium-semi-bold {
+  @include fonts("body-medium-semi-bold");
+}
+
+.body-medium-bold {
+  @include fonts("body-medium-bold");
+}
+
+.body-small {
+  @include fonts("body-small");
+}
+
+.display-large {
+  @include fonts("display-large");
+}
+
+.display-medium {
+  @include fonts("display-medium");
+}
+
+.display-medium-bold {
+  @include fonts("display-medium-bold");
+}
+
+.display-small {
+  @include fonts("display-small");
+}
+
+.h1-headline-large {
+  @include fonts("h1-headline-large");
+}
+
+.h1-headline-large-semi-bold {
+  @include fonts("h1-headline-large-semi-bold");
+}
+
+.h2-headline-medium {
+  @include fonts("h2-headline-medium");
+}
+
+.h2-headline-medium-semi-bold {
+  @include fonts("h2-headline-medium-semi-bold");
+}
+
+.h3-headline-small {
+  @include fonts("h3-headline-small");
+}
+
+.h3-headline-small-semi-bold {
+  @include fonts("h3-headline-small-semi-bold");
+}
+
+.h4-title-large {
+  @include fonts("h4-title-large");
+}
+
+.h4-title-large-semibold {
+  @include fonts("h4-title-large-semibold");
+}
+
+.h5-title-bold {
+  @include fonts("h5-title-bold");
+}
+
+.h5-title-semibold {
+  @include fonts("h5-title-semibold");
+}
+
+.title-medium-bold {
+  @include fonts("title-medium-bold");
+}
+
+.h5-title-medium {
+  @include fonts("h5-title-medium");
+}
+
+.h6-title-small {
+  @include fonts("h6-title-small");
+}
+
+.label-large {
+  @include fonts("label-large");
+}
+
+.label-large-semibold {
+  @include fonts("label-large-semibold");
+}
+
+.label-medium {
+  @include fonts("label-medium");
+}
+
+.label-medium-semibold {
+  @include fonts("label-medium-semibold");
+}
+
+.label-medium-bold {
+  @include fonts("label-medium-bold");
+}
+
+.label-small-semibold {
+  @include fonts("label-small-semibold");
+}
+
+.label-small-regular {
+  @include fonts("label-small-regular");
+}
+
+.bold {
+  font-weight: 700;
+}
+body {
+  font-size: $title-small;
+}
+
+.semi-bold{
+  font-weight: 600;
+}
+.italic{
+  font-style: italic;
+}
+.light{
+  font-weight: 300;
+}

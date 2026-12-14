@@ -1,0 +1,310 @@
+<!-- Sin botón «Actualizar»: la lista se refresca sola cada 60 s con la
+     pestaña visible y al volver a ella (core/shared/datos/recurso.ts). -->
+<app-cabecera-pagina
+  [titulo]="'PANEL.CLIENTES' | translate"
+  [descripcion]="'CLIENTES.DESCRIPCION' | translate"
+>
+  @if (puedeCargar) {
+    <button matButton="outlined" type="button" data-accion="cargar-clientes" (click)="cargarClientes()">
+      <span class="boton"><app-icono nombre="subir" [tamanoIcono]="18" />Cargar clientes</span>
+    </button>
+  }
+  @if (puedeCrear) {
+    <button matButton="filled" type="button" (click)="crear()">
+      <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />{{ 'CLIENTES.NUEVO' | translate }}</span>
+    </button>
+  }
+</app-cabecera-pagina>
+
+<!-- Todo el contenido mide su ancho (container query): el sidebar plegado o
+     abierto cambia el espacio útil más que el tamaño de la ventana. -->
+<div class="clientes">
+  <!-- posibles clientes desde Chatwoot (Clientes y Leads, como la API). Nada se convierte solo. -->
+  @if (verPosibles) {
+    <!-- Se oculta sola mientras la búsqueda automática esté apagada y no haya nadie por revisar. -->
+    <app-posibles-clientes />
+  }
+
+  <!-- Filtros (rediseño): el buscador va al backend; los
+       selectores acotan lo cargado y solo aparecen si en la lista hay de qué
+       elegir. Un campo con valor lleva `campo--activo` para distinguirlo. -->
+  <section class="filtros" aria-label="Filtros de clientes">
+    <div class="filtros__campos crm-form-rejilla">
+      <div class="campo campo--buscar" [class.campo--activo]="busqueda()">
+        <label class="campo__etiqueta" for="clientes-buscar">{{ 'APP.BUSCAR' | translate }}</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="buscar" [tamanoIcono]="18" />
+          <input
+            id="clientes-buscar"
+            class="campo__control"
+            type="search"
+            autocomplete="off"
+            data-buscar
+            [placeholder]="'CLIENTES.BUSCAR_PLACEHOLDER' | translate"
+            [ngModel]="busqueda()"
+            (ngModelChange)="alEscribir($event)"
+          />
+          @if (busqueda()) {
+            <button
+              type="button"
+              class="campo__accion"
+              data-limpiar-busqueda
+              [attr.aria-label]="'CLIENTES.LIMPIAR' | translate"
+              (click)="limpiar()"
+            >
+              <app-icono nombre="cerrar" [tamanoIcono]="18" />
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (estados().length > 1 || filtroEstado()) {
+        <div class="campo" [class.campo--activo]="filtroEstado()">
+          <label class="campo__etiqueta" for="clientes-estado">{{ 'COMUN.ESTADO' | translate }}</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+            <app-selector
+              id="clientes-estado"
+              class="campo__control campo__control--select"
+              data-filtro-estado
+              [ngModel]="filtroEstado()"
+              (ngModelChange)="filtroEstado.set($event)"
+            >
+              <app-opcion value="">Todos</app-opcion>
+              @for (e of estados(); track e) {
+                <app-opcion [value]="e">{{ etiquetaEstado(e) }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+      }
+
+      @if (canales().length > 1 || filtroCanal()) {
+        <div class="campo" [class.campo--activo]="filtroCanal()">
+          <label class="campo__etiqueta" for="clientes-canal">Canal de origen</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="filtro" [tamanoIcono]="18" />
+            <app-selector
+              id="clientes-canal"
+              class="campo__control campo__control--select"
+              data-filtro-canal
+              [ngModel]="filtroCanal()"
+              (ngModelChange)="filtroCanal.set($event)"
+            >
+              <app-opcion value="">Todos</app-opcion>
+              @for (c of canales(); track c) {
+                <app-opcion [value]="c">{{ etiquetaCanal(c) }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+      }
+
+      @if (hayMezclaDocumento() || filtroDocumento()) {
+        <div class="campo" [class.campo--activo]="filtroDocumento()">
+          <label class="campo__etiqueta" for="clientes-documento">{{ 'COMUN.DOCUMENTO' | translate }}</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="documento" [tamanoIcono]="18" />
+            <app-selector
+              id="clientes-documento"
+              class="campo__control campo__control--select"
+              data-filtro-documento
+              [ngModel]="filtroDocumento()"
+              (ngModelChange)="elegirDocumento($event)"
+            >
+              <app-opcion value="">Todos</app-opcion>
+              <app-opcion value="con">Con documento</app-opcion>
+              <app-opcion value="sin">Sin documento</app-opcion>
+            </app-selector>
+          </div>
+        </div>
+      }
+
+      @if (etapas().length > 0 || filtroEtapa()) {
+        <div class="campo" [class.campo--activo]="filtroEtapa()">
+          <label class="campo__etiqueta" for="clientes-etapa">Etapa en WhatsApp</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="conversaciones" [tamanoIcono]="18" />
+            <app-selector
+              id="clientes-etapa"
+              class="campo__control campo__control--select"
+              data-filtro-etapa
+              [ngModel]="filtroEtapa()"
+              (ngModelChange)="filtroEtapa.set($event)"
+            >
+              <app-opcion value="">Todas</app-opcion>
+              @for (etapa of etapas(); track etapa) {
+                <app-opcion [value]="etapa">{{ etiquetaEtapa[etapa] }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Conteo a la izquierda y «Quitar filtros» siempre a la derecha. -->
+    @if (!lista.primeraCarga() && items().length > 0) {
+      <div class="filtros__fila">
+        <p class="filtros__conteo crm-cifra" aria-live="polite" data-conteo>
+          @if (hayFiltrosLista()) {
+            {{ visibles().length }} de {{ conteo(items().length) }}
+          } @else {
+            {{ conteo(total()) }}
+          }
+        </p>
+        @if (hayFiltros()) {
+          <button matButton type="button" class="filtros__limpiar" data-quitar-filtros (click)="limpiarFiltros()">
+            <span class="boton"><app-icono nombre="cerrar" [tamanoIcono]="16" />Quitar filtros</span>
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="crm-tarjeta tabla-caja resultado" aria-label="Lista de clientes" [attr.aria-busy]="lista.primeraCarga()">
+    @if (lista.primeraCarga()) {
+      <!-- Primera vez: el logo del negocio. Al volver, la lista sale de la caché al instante. -->
+      <app-cargando-marca texto="Cargando los clientes…" />
+    } @else if (lista.error() && !lista.tieneDatos()) {
+      <app-estado-vacio
+        icono="error"
+        variante="error"
+        [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+        [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+        [textoAccion]="'APP.REINTENTAR' | translate"
+        (accion)="lista.recargar()"
+      />
+    } @else if (items().length === 0) {
+      @if (busqueda()) {
+        <app-estado-vacio
+          icono="sin-resultados"
+          [titulo]="'APP.SIN_RESULTADOS' | translate"
+          [descripcion]="'CLIENTES.SIN_RESULTADOS_TEXTO' | translate"
+          [textoAccion]="puedeCrear ? ('CLIENTES.SIN_RESULTADOS_ACCION' | translate) : ''"
+          (accion)="crear()"
+        />
+      } @else {
+        <app-estado-vacio
+          icono="clientes"
+          [titulo]="'CLIENTES.VACIO_TITULO' | translate"
+          [descripcion]="'CLIENTES.VACIO_TEXTO' | translate"
+          [textoAccion]="puedeCrear ? ('CLIENTES.VACIO_ACCION' | translate) : ''"
+          (accion)="crear()"
+        />
+      }
+    } @else if (visibles().length === 0) {
+      <app-estado-vacio
+        icono="sin-resultados"
+        titulo="Ningún cliente coincide con los filtros"
+        descripcion="Cambia los filtros o quítalos para ver el resto."
+        textoAccion="Quitar filtros"
+        data-sin-coincidencias
+        (accion)="limpiarFiltros()"
+      />
+    } @else {
+      <div class="tabla-desplazable" appAparecer>
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'CLIENTES.COLUMNA_CLIENTE' | translate }}</th>
+              <th scope="col">{{ 'COMUN.CELULAR' | translate }}</th>
+              <th scope="col">{{ 'COMUN.DOCUMENTO' | translate }}</th>
+              <th scope="col">{{ 'COMUN.ORIGEN' | translate }}</th>
+              @if (hayConversaciones()) {
+                <th scope="col">WhatsApp</th>
+              }
+              <th scope="col">{{ 'COMUN.ESTADO' | translate }}</th>
+              <th scope="col" class="tabla__acciones-columna">
+                <span class="visualmente-oculto">{{ 'COMUN.ACCIONES' | translate }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cliente of visibles(); track cliente.id) {
+              <!-- En el celular cada fila se vuelve una tarjeta; `data-rotulo`
+                   pone el nombre de la columna delante del dato. -->
+              <tr class="tabla__fila" data-fila-cliente (click)="abrirFicha(cliente)" tabindex="0"
+                  (keydown.enter)="abrirFicha(cliente)">
+                <th scope="row" class="tabla__nombre celda celda--nombre">{{ nombre(cliente) }}</th>
+                <td class="crm-cifra celda" data-rotulo="Celular">{{ telefono(cliente.telefono) }}</td>
+                <td class="crm-cifra celda" data-rotulo="Documento">
+                  @if (cliente.documento) {
+                    {{ cliente.documento }}
+                  } @else {
+                    <span class="celda__falta">Sin documento</span>
+                  }
+                </td>
+                <td class="celda" data-rotulo="Origen">{{ etiquetaCanal(cliente.canalOrigen) }}</td>
+                <!-- Solo si alguna cliente de la lista tiene conversación: una columna de «—» solo dejaba un hueco. -->
+                @if (hayConversaciones()) {
+                  <td class="celda celda-whatsapp" data-rotulo="WhatsApp" data-whatsapp>
+                    @if (conversacionDe(cliente.id); as c) {
+                      @if (c.etapa) {
+                        <span class="etapa">{{ etiquetaEtapa[c.etapa] }}</span>
+                      }
+                      <span class="celda-whatsapp__detalle">
+                        {{ c.tratamiento ? tratamiento(c.tratamiento) : 'Sin servicio' }} · {{ hace(c.ultimaActividad) }}
+                      </span>
+                    } @else {
+                      <span class="celda-whatsapp__detalle">—</span>
+                    }
+                  </td>
+                }
+                <td class="celda celda--estado">
+                  <app-badge-estado
+                    [estado]="cliente.estado"
+                    [etiqueta]="etiquetaEstado(cliente.estado)"
+                  />
+                </td>
+                <td class="tabla__acciones celda celda--acciones">
+                  @if (puedeEditar) {
+                    <button
+                      matIconButton
+                      type="button"
+                      [attr.aria-label]="('APP.EDITAR' | translate) + ' ' + nombre(cliente)"
+                      [matTooltip]="'CLIENTES.EDITAR_FICHA' | translate"
+                      (click)="editar(cliente, $event)"
+                    >
+                      <app-icono nombre="editar" [tamanoIcono]="18" />
+                    </button>
+                  }
+                  @if (puedeEliminar) {
+                    <button
+                      matIconButton
+                      type="button"
+                      [attr.aria-label]="('APP.ELIMINAR' | translate) + ' ' + nombre(cliente)"
+                      [matTooltip]="'CLIENTES.ELIMINAR_TITULO' | translate"
+                      (click)="eliminar(cliente, $event)"
+                    >
+                      <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (paginada()) {
+        <!-- QA #25: páginas de 25 que pagina el servidor (por cursor). -->
+        <app-paginacion
+          data-hay-mas
+          nombre="clientes"
+          etiqueta="Páginas de clientes"
+          [porPagina]="porPagina"
+          [hayMas]="hayMas()"
+          [cargando]="lista.actualizando()"
+          [pagina]="pagina()"
+          (paginaChange)="irAPagina($event)"
+        />
+      }
+      @if (lista.error()) {
+        <!-- Falló el refresco de fondo: la lista es la última buena. -->
+        <p class="tabla-caja__pie" role="status" data-sin-actualizar>
+          No pudimos actualizar la lista. Lo que ves es de las {{ horaLista() }}.
+        </p>
+      }
+    }
+  </section>
+</div>

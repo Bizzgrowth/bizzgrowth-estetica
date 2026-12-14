@@ -1,0 +1,6 @@
+// Solo para tsx al correr las pruebas (test/correr.mjs), no para tsc. Algunas pruebas cargan código del CRM
+// (backend/src, con decoradores de parámetro de Nest): tsx lo transforma con las opciones de decoradores del simulador.
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/**/*.ts", "test/**/*.ts", "../backend/src/**/*.ts", "../backend/test/**/*.ts", "../contratos/src/**/*.ts"]
+}

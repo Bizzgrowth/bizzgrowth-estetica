@@ -1,0 +1,389 @@
+@use 'ia';
+
+// Marco de la categoría: menú interno a la izquierda y el contenido con la
+// barra del borrador arriba. En pantalla estrecha el menú pasa arriba, como
+// una tira desplazable, para no comerse el ancho de los formularios.
+
+.ia-marco {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  gap: var(--crm-e5);
+  align-items: start;
+  min-width: 0;
+}
+
+.ia-menu {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  max-height: calc(100vh - 7rem);
+  overflow-y: auto;
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-l, var(--crm-radio-m));
+  background: var(--crm-superficie);
+}
+
+.ia-menu__categoria {
+  margin: 0;
+  padding: 0 var(--crm-e2);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo, var(--crm-texto));
+}
+
+.ia-menu__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.ia-menu__grupo-titulo {
+  margin: 0 0 0.125rem;
+  padding: 0 var(--crm-e2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue, var(--crm-texto-suave));
+}
+
+.ia-menu__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-menu__enlace {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e2);
+  border-radius: var(--crm-radio-s);
+  color: var(--crm-texto-suave);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--crm-superficie-hover);
+    color: var(--crm-texto);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+.ia-menu__enlace--activo {
+  background: var(--crm-acento-suave);
+  color: var(--crm-acento);
+}
+
+// QA (4): el grupo abierto cuando la pantalla es una de sus pestañas: solo texto en negrita, sin relleno; el
+// relleno lo lleva la pestaña.
+.ia-menu__enlace--padre {
+  color: var(--crm-texto-titulo, var(--crm-texto));
+  font-weight: 700;
+}
+
+.ia-menu__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.ia-menu__punto {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--crm-aviso, #c98a00);
+}
+
+.ia-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+// ── Barra del borrador ──────────────────────────────────────────
+
+// al final del contenido, junto al «Guardar» de la sección (antes, pegada arriba).
+.ia-barra {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e4);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.ia-barra--cambios {
+  border-color: var(--crm-aviso, #c98a00);
+  background: var(--crm-aviso-fondo);
+}
+
+.ia-barra__estado {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+
+.ia-barra__punto {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--crm-exito, #93405f);
+}
+
+.ia-barra__punto--aviso {
+  background: var(--crm-aviso, #c98a00);
+}
+
+.ia-barra__texto {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.ia-barra__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+// QA (6): el texto corto y los iconos de las acciones solo en el celular.
+.ia-barra__corto,
+.ia-barra__solo-celular {
+  display: none;
+}
+
+.ia-publicar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e5);
+}
+
+.ia-publicar__cambios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  max-height: 18rem;
+  overflow-y: auto;
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  font-size: 0.8125rem;
+}
+
+textarea.ia-publicar__nota {
+  min-height: 3.5rem;
+}
+
+.ia-contenido {
+  min-width: 0;
+}
+
+// Selector de sección: en pantalla estrecha (abajo), en lugar del menú interno.
+.ia-selector {
+  display: none;
+}
+
+// ── Pantalla estrecha y celular ───────────────────
+// El menú interno no cabe al lado: un selector arriba, con la sección abierta
+// a la vista (antes era una tira que se desplazaba de lado y dejaba la sección
+// actual fuera). En el celular, además, la barra del borrador va abajo, fija
+// mientras se baja por la sección, y se esconde mientras se escribe (con el
+// teclado abierto taparía el campo); «Publicar» se abre en su sitio, al final
+// del contenido, igual que en el computador: no flota encima de nada. El resto
+// (44 px, tablas como tarjetas) está en `styles/settings/_ia-celular.scss`.
+@media (max-width: 64rem) {
+  .ia-marco {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--crm-e3);
+  }
+
+  .ia-menu {
+    display: none;
+  }
+
+  .ia-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .ia-selector__etiqueta {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--crm-texto-suave);
+  }
+
+  // El desplegable del panel (`app-selector`) pinta su caja, su alto táctil y su lista del ancho del campo.
+  .ia-selector__lista {
+    width: 100%;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .ia-cuerpo {
+    gap: var(--crm-e3);
+  }
+
+  // QA (6): la barra fija de abajo, compacta: una línea de estado corta («Todo publicado. Versión 16.») y las
+  // acciones con icono (Historial, Descartar) y «Publicar…» con su rótulo; si no caben en la misma línea, bajan juntas.
+  // La fecha y quién publicó están en el historial. El contenido deja debajo el alto de la barra para que no tape nada.
+  .ia-barra {
+    position: sticky;
+    top: auto;
+    bottom: 0;
+    z-index: var(--crm-capa-fija);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--crm-e1) var(--crm-e2);
+    padding: var(--crm-e1) var(--crm-e3);
+    box-shadow: 0 -4px 16px rgba(59, 31, 43, 0.12);
+  }
+
+  .ia-contenido {
+    padding-bottom: var(--crm-e2);
+  }
+
+  // Escondida mientras se escribe en la sección (con el teclado abierto taparía el campo). Con «Publicar» abierto no
+  // flota, así que se queda donde está.
+  .ia-barra--escribiendo:not(.ia-barra--publicando) {
+    display: none;
+  }
+
+  // Con «Publicar» abierto, la barra deja de flotar: queda en su sitio, justo encima del panel, y no tapa ni el panel
+  // ni el contenido mientras se revisan los cambios.
+  .ia-barra--publicando {
+    position: static;
+  }
+
+  .ia-barra__estado {
+    flex: 1 1 8rem;
+  }
+
+  .ia-barra__texto {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .ia-barra__detalle {
+    display: none;
+  }
+
+  .ia-barra__corto {
+    display: inline;
+  }
+
+  .ia-barra__acciones {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: var(--crm-e1);
+    margin-inline-start: auto;
+
+    .ia-boton {
+      min-width: 0;
+      padding-inline: var(--crm-e2);
+    }
+  }
+
+  // Historial y Descartar: solo el icono (su nombre va en `aria-label` y en el globo).
+  .ia-barra__icono {
+    min-width: var(--crm-control-alto-tactil);
+    justify-content: center;
+
+    .ia-barra__rotulo {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .ia-barra__solo-celular {
+    display: inline-flex;
+  }
+
+  .ia-barra__largo {
+    display: none;
+  }
+
+  .ia-publicar {
+    padding: var(--crm-e4);
+  }
+
+  .ia-publicar__cambios {
+    max-height: 40dvh;
+  }
+}
+
+
+// las secciones del grupo abierto, como pestañas (se envuelven en pantallas angostas).
+.ia-pestanas-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+  min-width: 0;
+  border-bottom: 1px solid var(--crm-borde);
+}
+
+.ia-pestanas-grupo__pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-height: var(--crm-control-alto);
+  padding: 0 var(--crm-e3);
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--crm-texto-suave);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--crm-texto);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+// QA (4): la pantalla abierta es la única con relleno.
+.ia-pestanas-grupo__pestana--activa {
+  border-bottom-color: var(--crm-acento);
+  border-radius: var(--crm-radio-s) var(--crm-radio-s) 0 0;
+  background: var(--crm-acento-suave);
+  color: var(--crm-acento);
+}
+
+// Con el selector arriba (pantalla angosta), las pestañas del grupo repetían lo mismo y en el celular bajaban de línea
+// en escalera: el selector ya lista todas las secciones, agrupadas.
+@media (max-width: 64rem) {
+  .ia-pestanas-grupo {
+    display: none;
+  }
+}

@@ -1,0 +1,531 @@
+// «Inventario»: las piezas de las secciones de «Inteligencia artificial» (pestañas, tarjetas, listas, campos y botones)
+// y una tabla que en pantallas angostas se vuelve una tarjeta por fila. Sin px: rem, % y la escala `--crm-e*`.
+// El estado va en una sola columna que fluye: acciones grandes, lo que requiere atención y las existencias.
+@use '../ia/secciones/seccion-ia';
+
+.inv {
+  container: inventario / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+//**** Acciones grandes (4 → 2 → 1 columnas) ****//
+
+.inv__acciones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+}
+
+// Cuatro o dos por fila, nunca tres y una sola debajo.
+@container inventario (min-width: 30rem) {
+  .inv__acciones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container inventario (min-width: 56rem) {
+  .inv__acciones {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.inv__accion {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  min-height: 4rem;
+  padding: var(--crm-e3) var(--crm-e4);
+  font: inherit;
+  text-align: start;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 0.0625rem solid var(--crm-borde);
+  border-radius: var(--crm-radio-l);
+  box-shadow: var(--crm-sombra-s);
+  cursor: pointer;
+  transition:
+    border-color var(--crm-transicion),
+    background-color var(--crm-transicion);
+
+  app-icono {
+    flex: none;
+    color: var(--crm-acento-fuerte);
+  }
+
+  &:hover {
+    border-color: var(--crm-acento);
+    background-color: var(--crm-acento-suave);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+}
+
+.inv__accion--principal {
+  color: var(--crm-texto-inverso);
+  background-color: var(--crm-acento);
+  border-color: var(--crm-acento);
+
+  app-icono {
+    color: inherit;
+  }
+
+  .inv__accion-pista {
+    color: inherit;
+    opacity: 0.85;
+  }
+
+  &:hover {
+    background-color: var(--crm-acento-fuerte);
+    border-color: var(--crm-acento-fuerte);
+  }
+}
+
+.inv__accion-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.inv__accion-pista {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--crm-texto-suave);
+}
+
+.inv__ajuste {
+  margin: calc(-1 * var(--crm-e2)) 0 0;
+  font-size: 0.875rem;
+  text-align: end;
+}
+
+//**** Requiere atención ****//
+
+.inv__atencion-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e4);
+  margin-bottom: var(--crm-e3);
+
+  .ia-tarjeta__titulo {
+    margin: 0;
+  }
+}
+
+.inv__contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.inv__contador {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 0.0625rem solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--crm-acento);
+    background-color: var(--crm-acento-suave);
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+.inv__contador-n {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.inv__contador--error .inv__contador-n {
+  color: var(--crm-error);
+}
+
+.inv__contador--aviso .inv__contador-n {
+  color: var(--crm-aviso);
+}
+
+.inv__alertas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.inv__alerta {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  padding: var(--crm-e3) 0;
+  border-top: 0.0625rem solid var(--crm-borde-suave);
+
+  .ia-chip {
+    justify-self: start;
+  }
+}
+
+.inv__alerta-cuerpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.inv__alerta-producto {
+  font-weight: 600;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.inv__alerta-detalle {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.inv__todo-bien {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  color: var(--crm-exito);
+}
+
+//**** Existencias ****//
+
+.inv__filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--crm-e3);
+}
+
+.inv__tabla-caja {
+  max-height: 32rem;
+  overflow-y: auto;
+}
+
+.inv-tabla__producto {
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.inv__conteo-pie {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.8125rem;
+}
+
+//**** Registrar ****//
+
+.inv__registro-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e4);
+  margin-bottom: var(--crm-e3);
+
+  .ia-tarjeta__titulo {
+    margin: 0;
+  }
+}
+
+.inv__ultimo {
+  margin: 0 0 var(--crm-e3);
+}
+
+//**** Configuración: maestro-detalle ****//
+
+.inv__config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+.inv__maestro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4);
+  align-items: start;
+}
+
+// Con espacio, la lista a la izquierda con su propio scroll y la ficha fija a la vista a la derecha.
+@media (min-width: 64rem) {
+  .inv__maestro--detalle {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .inv__maestro--detalle .inv__lista-caja .inv__lista {
+    max-height: calc(100vh - 22rem);
+    overflow-y: auto;
+  }
+
+  .inv__ficha {
+    position: sticky;
+    top: var(--crm-e4);
+  }
+}
+
+// Angosto: con la ficha abierta, la lista se esconde y la ficha ocupa su lugar con «Volver».
+@media (max-width: 63.99rem) {
+  .inv__maestro--detalle .inv__lista-caja {
+    display: none;
+  }
+}
+
+.inv__volver {
+  flex: none;
+}
+
+.inv__aviso {
+  max-width: 40rem;
+}
+
+.inv .campo__caja {
+  // Un nombre largo en un desplegable no ensancha la caja más que su columna.
+  min-width: 0;
+}
+
+.inv__lista {
+  display: grid;
+  gap: var(--crm-e2);
+  grid-template-columns: 1fr;
+}
+
+// Un campo y su botón en una fila; en el celular, uno debajo del otro.
+.inv__fila-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e3);
+  min-width: 0;
+
+  > .campo {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+}
+
+.inv__tipos {
+  margin-bottom: var(--crm-e3);
+}
+
+.inv__escaner {
+  font-family: var(--crm-fuente-mono, ui-monospace, monospace);
+  letter-spacing: 0.02em;
+}
+
+.inv__codigo {
+  font-family: var(--crm-fuente-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+
+.inv__desconocido .ia-banda__cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+}
+
+.inv__elegido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: var(--crm-e2) 0 var(--crm-e3);
+  overflow-wrap: anywhere;
+}
+
+.inv__casilla {
+  align-self: center;
+}
+
+.inv__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e2);
+}
+
+.inv__detalle {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.inv__nota-final {
+  margin-top: var(--crm-e2);
+  text-align: end;
+}
+
+.inv__conteo {
+  width: 6rem;
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e2);
+  border: 0.0625rem solid var(--crm-borde);
+  border-radius: var(--crm-radio-m, 0.5rem);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+  font: inherit;
+  text-align: end;
+  box-sizing: border-box;
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+}
+
+.inv__dif--falta {
+  color: var(--crm-error, inherit);
+  font-weight: 600;
+}
+
+.inv__dif--sobra {
+  color: var(--crm-aviso, inherit);
+  font-weight: 600;
+}
+
+.inv__producto .ia-fila__cuerpo {
+  min-width: 0;
+}
+
+.inv-tabla {
+  width: 100%;
+  margin-top: var(--crm-e3);
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th,
+  td {
+    padding: var(--crm-e2) var(--crm-e3);
+    border-bottom: 0.0625rem solid var(--crm-borde);
+    text-align: start;
+    vertical-align: top;
+    // Parte entre palabras, no dentro de una («Entrad-a»): la columna toma al menos el ancho de su palabra más larga.
+    overflow-wrap: break-word;
+  }
+
+  th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--crm-texto-suave);
+  }
+
+  tr[data-estado='vencido'] td {
+    background: var(--crm-error-fondo, transparent);
+  }
+}
+
+.inv-tabla__num {
+  text-align: end !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// Cada tarjeta mide su ancho: si la tabla no cabe, cada fila es una tarjeta (etiqueta a la izquierda y dato a la derecha).
+.inv .ia-tarjeta {
+  container-type: inline-size;
+}
+
+@container (max-width: 34rem) {
+  .inv-tabla {
+    thead {
+      position: absolute;
+      width: 0.0625rem;
+      height: 0.0625rem;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    tr {
+      margin-bottom: var(--crm-e3);
+      border: 0.0625rem solid var(--crm-borde);
+      border-radius: var(--crm-radio-m, 0.5rem);
+      overflow: hidden;
+    }
+
+    // Rótulo a la izquierda y dato a la derecha en todas las filas, aunque el dato sea largo y ocupe dos líneas.
+    td {
+      display: grid;
+      grid-template-columns: 35% minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--crm-e1) var(--crm-e2);
+      border-bottom: 0.0625rem solid var(--crm-borde);
+      text-align: start;
+      overflow-wrap: anywhere;
+
+      > * {
+        grid-column: 2;
+      }
+
+      &:last-child {
+        border-bottom: 0;
+      }
+
+      &::before {
+        content: attr(data-etiqueta);
+        grid-column: 1;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--crm-texto-suave);
+      }
+    }
+
+    .inv-tabla__num {
+      text-align: start !important;
+      white-space: normal;
+    }
+  }
+}
+
+// Muy angosto: el tipo de alerta arriba, el producto y su acción debajo.
+@media (max-width: 36rem) {
+  .inv__alerta {
+    grid-template-columns: minmax(0, 1fr);
+
+    .ia-chip,
+    .inv__alerta-accion {
+      justify-self: start;
+    }
+  }
+}
+
+// Arqueo: «Nuevo arqueo» y la lista de arqueos lado a lado si caben, cada uno con su alto.
+.inv__catalogo {
+  align-items: start;
+}

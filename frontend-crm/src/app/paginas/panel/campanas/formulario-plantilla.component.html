@@ -1,0 +1,64 @@
+<h2 mat-dialog-title class="titulo">{{ existente ? 'Editar plantilla' : 'Nueva plantilla de WhatsApp' }}</h2>
+
+<mat-dialog-content>
+  <p class="aviso">
+    <app-icono nombre="informacion" [tamanoIcono]="18" />
+    Se guarda como borrador. Una campaña solo puede usarla cuando Meta la apruebe. Puede llevar la oferta y su precio.
+  </p>
+
+  <div class="campos crm-form-rejilla">
+    <label class="campo">
+      <span>Nombre (minúsculas, números y guion bajo)</span>
+      <input data-prueba="nombre" type="text" maxlength="512" [value]="nombre()" (input)="texto(nombre, $event)" />
+      @if (intento() && !nombreValido()) {
+        <span class="error">Solo minúsculas, números y guion bajo, como lo pide Meta.</span>
+      }
+    </label>
+    <label class="campo">
+      <span>Idioma</span>
+      <app-selector [valor]="idioma()" (cambio)="texto(idioma, $event)">
+        @for (i of idiomas; track i) {
+          <app-opcion [value]="i">{{ i }}</app-opcion>
+        }
+      </app-selector>
+    </label>
+  </div>
+
+  <fieldset class="grupo" role="radiogroup" aria-required="true">
+    <legend>Categoría (obligatoria)</legend>
+    @for (c of categorias; track c) {
+      <label class="opcion">
+        <input type="radio" name="categoria" [attr.data-prueba]="'categoria-' + c" [checked]="categoria() === c" (change)="elegirCategoria(c)" />
+        {{ nombreCategoria[c] }}
+      </label>
+    }
+    @if (intento() && categoria() === null) {
+      <span class="error" data-prueba="falta-categoria">Elige la categoría: sin ella no se guarda.</span>
+    }
+  </fieldset>
+
+  <label class="campo">
+    <span>Texto del mensaje (variables como <span ngNonBindable>{{1}}, {{2}}</span>…)</span>
+    <textarea data-prueba="cuerpo" rows="5" maxlength="1024" [value]="cuerpo()" (input)="texto(cuerpo, $event)"></textarea>
+  </label>
+  @if (!variablesValidas()) {
+    <p class="error">Las variables van numeradas en orden, empezando en 1.</p>
+  }
+  @for (v of variables(); track $index) {
+    <label class="campo">
+      <span>Ejemplo de la variable {{ v }}</span>
+      <input type="text" maxlength="200" [attr.data-prueba]="'ejemplo-' + $index" [value]="ejemplos()[$index] ?? ''" (input)="ejemplo($index, $event)" />
+    </label>
+  }
+  <label class="campo">
+    <span>Nota interna (opcional, no va a Meta)</span>
+    <input type="text" maxlength="300" [value]="descripcion()" (input)="texto(descripcion, $event)" />
+  </label>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">Cancelar</button>
+  <button matButton="filled" type="button" data-prueba="guardar-plantilla" [disabled]="guardando()" (click)="guardar()">
+    Guardar borrador
+  </button>
+</mat-dialog-actions>

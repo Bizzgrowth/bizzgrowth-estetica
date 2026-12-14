@@ -1,0 +1,254 @@
+// Secciones de la categoría IA: las piezas comunes y lo propio de cada pantalla.
+@use '../ia';
+
+.ia-nueva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding-top: var(--crm-e3);
+  border-top: 1px solid var(--crm-borde);
+}
+
+.ia-editor {
+  min-width: 0;
+}
+
+.ia-editor__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+}
+
+.ia-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+}
+
+.ia-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+
+  dt {
+    font-size: 0.75rem;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Filtros de una lista: arriba las pestañas de estado (y la acción de la página, a la derecha); debajo los campos en
+// la rejilla compartida (`crm-form-rejilla--filtros`), con las etiquetas a la misma altura. (F7): antes
+// todo iba en una fila flex alineada abajo y el botón «Agregar dato» quedaba suelto entre los campos.
+.ia-filtros {
+  display: grid;
+  gap: var(--crm-e3);
+  min-width: 0;
+}
+
+// `auto-fill`: con un solo filtro («Tipo») la caja no se estira a todo el ancho de la tarjeta.
+.ia-filtros > .crm-form-rejilla {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.ia-filtros__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e3);
+  min-width: 0;
+}
+
+.ia-pestanas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+  padding: 0.25rem;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+}
+
+.ia-pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-height: 2rem;
+  padding: 0 var(--crm-e3);
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  color: var(--crm-texto-suave);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--crm-acento);
+    color: var(--crm-texto-inverso);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.ia-nota-vital {
+  border-left: 0; /* Aura: sin franja lateral de color */
+}
+
+// Comportamiento › «Precios y paso a una persona»: un grupo dentro de la misma tarjeta (un solo guardar).
+.ia-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding-top: var(--crm-e3);
+  border-top: 1px solid var(--crm-borde);
+  min-width: 0;
+}
+
+// El primer grupo de una columna no lleva la raya de arriba.
+.ia-grupo--primero {
+  padding-top: 0;
+  border-top: 0;
+}
+
+// Números cortos (veces, largos): lado a lado mientras quepan; todos miden lo mismo, así que no dejan huecos.
+.ia-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--crm-e3);
+  align-items: start;
+}
+
+// un mensaje corto (el de seguimiento) no necesita la caja alta de un texto largo.
+textarea.ia-area-corta {
+  min-height: 4.5rem;
+}
+
+// QA: «Alertas al turno › Agregar turno» en una sola rejilla (antes Persona y Desde arriba, Hasta sola a media
+// fila y Días debajo: zigzag). Decide el ancho del formulario, no el de la ventana:
+// - angosto: Persona a lo ancho, Desde | Hasta lado a lado, WhatsApp y Días a lo ancho;
+// - mediano y ancho: Persona (doble) | Desde | Hasta en una fila y Días a lo ancho debajo;
+// - ancho con WhatsApp: el número va en la misma fila, después de las horas.
+.ia-nueva--turno {
+  container: turno-ia / inline-size;
+}
+
+.ia-rejilla.ia-turno {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  > .ia-turno__persona,
+  > .ia-turno__wa,
+  > .ia-turno__dias {
+    grid-column: 1 / -1;
+  }
+}
+
+// Las casillas de los días, centradas a la altura de una caja (si van al lado de otra, quedan alineadas).
+.ia-turno__dias > .ia-casillas {
+  align-items: center;
+  min-height: var(--crm-control-alto);
+}
+
+@container turno-ia (max-width: 15rem) {
+  .ia-rejilla.ia-turno {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container turno-ia (min-width: 34rem) {
+  .ia-rejilla.ia-turno {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+
+    > .ia-turno__persona {
+      grid-column: auto;
+    }
+  }
+}
+
+@container turno-ia (min-width: 56rem) {
+  .ia-rejilla.ia-turno--wa {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 2fr);
+
+    > .ia-turno__wa {
+      grid-column: auto;
+    }
+  }
+}
+
+// QA: «Material para enviar». El resumen y la explicación de «por confirmar», una sola vez arriba; en cada
+// tarjeta los datos (servicio, cuántas veces y el botón para verlo) como piezas que bajan de línea enteras.
+.ia-material__cabeza {
+  display: grid;
+  gap: var(--crm-e1);
+  min-width: 0;
+  margin-bottom: var(--crm-e2);
+
+  p {
+    margin: 0;
+  }
+}
+
+.ia-material__fila-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+// «Agregar material»: el formulario se abre en la misma tarjeta, arriba de la lista.
+.ia-material__nuevo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin-bottom: var(--crm-e3);
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+}
+
+.ia-material__archivo {
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.ia-material__resumen {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.ia-material__datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  margin-block: var(--crm-e1);
+}
+
+.ia-material__veces {
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}

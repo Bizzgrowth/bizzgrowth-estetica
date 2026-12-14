@@ -1,0 +1,54 @@
+.titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.resumen {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e4);
+}
+
+.resumen__texto {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.permiso {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+
+  app-icono {
+    color: var(--crm-exito);
+    flex: none;
+  }
+
+  // Lo que la persona NO ve se atenúa, no se oculta: el contraste entre
+  // los módulos que tiene y los que no es justamente la información útil.
+  &--sin {
+    color: var(--crm-texto-tenue);
+
+    app-icono {
+      color: var(--crm-texto-tenue);
+    }
+  }
+}
+
+mat-dialog-actions {
+  gap: var(--crm-e2);
+}

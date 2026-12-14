@@ -1,0 +1,90 @@
+// «¿Cómo funciona?» y «Detalles», plegables y en calma, para Campañas y Cargar base a Chatwoot.
+// Un solo sitio para los dos (se incluye con `@include ayuda-campanas.estilos;`).
+
+@mixin estilos {
+  .ayuda,
+  .detalles {
+    min-width: 0;
+
+    > summary {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--crm-e2);
+      min-height: var(--crm-control-alto);
+      padding-block: var(--crm-e1);
+      cursor: pointer;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--crm-info);
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::after {
+        content: '';
+        width: 0.4em;
+        height: 0.4em;
+        margin: -0.2em 0 0 0.15em;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(45deg);
+        transition: transform var(--crm-transicion);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--crm-info);
+        outline-offset: 2px;
+        border-radius: var(--crm-radio-s, 4px);
+      }
+    }
+
+    &[open] > summary::after {
+      margin-top: 0.2em;
+      transform: rotate(225deg);
+    }
+  }
+
+  .ayuda {
+    margin: 0 0 var(--crm-e3);
+    padding: 0 var(--crm-e3);
+    border-radius: var(--crm-radio-m);
+    background: var(--crm-info-fondo);
+  }
+
+  .ayuda__pasos {
+    margin: 0;
+    padding: 0 0 var(--crm-e3) 1.25em;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--crm-texto);
+    overflow-wrap: anywhere;
+
+    li + li {
+      margin-top: var(--crm-e1);
+    }
+  }
+
+  .detalles {
+    margin: var(--crm-e1) 0 0;
+
+    > summary {
+      font-weight: 500;
+      font-size: 0.75rem;
+    }
+  }
+
+  .detalles__lista,
+  .detalles__texto {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--crm-texto-suave);
+    overflow-wrap: anywhere;
+  }
+
+  .detalles__lista {
+    padding-left: 1.25em;
+  }
+}

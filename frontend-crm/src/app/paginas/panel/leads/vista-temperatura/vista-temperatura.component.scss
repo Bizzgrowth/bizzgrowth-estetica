@@ -1,0 +1,595 @@
+// Campo de formulario del CRM (estándar). Vive en la carpeta de
+// Leads hasta que haya una clase global (TABLERO F4-T02).
+@use '../campo';
+
+// Vista «Por temperatura» de Leads (antes la página «Pipeline»; se movió tal
+// cual). Tres columnas de igual peso visual: la temperatura la
+// comunica una franja superior y la barra de puntos, no el color de la tarjeta.
+// Nada de rellenos saturados, que convertirían el tablero en un semáforo.
+
+// El contenido mide su propio ancho: con el menú lateral abierto, una ventana
+// de 1100 px deja unos 840 px útiles, y es eso lo que decide cuántas columnas caben.
+.pipeline {
+  container: pipeline / inline-size;
+  min-width: 0;
+}
+
+// Qué muestra la vista y, a la derecha, «Reglas de prioridad». La cabecera de
+// la página es la de Leads. En el celular el botón baja a su propia línea.
+.barra-vista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  margin-bottom: var(--crm-e3);
+}
+
+.intro {
+  flex: 1 1 20rem;
+  min-width: 0;
+  margin: 0;
+  max-width: 72ch;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.barra-vista__reglas {
+  flex: 0 0 auto;
+}
+
+.enlace-asesoras {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    font-weight: 600;
+    color: var(--crm-acento);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+}
+
+//**** Filtros ****//
+
+.filtros {
+  margin-bottom: var(--crm-e4);
+}
+
+.filtros__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e4); // 16px entre campos
+}
+
+.filtros__fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--crm-e3);
+  margin-top: var(--crm-e3);
+}
+
+.filtros__aviso {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: 2.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-campo-etiqueta);
+  cursor: pointer;
+
+  input {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+  }
+}
+
+//**** Resumen ****//
+
+.resumen {
+  display: flex;
+  gap: var(--crm-e6);
+  flex-wrap: wrap;
+  margin-bottom: var(--crm-e4);
+}
+
+.resumen__dato {
+  display: flex;
+  align-items: baseline;
+  gap: var(--crm-e2);
+  margin: 0;
+}
+
+.resumen__cifra {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+  line-height: 1;
+}
+
+.resumen__etiqueta {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.resumen__dato--riesgo .resumen__cifra {
+  color: var(--crm-error);
+}
+
+//**** Pestañas (solo en anchos estrechos) ****//
+
+.pestanas {
+  display: none;
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e3);
+}
+
+.pestana {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  min-height: var(--crm-control-alto);
+  padding: 0 var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-top: 3px solid var(--crm-borde-fuerte);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.pestana--caliente {
+  border-top-color: var(--crm-error);
+}
+.pestana--tibio {
+  border-top-color: var(--crm-aviso);
+}
+.pestana--frio {
+  border-top-color: var(--crm-acento);
+}
+
+.pestana--activa {
+  color: var(--crm-texto);
+  background: var(--crm-superficie-tenue);
+  border-color: var(--crm-acento);
+}
+
+.pestana__conteo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+//**** Tablero ****//
+
+.tablero {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--crm-e4);
+  align-items: start;
+}
+
+// Alto fijo y scroll dentro de la columna: con 20 o 200 tarjetas, la página
+// mide lo mismo y las tres columnas empiezan y terminan a la misma altura.
+.columna {
+  display: flex;
+  flex-direction: column;
+  height: clamp(24rem, calc(100dvh - 18rem), 60rem);
+  min-width: 0;
+  padding: var(--crm-e3);
+  background: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-l);
+}
+
+.columna__cabecera {
+  flex: none;
+  padding: var(--crm-e2) var(--crm-e2) var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde-suave);
+  margin-bottom: var(--crm-e3);
+  // La franja de color va arriba y es delgada: identifica la columna sin
+  // teñir todo el contenido.
+  border-top: 3px solid var(--crm-borde-fuerte);
+  border-top-left-radius: var(--crm-radio-s);
+  border-top-right-radius: var(--crm-radio-s);
+}
+
+.columna__cabecera--caliente {
+  border-top-color: var(--crm-error);
+}
+.columna__cabecera--tibio {
+  border-top-color: var(--crm-aviso);
+}
+.columna__cabecera--frio {
+  border-top-color: var(--crm-acento);
+}
+
+.columna__titulo-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  color: var(--crm-texto-suave);
+}
+
+.columna__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+  flex: 1;
+  min-width: 0;
+}
+
+.columna__conteo {
+  background: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  padding: 0.0625rem var(--crm-e2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.columna__descripcion,
+.columna__filtrado {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+}
+
+.columna__filtrado {
+  font-weight: 600;
+}
+
+.columna__lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  // Aire para el halo del foco y la sombra de la tarjeta dentro del scroll.
+  padding: 0.125rem 0.125rem var(--crm-e2);
+}
+
+.columna__vacia {
+  margin: 0;
+  padding: var(--crm-e5) var(--crm-e3);
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.columna__mas {
+  flex: none;
+  align-self: center;
+  font-size: 0.8125rem;
+}
+
+//**** Tarjeta compacta ****//
+
+.tarjeta {
+  flex: none;
+  background: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  padding: var(--crm-e2) var(--crm-e3);
+  box-shadow: var(--crm-sombra-s);
+  // Se pulsa para abrir la ficha y se arrastra para cambiar de columna.
+  cursor: pointer;
+  transition:
+    box-shadow var(--crm-transicion),
+    border-color var(--crm-transicion),
+    transform var(--crm-transicion);
+}
+
+.tarjeta:hover {
+  border-color: var(--crm-borde-fuerte);
+  box-shadow: var(--crm-sombra-m);
+}
+
+.tarjeta__fila-superior {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.tarjeta__nombre {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+// El nombre es el control de teclado de la tarjeta: se ve como texto.
+.tarjeta__abrir {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--crm-texto);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+    border-radius: var(--crm-radio-s);
+  }
+}
+
+.tarjeta__asa {
+  display: inline-flex;
+  flex: none;
+  color: var(--crm-texto-tenue);
+  padding: var(--crm-e1);
+  border-radius: var(--crm-radio-s);
+  cursor: grab;
+}
+
+.tarjeta__asa:hover {
+  color: var(--crm-texto-suave);
+  background: var(--crm-superficie-hover);
+}
+
+// (a): temperatura fijada a mano en la ficha de Chatwoot. La tarjeta no se
+// arrastra; la insignia lo dice (con quién y cuándo en la ayuda).
+.tarjeta__fijada {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 0 var(--crm-e2);
+  border: 1px solid var(--crm-borde-fuerte);
+  border-radius: var(--crm-radio-pildora);
+  color: var(--crm-texto-suave);
+  background: var(--crm-superficie-tenue);
+}
+
+.tarjeta__metricas,
+.tarjeta__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+// Puntos: el número y una barra corta. El color y el largo solos no bastan.
+.tarjeta__score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.tarjeta__medidor {
+  display: inline-block;
+  width: 2.5rem;
+  height: 0.25rem;
+  background: var(--crm-borde-suave);
+  border-radius: var(--crm-radio-pildora);
+  overflow: hidden;
+}
+
+.tarjeta__barra {
+  display: block;
+  height: 100%;
+  border-radius: var(--crm-radio-pildora);
+}
+
+.tarjeta__barra--caliente {
+  background: var(--crm-error);
+}
+.tarjeta__barra--tibio {
+  background: var(--crm-aviso);
+}
+.tarjeta__barra--frio {
+  background: var(--crm-acento);
+}
+
+.tarjeta__sla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.0625rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-neutro-fondo);
+  color: var(--crm-texto-suave);
+}
+
+.tarjeta__sla--a_tiempo,
+.tarjeta__sla--respondido {
+  background: var(--crm-exito-fondo);
+  color: var(--crm-exito);
+}
+.tarjeta__sla--por_vencer {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+.tarjeta__sla--vencido,
+.tarjeta__sla--critico {
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+}
+
+.tarjeta__asesora {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tarjeta__asesora--libre {
+  color: var(--crm-texto-tenue);
+}
+
+.tarjeta__valor {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+//**** Arrastre ****//
+
+.tarjeta__sombra {
+  border: 1px solid var(--crm-acento);
+  background: var(--crm-acento-tenue);
+  border-radius: var(--crm-radio-m);
+  min-height: 5rem;
+}
+
+// La tarjeta que se está moviendo: se levanta y se inclina un poco para que
+// se distinga de las que están quietas.
+:host ::ng-deep .cdk-drag-preview {
+  border-radius: var(--crm-radio-m);
+  box-shadow: var(--crm-sombra-l);
+  opacity: 0.96;
+  transform: rotate(1.5deg);
+  cursor: grabbing;
+}
+
+// Columna que puede recibir la tarjeta: se marca mientras dura el arrastre,
+// para que se vea dónde se puede soltar.
+:host ::ng-deep .cdk-drop-list-receiving,
+:host ::ng-deep .cdk-drop-list-dragging {
+  border-radius: var(--crm-radio-m);
+  outline: 2px solid var(--crm-acento);
+  outline-offset: 2px;
+}
+
+:host ::ng-deep .cdk-drag-animating {
+  transition: transform var(--crm-transicion-lenta);
+}
+
+:host ::ng-deep .cdk-drop-list-dragging .tarjeta:not(.cdk-drag-placeholder) {
+  transition: transform var(--crm-transicion-lenta);
+}
+
+//**** Aviso de refresco fallido y nota ****//
+
+// Los datos se quedan a la vista; solo se avisa de qué hora son.
+.aviso-refresco {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e3);
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+  font-size: 0.8125rem;
+}
+
+.nota-regla {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: var(--crm-e5) 0 0;
+  padding: var(--crm-e3);
+  background: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+  font-size: 0.8125rem;
+  color: var(--crm-info);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta {
+    transition: none;
+  }
+}
+
+// Por debajo de ~840 px de contenido (una ventana de ~1100 px con el menú
+// abierto) las tres columnas aprietan la tarjeta: pestañas, una columna a la vez.
+@container pipeline (max-width: 52.5rem) {
+  .pestanas {
+    display: flex;
+  }
+
+  .tablero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columna:not(.columna--activa) {
+    display: none;
+  }
+}
+
+// En el celular, la etiqueta de cada pestaña se queda con el nombre y el número.
+@container pipeline (max-width: 26rem) {
+  .pestana {
+    padding: 0 var(--crm-e2);
+    font-size: 0.8125rem;
+  }
+}
+
+// Contenido de un botón con icono y texto («Reglas de prioridad», «Nuevo
+// lead»). Sin esta envoltura el icono se apoya en la línea base del texto y
+// queda unos píxeles más arriba. Mismo patrón que `.boton` de Equipo y Leads.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}

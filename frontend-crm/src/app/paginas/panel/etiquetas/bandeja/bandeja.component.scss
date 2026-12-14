@@ -1,0 +1,239 @@
+// Campo de formulario del CRM (el de Leads, como la página de Etiquetas).
+@use '../../leads/campo';
+
+// «Bandeja de las asesoras». Una tarjeta con lo general arriba (orden y ficha) y una fila por lista.
+// Todo mide su propio ancho (container query), como Etiquetas.
+
+:host {
+  display: block;
+}
+
+.bnd {
+  container: bandeja / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e5);
+}
+
+.bnd-cabecera {
+  display: grid;
+  gap: var(--crm-e2);
+}
+
+.bnd-titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+}
+
+.bnd-nota {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave, var(--crm-texto));
+}
+
+.bnd-etiqueta {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.bnd-generales {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e4);
+
+  .campo {
+    flex: 1 1 18rem;
+    max-width: 26rem;
+  }
+}
+
+.bnd-casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.9375rem;
+  color: var(--crm-texto-titulo);
+  cursor: pointer;
+
+  input {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--crm-primario, #93405f);
+  }
+}
+
+.bnd-lista {
+  display: grid;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bnd-vista {
+  display: grid;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-m);
+  background: #fff;
+
+  &--oculta {
+    background: var(--crm-fondo-suave, #f7f7f8);
+  }
+}
+
+// F7: «Se ve», Nombre, Minutos y los botones en una sola fila sin escalera. Antes era flex con
+// `align-items: flex-end`: al salir el error de un campo, su caja subía y quedaba más arriba que las demás y que
+// los botones. Ahora es una rejilla de tres filas (etiqueta, caja, error): los campos las comparten con subgrid y
+// la casilla y los botones van en la fila de las cajas, centrados con ellas.
+.bnd-vista__fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto auto;
+  align-items: start;
+  column-gap: var(--crm-e3);
+
+  > .campo {
+    display: grid;
+    grid-row: 1 / span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+
+    > * + * {
+      margin-top: var(--crm-e2);
+    }
+  }
+
+  > .bnd-casilla,
+  > .bnd-vista__acciones {
+    grid-row: 2;
+    align-self: center;
+  }
+}
+
+.bnd-vista__minutos {
+  width: 8rem;
+}
+
+// Ninguna caja es más ancha que su columna: sin esto, el nombre se metía debajo de los minutos.
+.bnd-vista__fila .campo__caja,
+.bnd-vista__fila .campo__control {
+  min-width: 0;
+}
+
+// Ancho mediano: los botones bajan a su propia línea, debajo del nombre, y el nombre conserva un ancho legible.
+@container bandeja (min-width: 36.01rem) and (max-width: 52rem) {
+  .bnd-vista__fila > .bnd-vista__acciones {
+    grid-row: 4;
+    grid-column: 2 / -1;
+    align-self: start;
+    margin-top: var(--crm-e2);
+  }
+}
+
+.bnd-vista__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1);
+}
+
+// El campo del CRM tiene alto fijo: la explicación es un textarea de dos renglones.
+.campo__caja:has(.bnd-ayuda) {
+  height: auto;
+  padding-top: var(--crm-e2);
+  padding-bottom: var(--crm-e2);
+}
+
+.bnd-ayuda {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.bnd-que {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave, var(--crm-texto));
+}
+
+.bnd-aviso {
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  background-color: var(--crm-alerta-fondo, #fff7e6);
+  border-radius: var(--crm-radio-s, 6px);
+}
+
+.bnd-anadir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e3);
+
+  .campo {
+    flex: 1 1 18rem;
+    max-width: 26rem;
+  }
+
+  button {
+    min-height: var(--crm-campo-alto);
+  }
+}
+
+.bnd-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e3);
+
+  .bnd-nota {
+    margin-right: auto;
+  }
+}
+
+@container bandeja (max-width: 36rem) {
+  .bnd {
+    padding: var(--crm-e4);
+  }
+
+  // Angosto: una columna, en el orden de la plantilla (casilla, nombre, minutos, botones).
+  .bnd-vista__fila {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: var(--crm-e3);
+
+    > .campo,
+    > .bnd-casilla,
+    > .bnd-vista__acciones {
+      grid-row: auto;
+    }
+
+    // Sin filas compartidas, el campo apila su etiqueta, su caja y su error (con `subgrid` en una sola fila, la caja
+    // tapaba la etiqueta «Nombre» y «Minutos»).
+    > .campo {
+      grid-template-rows: none;
+    }
+
+    > .bnd-casilla,
+    > .bnd-vista__acciones {
+      align-self: start;
+    }
+  }
+
+  .bnd-vista__minutos {
+    width: auto;
+  }
+}

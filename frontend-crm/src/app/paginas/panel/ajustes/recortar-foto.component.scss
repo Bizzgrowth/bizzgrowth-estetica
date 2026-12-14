@@ -1,0 +1,187 @@
+// Encuadre de la foto de perfil. Mismo marco que los demás diálogos del panel
+// (relleno de 24 px, título de 17 px y 700, acciones a la derecha con
+// «Cancelar» de texto y la principal rellena).
+
+.recortar {
+  padding: var(--crm-e5);
+}
+
+.recortar__titulo {
+  margin: 0 0 var(--crm-e2);
+  padding: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+mat-dialog-content.recortar__contenido {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-e3);
+  padding: 0 !important;
+}
+
+.recortar__ayuda {
+  align-self: stretch;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--crm-texto-suave);
+}
+
+// Recuadro cuadrado. El círculo ocupa el 80 % de su lado; el resto deja ver,
+// oscurecido, lo que quedará fuera. 18 rem en escritorio; en celular se
+// encoge con el diálogo.
+.recortar__escenario {
+  position: relative;
+  width: min(18rem, 100%);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--crm-radio-l);
+  background-color: var(--crm-azul-profundo);
+  cursor: grab;
+  // El dedo arrastra la foto, no la página.
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 3px;
+  }
+}
+
+.recortar__escenario--arrastrando {
+  cursor: grabbing;
+}
+
+// El círculo: la foto se coloca respecto a él (en % de su diámetro) y puede
+// salirse por los lados; el recuadro la recorta.
+.recortar__ventana,
+.recortar__mascara {
+  position: absolute;
+  top: 10%;
+  left: 10%;
+  width: 80%;
+  aspect-ratio: 1;
+}
+
+.recortar__imagen {
+  position: absolute;
+  display: block;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+// La sombra enorme oscurece todo lo que está fuera del círculo; el borde
+// blanco marca hasta dónde llega la foto.
+.recortar__mascara {
+  border-radius: 50%;
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--crm-azul-profundo) 62%, transparent);
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+
+.recortar__teclado {
+  align-self: stretch;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--crm-texto-suave);
+}
+
+.recortar__zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  width: min(18rem, 100%);
+}
+
+.recortar__control {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+// Botones de la lupa: 40×40 sin fondo, como la acción dentro de un campo.
+.recortar__lupa {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--crm-campo-accion);
+  cursor: pointer;
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--crm-superficie-hover);
+    color: var(--crm-acento);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.recortar__valor {
+  flex: none;
+  min-width: 3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--crm-texto-suave);
+}
+
+.recortar__error {
+  align-self: stretch;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-error);
+}
+
+mat-dialog-actions.recortar__acciones {
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  padding: var(--crm-e4) 0 0 !important;
+  min-height: 0;
+}
+
+// Celular: menos relleno y los botones a lo ancho, uno sobre otro, con la
+// acción principal arriba.
+@media (max-width: 30rem) {
+  .recortar {
+    padding: var(--crm-e4);
+  }
+
+  mat-dialog-actions.recortar__acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    button {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}

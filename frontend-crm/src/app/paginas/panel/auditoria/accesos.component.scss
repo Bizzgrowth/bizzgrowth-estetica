@@ -1,0 +1,64 @@
+// TRAZABILIDAD: lo propio de «Accesos»; filtros, campo y tabla vienen de auditoria.component.scss.
+
+.accesos-tabla td,
+.accesos-tabla th {
+  vertical-align: top;
+}
+
+// Un intento fallido o una acción denegada se distingue sin leerla.
+.accesos-fila--fallida td:nth-child(3) {
+  color: var(--crm-error);
+}
+
+.accesos-tipo {
+  display: inline-block;
+  margin-right: var(--crm-e2);
+  padding: 0 var(--crm-e2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+}
+
+.accesos-tipo--accion {
+  color: var(--crm-acento-fuerte);
+  background-color: var(--crm-acento-suave);
+  border-color: var(--crm-acento);
+}
+
+.accesos-detalle td {
+  background-color: var(--crm-superficie);
+}
+
+// El detalle en dos columnas con sitio; en una con poco (celular).
+.accesos-detalle__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--crm-e2) var(--crm-e5);
+  margin: 0;
+}
+
+.accesos-detalle__fila {
+  display: flex;
+  gap: var(--crm-e2);
+  min-width: 0;
+
+  dt {
+    flex: none;
+    font-weight: 600;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.accesos-aviso {
+  margin: var(--crm-e4) 0 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}

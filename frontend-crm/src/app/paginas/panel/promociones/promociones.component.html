@@ -1,0 +1,350 @@
+<!-- para qué sirve, en qué se diferencia de «Campañas» y cómo lo usa la IA. -->
+<app-cabecera-pagina
+  titulo="Promociones"
+  descripcion="Las ofertas que la IA puede contar a los clientes."
+  diferencia="Una promoción no envía mensajes. Para escribirle a un grupo de clientes, usa Campañas."
+  [enlaces]="enlaces"
+  [pasos]="pasos"
+  usoIa="solo conoce las promociones encendidas y dentro de sus fechas, y solo se las cuenta a quien le aplican. Si alguien menciona un precio o un descuento que no está aquí (aunque venga de una campaña), la IA no lo confirma."
+>
+  @if (puede.crear) {
+    <button type="button" class="ia-boton ia-boton--primario" data-nueva (click)="nueva()"><app-icono nombre="mas" [tamanoIcono]="14" /> Nueva promoción</button>
+  }
+</app-cabecera-pagina>
+
+@if (cargando()) {
+  <app-cargando-marca texto="Cargando las promociones…" />
+} @else if (errorCarga(); as e) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar las promociones" [descripcion]="e" textoAccion="Reintentar" (accion)="cargar()" />
+} @else {
+  <div class="ia-pagina" data-prueba="promociones">
+    @if (!puedeAdministrar) {
+      <p class="ia-suave" data-solo-consulta>Solo consulta: Gestión del negocio y Supervisión crean, cambian y borran las promociones.</p>
+    }
+
+    <section class="crm-tarjeta ia-tarjeta" aria-label="Filtros">
+      <div class="ia-filtros">
+        <div class="ia-pestanas" role="group" aria-label="Estado">
+          <button type="button" class="ia-pestana" [attr.aria-pressed]="filtro() === ''" (click)="filtro.set('')" data-filtro="">Todas ({{ items().length }})</button>
+          @for (est of estados; track est) {
+            <button type="button" class="ia-pestana" [attr.aria-pressed]="filtro() === est" (click)="filtro.set(est)" [attr.data-filtro]="est">
+              {{ nombreEstado[est] }} ({{ conteo()[est] }})
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="ia-dos-columnas">
+      <section class="crm-tarjeta ia-tarjeta" aria-label="Promociones">
+        <ul class="ia-lista">
+          @for (p of visibles(); track p.id) {
+            <li class="ia-fila promo" [class.ia-fila--activa]="formulario()?.id === p.id" [class.ia-fila--apagada]="!p.laConoceElAsistente" [attr.data-promocion]="p.id">
+              <!-- QA (#22): cabecera de la tarjeta (nombre y marcas a la izquierda; interruptor y «Editar» a la
+                   derecha) y el detalle debajo, a todo el ancho: antes el texto largo corría al lado de los botones. -->
+              <div class="promo__cabecera">
+                <span class="ia-fila__titulo">
+                  {{ p.servicio }}
+                  <span class="ia-chip" [class.ia-chip--exito]="p.estado === 'vigente'" [class.ia-chip--aviso]="p.estado === 'programada'" [attr.data-estado]="p.estado">{{ nombreEstado[p.estado] }}</span>
+                  @if (!p.servicioActivo) {
+                    <span class="ia-chip ia-chip--error" data-servicio-inactivo>Servicio inactivo</span>
+                  }
+                  @if (p.conCodigo) {
+                    <span class="ia-chip" data-con-codigo>Con código</span>
+                  }
+                  @if (p.porConfirmar) {
+                    <span class="ia-chip ia-chip--aviso" data-por-confirmar>Por confirmar</span>
+                  }
+                </span>
+                <div class="ia-fila__acciones">
+                  <button
+                    type="button"
+                    role="switch"
+                    class="promo__interruptor"
+                    [attr.aria-checked]="p.habilitada"
+                    [attr.aria-label]="(p.habilitada ? 'Apagar' : 'Encender') + ' la promoción de ' + p.servicio"
+                    [disabled]="!puede.encender || cambiando() === p.id"
+                    (click)="interruptor(p)"
+                    data-interruptor
+                  >
+                    <span class="promo__perilla"></span>
+                    <span class="promo__texto">{{ p.habilitada ? 'Encendida' : 'Apagada' }}</span>
+                  </button>
+                  @if (puede.editar) {
+                    <button type="button" class="ia-boton ia-boton--chico" (click)="editar(p)" data-editar>Editar</button>
+                  }
+                </div>
+              </div>
+              <div class="ia-fila__cuerpo">
+                @if (p.porConfirmar) {
+                  <span class="ia-fila__resumen" data-por-confirmar-ayuda>{{ textoPorConfirmar }}</span>
+                }
+                <span class="ia-fila__resumen" data-fechas>
+                  @if (p.inicio === p.fin) {
+                    Solo el {{ fecha(p.inicio) }}
+                  } @else {
+                    Del {{ fecha(p.inicio) }} al {{ fecha(p.fin) }}
+                  }
+                </span>
+                <span class="ia-fila__resumen" data-publico>{{ resumenPublico(p) }}</span>
+                <span class="ia-fila__resumen ia-fila__resumen--libre" data-descripcion>{{ descripcionEnLista(p) }}</span>
+                @if (p.conCodigo) {
+                  <span class="ia-fila__resumen promo__codigo" data-codigo-tapado>
+                    Código: <span aria-label="código oculto">{{ codigoTapado }}</span>{{ p.codigoEnDescripcion && !p.codigo ? ' (está escrito en la descripción)' : '' }}
+                  </span>
+                }
+                <span class="ia-fila__resumen promo__conoce" [attr.data-la-conoce]="p.laConoceElAsistente">
+                  {{ p.laConoceElAsistente ? 'La IA la conoce hoy.' : 'La IA no la conoce hoy.' }}
+                </span>
+              </div>
+            </li>
+          } @empty {
+            <li>
+              <p class="ia-suave" data-sin-promociones>
+                @if (items().length) {
+                  No hay promociones en este estado.
+                } @else if (puede.crear) {
+                  Todavía no hay promociones. Pulsa «Nueva promoción» para crear una, por ejemplo «20 % en servicio básico en diciembre».
+                } @else {
+                  Todavía no hay promociones.
+                }
+              </p>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (formulario(); as f) {
+        <section class="crm-tarjeta ia-tarjeta ia-editor" aria-labelledby="promo-editor" data-editor>
+          <div class="ia-editor__cabeza">
+            <h2 id="promo-editor" class="ia-tarjeta__titulo">{{ f.id ? 'Editar promoción' : 'Nueva promoción' }}</h2>
+            <!-- F7: el interruptor de encender va en la cabecera de la tarjeta, no suelto entre los campos. -->
+            <div class="promo__cabeza-acciones">
+              <span class="ia-etiqueta">
+                <button
+                  type="button"
+                  role="switch"
+                  class="promo__interruptor"
+                  [attr.aria-checked]="f.habilitada"
+                  aria-label="Encendida"
+                  (click)="campo({ habilitada: !f.habilitada })"
+                  data-campo="habilitada"
+                >
+                  <span class="promo__perilla"></span>
+                  <span class="promo__texto">{{ f.habilitada ? 'Encendida' : 'Apagada' }}</span>
+                </button>
+                <app-ayuda tema="el interruptor" [texto]="ayuda.habilitada" />
+              </span>
+              <button type="button" class="ia-icono-boton" aria-label="Cerrar" (click)="cerrar()"><app-icono nombre="cerrar" [tamanoIcono]="16" /></button>
+            </div>
+          </div>
+
+          <!-- ¿A qué aplica? -->
+          <div class="campo promo__grupo" role="group" aria-labelledby="promo-l-alcance" data-grupo="alcance">
+            <div class="ia-etiqueta">
+              <span class="campo__etiqueta" id="promo-l-alcance">¿A qué aplica?</span>
+              <app-ayuda tema="a qué aplica la promoción" [texto]="ayuda.alcance" />
+            </div>
+            <div class="ia-segmentos">
+              @for (a of alcances; track a) {
+                <label class="ia-segmento"><input type="radio" name="promo-alcance" [checked]="f.alcance === a" (change)="elegirAlcance(a)" [attr.data-alcance]="a" /><span>{{ nombreAlcance[a] }}</span></label>
+              }
+            </div>
+            @if (f.alcance === 'servicio') {
+              <div class="campo__caja promo__subcampo">
+                <app-selector [valor]="f.servicioId" id="promo-servicio" class="campo__input" aria-label="Servicio" (cambio)="campo({ servicioId: $event })" data-campo="servicioId">
+                  <app-opcion value="">Elige un servicio</app-opcion>
+                  @for (o of opciones(); track o.id) {
+                    <app-opcion [value]="o.id">{{ o.nombre }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            } @else if (f.alcance === 'servicios') {
+              <div class="promo__marcas" role="group" aria-label="Servicios" data-campo="servicioIds">
+                @for (o of servicios(); track o.id) {
+                  <label class="promo__marca"><input type="checkbox" [checked]="f.servicioIds.includes(o.id)" (change)="alternarServicio(o.id)" [attr.data-servicio]="o.id" /> {{ o.nombre }}</label>
+                }
+              </div>
+            } @else if (f.alcance === 'categorias') {
+              <div class="promo__marcas" role="group" aria-label="Categorías" data-campo="categorias">
+                @for (c of categorias(); track c) {
+                  <label class="promo__marca"><input type="checkbox" [checked]="f.categorias.includes(c)" (change)="alternarCategoria(c)" [attr.data-categoria]="c" /> {{ c }}</label>
+                }
+              </div>
+            } @else {
+              <p class="campo__pista" data-todo-catalogo>Aplica a todos los servicios activos del catálogo.</p>
+            }
+            @if (!servicios().length) {
+              <p class="campo__pista" data-sin-servicios>No hay servicios activos. Agrégalos en «Servicios».</p>
+            }
+            @for (campoError of ['servicioId', 'servicioIds', 'categorias', 'alcance']; track campoError) {
+              @if (errores()[campoError]; as error) {
+                <p class="campo__error" role="alert">{{ error }}</p>
+              }
+            }
+          </div>
+
+          <!-- ¿Para quién es? -->
+          <div class="campo promo__grupo" role="group" aria-labelledby="promo-l-publico" data-grupo="publico">
+            <div class="ia-etiqueta">
+              <span class="campo__etiqueta" id="promo-l-publico">¿Para quién es?</span>
+              <app-ayuda tema="para quién es la promoción" [texto]="ayuda.publico" />
+            </div>
+            <div class="ia-segmentos">
+              @for (p of publicos; track p) {
+                <label class="ia-segmento"><input type="radio" name="promo-publico" [checked]="f.publico === p" (change)="elegirPublico(p)" [attr.data-publico]="p" /><span>{{ nombrePublico[p] }}</span></label>
+              }
+            </div>
+            @if (errores()['publico']; as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+
+          <!-- ¿Cuándo la menciona la IA? -->
+          <div class="campo promo__grupo" role="group" aria-labelledby="promo-l-mencion" data-grupo="mencion">
+            <div class="ia-etiqueta">
+              <span class="campo__etiqueta" id="promo-l-mencion">¿Cuándo la menciona la IA?</span>
+              <app-ayuda tema="cuándo la menciona la IA" [texto]="ayuda.mencion" />
+            </div>
+            <div class="ia-segmentos">
+              @for (m of menciones; track m) {
+                <label class="ia-segmento"><input type="radio" name="promo-mencion" [checked]="f.mencion === m" (change)="elegirMencion(m)" [attr.data-mencion]="m" /><span>{{ nombreMencion[m] }}</span></label>
+              }
+            </div>
+            @if (errores()['mencion']; as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+
+          <div class="ia-etiqueta">
+            <span class="campo__etiqueta" id="promo-fechas">Fechas</span>
+            <app-ayuda tema="las fechas de la promoción" [texto]="ayuda.fechas" />
+          </div>
+          <div class="promo__fechas crm-form-rejilla" role="group" aria-labelledby="promo-fechas">
+            <div class="campo">
+              <label class="campo__etiqueta" for="promo-inicio">Desde</label>
+              <div class="campo__caja">
+                <input id="promo-inicio" class="campo__input" type="date" [value]="f.inicio" (change)="campo({ inicio: $any($event.target).value })" data-campo="inicio" />
+              </div>
+              @if (errores()['inicio']; as error) {
+                <p class="campo__error" role="alert">{{ error }}</p>
+              }
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="promo-fin">Hasta</label>
+              <div class="campo__caja">
+                <input id="promo-fin" class="campo__input" type="date" [value]="f.fin" [min]="f.inicio" (change)="campo({ fin: $any($event.target).value })" data-campo="fin" />
+              </div>
+              @if (errores()['fin']; as error) {
+                <p class="campo__error" role="alert">{{ error }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="campo">
+            <div class="ia-etiqueta">
+              <label class="campo__etiqueta" for="promo-descripcion">Descripción</label>
+              <app-ayuda tema="la descripción" [texto]="ayuda.descripcion" />
+            </div>
+            <div class="campo__caja">
+              <textarea
+                id="promo-descripcion"
+                class="campo__input"
+                rows="4"
+                [attr.maxlength]="maximo"
+                [value]="f.descripcion"
+                (input)="campo({ descripcion: $any($event.target).value })"
+                placeholder="Por ejemplo: asesoría al 50 % para consultoría estratégica."
+                data-campo="descripcion"
+              ></textarea>
+            </div>
+            <p class="campo__pista">Lo que la IA puede decir de la promo. Si lleva precio, escríbelo aquí. {{ f.descripcion.length }}/{{ maximo }}</p>
+            @if (avisoDescripcion()) {
+              <p class="promo__aviso" role="status" data-aviso-descripcion>
+                Escribe aquí solo la descripción de la promo. Las reglas para la IA no se toman como órdenes.
+                @if (codigoSinCampo()) {
+                  <span data-aviso-codigo>Si trae un código, escríbelo en «Código (opcional)».</span>
+                }
+              </p>
+            }
+            @if (errores()['descripcion']; as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+
+          <div class="campo">
+            <div class="ia-etiqueta">
+              <label class="campo__etiqueta" for="promo-codigo">Código (opcional)</label>
+              <app-ayuda tema="el código" [texto]="ayuda.codigo" />
+            </div>
+            <div class="campo__caja">
+              <input
+                id="promo-codigo"
+                class="campo__input promo__entrada-codigo"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [attr.maxlength]="maximoCodigo"
+                [value]="f.codigo"
+                (input)="campo({ codigo: $any($event.target).value })"
+                placeholder="Por ejemplo: OBSEQUIO25"
+                data-campo="codigo"
+              />
+            </div>
+            <p class="campo__pista">Si la promo es solo para quien tenga un código, escríbelo aquí. La IA nunca lo dice: solo revisa si la persona lo escribe bien.</p>
+            @if (errores()['codigo']; as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+
+          @if (vistaPrevia(); as v) {
+            <section class="promo__vista" aria-label="Vista previa" data-vista-previa>
+              <h3 class="promo__vista-titulo">Así la verá la IA</h3>
+              @if (v.linea) {
+                <p class="promo__vista-linea" data-linea-ia>{{ v.linea }}</p>
+              } @else {
+                <p class="ia-suave" data-linea-ia>Elige a qué aplica, las fechas y escribe la descripción para verla.</p>
+              }
+              <h3 class="promo__vista-titulo">Así respondería</h3>
+              <div class="promo__chat" data-ejemplo>
+                <p class="promo__burbuja promo__burbuja--persona" data-ejemplo-pregunta>{{ v.ejemplo.pregunta }}</p>
+                <p class="promo__burbuja promo__burbuja--ia" data-ejemplo-respuesta>{{ v.ejemplo.respuesta }}</p>
+              </div>
+              @if (v.ejemplo.aQuienNo) {
+                <p class="campo__pista" data-a-quien-no>{{ v.ejemplo.aQuienNo }}</p>
+              }
+              <p class="campo__pista">Es un ejemplo: la IA lo dice con sus palabras, sin inventar nada que no esté en la descripción.</p>
+              <h3 class="promo__vista-titulo">A quién le aparece hoy</h3>
+              <p class="promo__aparece" [class.promo__aparece--nadie]="v.aparece && !v.aparece.aparece" data-aparece>
+                @if (v.aparece) {
+                  @if (v.aparece.personas !== null) {
+                    <strong data-aparece-cuantas>{{ v.aparece.personas.toLocaleString('es-CO') }} {{ v.aparece.personas === 1 ? 'persona' : 'personas' }}.</strong>
+                  }
+                  {{ v.aparece.texto }}
+                } @else {
+                  Elige las fechas para saberlo.
+                }
+              </p>
+            </section>
+          }
+
+          <div class="ia-acciones">
+            @if (f.id && puede.borrar) {
+              <button type="button" class="ia-boton ia-boton--peligro crm-form-acciones__aparte" [disabled]="borrando()" (click)="borrar()" data-borrar>
+                {{ borrando() ? 'Borrando…' : 'Borrar' }}
+              </button>
+            }
+            <button type="button" class="ia-boton" (click)="cerrar()">Cancelar</button>
+            <button type="button" class="ia-boton ia-boton--primario" [disabled]="guardando()" (click)="guardar()" data-guardar>
+              {{ guardando() ? 'Guardando…' : 'Guardar' }}
+            </button>
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+}
+
+
+<!-- el saludo de la IA según el anuncio por el que llega la persona. -->
+<app-bienvenida-anuncio [promociones]="items()" />

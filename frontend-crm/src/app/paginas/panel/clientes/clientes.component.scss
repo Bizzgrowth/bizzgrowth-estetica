@@ -1,0 +1,260 @@
+// Campo del CRM (estándar): etiqueta arriba y caja de 50px.
+// Se toma el de Leads para que las dos pantallas midan igual; cuando exista la
+// clase global de campo (TABLERO F4-T02) este `@use` se cambia por ella.
+@use '../leads/campo';
+
+// Clientes (rediseño), mismo lenguaje que Leads:
+// - todo se acomoda al ancho del contenido, no al de la ventana (container
+//   query): con el sidebar abierto, un 1366 deja ~1030px útiles; plegado, ~1270;
+// - filtros en rejilla que reparte el ancho y «Quitar filtros» a la derecha;
+// - tabla a lo ancho; en un contenedor estrecho (celular) cada fila es una
+//   tarjeta, para no obligar a desplazar de lado a 390px.
+
+.clientes {
+  container: clientes / inline-size;
+}
+
+// Contenido de un botón con icono y texto. `matButton` mete lo que recibe en
+// su propia etiqueta interna y el icono en línea se apoyaba en la línea base,
+// unos píxeles por encima del texto. Mismo patrón que `.boton` de Leads.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Filtros ──────────────────────────────────────────────────────────────
+
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin-bottom: var(--crm-e4);
+}
+
+// Entre 1 y 5 campos según lo que traiga la lista. Celular (base): dos
+// columnas, el buscador a lo ancho y los selectores de dos en dos.
+.filtros__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-e4);
+}
+
+// Las etiquetas pueden saltar de línea: `crm-form-rejilla` (global) alinea las cajas con subgrid.
+
+.campo--buscar {
+  grid-column: 1 / -1;
+}
+
+@container clientes (max-width: 42.99rem) {
+  // Con un número impar de selectores, el último va a lo ancho en vez de
+  // quedarse solo en la mitad izquierda.
+  .filtros__campos > .campo:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+// Tableta y portátil estrecho: el buscador arriba y los selectores repartidos
+// en una sola fila (hasta cuatro de 10rem caben en 43rem).
+@container clientes (min-width: 43rem) {
+  .filtros__campos {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+}
+
+// Desde 60rem (1366 con el sidebar abierto y más) todo en una fila: el
+// buscador vale por dos porque es el que más se usa.
+@container clientes (min-width: 60rem) {
+  .filtros__campos {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .campo--buscar {
+    grid-column: span 2;
+  }
+}
+
+// Un filtro con valor se distingue sin abrirlo: borde y fondo del acento.
+.campo--activo .campo__caja {
+  border-color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+}
+
+.campo--activo .campo__etiqueta,
+.campo--activo .campo__icono {
+  color: var(--crm-acento-fuerte);
+}
+
+// La caja del buscador ya tiene su botón para borrar: se quita la «x» nativa
+// del navegador para que no salgan dos.
+.campo__control[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+// Acción dentro del campo (REGLAS.md): 40×40, sin fondo.
+.campo__accion {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-right: -0.5rem; // pega la acción al borde sin cambiar el relleno de la caja
+  padding: 0;
+  color: var(--crm-campo-accion);
+  background: none;
+  border: 0;
+  border-radius: var(--crm-radio-m);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+// Conteo a la izquierda; «Quitar filtros» siempre a la derecha (con
+// `margin-left: auto` se queda allí aunque baje de línea). El alto mínimo es
+// el del botón: al aparecer «Quitar filtros», la lista de abajo no salta.
+.filtros__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e3);
+  min-height: 2.5rem;
+}
+
+.filtros__conteo {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.filtros__limpiar {
+  margin-left: auto;
+}
+
+// ── Lista ────────────────────────────────────────────────────────────────
+
+.celda__falta {
+  color: var(--crm-texto-tenue);
+  font-style: italic;
+}
+
+// WhatsApp (frente A, demo).
+.celda-whatsapp {
+  // QA #25: la etapa y el detalle saltan de línea en vez de ensanchar la tabla.
+  min-width: 12rem;
+  white-space: normal;
+}
+
+.etapa {
+  display: inline-block;
+  margin-right: var(--crm-e2);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-acento-suave);
+  color: var(--crm-acento-fuerte);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.celda-whatsapp__detalle {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+// Contenedor estrecho (celular y ventanas partidas): la tabla de siete
+// columnas no cabe sin desplazar de lado, así que cada fila pasa a ser una
+// tarjeta: nombre y estado arriba, los datos con su rótulo debajo y las
+// acciones al final, a la derecha. La cabecera se oculta a la vista pero no a
+// los lectores de pantalla.
+// QA #25: a 1024 con el menú plegado la tabla de siete columnas pasaba del ancho (acciones fuera, r=1047):
+// por debajo de 60rem de contenido van tarjetas.
+@container clientes (max-width: 59.99rem) {
+  .tabla-desplazable {
+    max-height: none; // en el celular desplaza la página, no una caja dentro
+  }
+
+  .tabla,
+  .tabla tbody {
+    display: block;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tabla .tabla__fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--crm-e1) var(--crm-e3);
+    padding: var(--crm-e3) var(--crm-e4);
+    border-bottom: 1px solid var(--crm-borde-suave);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .tabla .tabla__fila > .celda {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .tabla .tabla__fila > .celda--nombre {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    overflow-wrap: anywhere;
+  }
+
+  .tabla .tabla__fila > .celda--estado {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .tabla .tabla__fila > .celda[data-rotulo] {
+    grid-column: 1 / -1;
+    font-size: 0.8125rem;
+
+    &::before {
+      content: attr(data-rotulo) ': ';
+      font-weight: 600;
+      color: var(--crm-campo-etiqueta);
+    }
+  }
+
+  .tabla .tabla__fila > .celda--acciones {
+    grid-column: 1 / -1;
+    justify-self: end;
+    margin-top: calc(var(--crm-e1) * -1);
+  }
+
+  // Sin acciones (rol de solo lectura) la celda vacía no deja hueco.
+  .tabla .tabla__fila > .celda--acciones:empty {
+    display: none;
+  }
+}

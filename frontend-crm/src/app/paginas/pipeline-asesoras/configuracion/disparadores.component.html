@@ -1,0 +1,228 @@
+<!-- Las reglas «Cuando… entonces…», cada una en una frase. Organizan; el editor dice qué hace cada una antes de guardar. -->
+@if (puedeConfigurar) {
+  <section class="crm-tarjeta eq-seccion" aria-labelledby="eq-disparadores-titulo" data-prueba="disparadores">
+    @if (parte() !== 'registro') {
+    <header class="eq-seccion__cabecera">
+      <div class="eq-seccion__texto">
+        <h2 class="eq-seccion__titulo" id="eq-disparadores-titulo">Reglas</h2>
+        <p class="eq-seccion__ayuda">
+          Cada regla dice «Cuando pasa algo, entonces el CRM hace esto». Ejemplo: si un cliente lleva 3 días sin responder, pasa a
+          Seguimiento y la asesora ve una nota para escribirle.
+        </p>
+      </div>
+      @if (!cargando() && !fallo()) {
+        <button matButton="filled" type="button" data-prueba="nueva-regla" (click)="nueva()">
+          <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Nueva regla</span>
+        </button>
+      }
+    </header>
+    }
+
+    @if (fallo(); as mensaje) {
+      <app-estado-vacio
+        icono="error"
+        variante="error"
+        titulo="No pudimos cargar las reglas"
+        [descripcion]="mensaje"
+        textoAccion="Reintentar"
+        data-prueba="fallo-disparadores"
+        (accion)="cargar()"
+      />
+    } @else if (cargando()) {
+      <app-cargando-marca variante="linea" texto="Cargando las reglas…" />
+    } @else {
+      @if (parte() !== 'registro') {
+      @if (estado(); as e) {
+        @if (e.encendidos && !e.lecturaChatwoot && e.conectandoChatwoot) {
+          <p class="eq-aviso eq-aviso--encendidas" role="status" data-prueba="conectando">
+            <app-icono nombre="informacion" [tamanoIcono]="18" />
+            <span>Conectando con Chatwoot… tarda unos minutos; luego las reglas actúan solas.</span>
+          </p>
+        } @else if (e.encendidos && !e.lecturaChatwoot) {
+          <p class="eq-aviso" role="status" data-prueba="sin-lectura">
+            <app-icono nombre="alerta" [tamanoIcono]="18" />
+            <span>El CRM no se está comunicando con Chatwoot: las reglas actuarán cuando vuelva la conexión.</span>
+          </p>
+        }
+      }
+      @if (!estado()?.conectandoChatwoot && opciones().aviso; as aviso) {
+        <p class="eq-aviso" role="status" data-prueba="aviso-opciones">
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>{{ aviso }}</span>
+        </p>
+      }
+
+      <ul class="eq-acciones">
+        @for (d of disparadores(); track d.id) {
+          <li class="eq-accion" data-prueba="disparador" [attr.data-disparador]="d.id" [class.eq-accion--inactiva]="!d.activo">
+            <div class="eq-accion__texto">
+              <span class="eq-accion__nombre">
+                {{ d.nombre }}
+                @if (!d.activo) {
+                  <span class="crm-badge">Pausada</span>
+                }
+              </span>
+              <span class="eq-accion__detalle" data-prueba="frase-regla">{{ frase(d) }}{{ veces(d) }}</span>
+              @if (corridas(d); as texto) {
+                <span class="eq-accion__detalle eq-tabla__suave" data-prueba="corridas-regla">{{ texto }}</span>
+              }
+              <!-- El WhatsApp de la regla que hoy no saldría (Meta rechazó el texto, falta aprobarlo…): se dice aquí. -->
+              @for (aviso of avisosWhatsapp(d); track aviso) {
+                <span class="eq-accion__aviso" data-prueba="aviso-whatsapp-regla">
+                  <app-icono nombre="alerta" [tamanoIcono]="14" />
+                  El WhatsApp no sale: {{ aviso }}
+                </span>
+              }
+            </div>
+            <div class="eq-accion__botones">
+              <button matButton type="button" data-prueba="editar" (click)="editar(d)">Cambiar o probar</button>
+              <button matButton type="button" class="eq-accion__alternar" data-prueba="alternar" (click)="alternar(d)">
+                {{ d.activo ? 'Pausar' : 'Activar' }}
+              </button>
+              <button
+                matButton
+                type="button"
+                class="eq-boton--peligro"
+                data-prueba="borrar"
+                [attr.aria-label]="'Borrar la regla ' + d.nombre"
+                (click)="borrar(d)"
+              >
+                <span class="boton"><app-icono nombre="eliminar" [tamanoIcono]="16" />Borrar</span>
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="eq-vacia" data-prueba="sin-disparadores">No hay reglas. Empieza con una receta de arriba o con «Nueva regla».</li>
+        }
+      </ul>
+
+      <!-- ── Probar con un texto ── -->
+      <form class="eq-prueba" data-prueba="probar" (submit)="probar($event)">
+        <div class="eq-etiqueta-ayuda">
+          <h3 class="eq-subtitulo">Probar con un texto</h3>
+          <app-ayuda tema="probar con un texto" [texto]="ayuda.probar" />
+        </div>
+        <div class="eq-form crm-form-rejilla">
+          <div class="campo">
+            <label class="campo__etiqueta" for="dsp-prueba-texto">Mensaje de ejemplo</label>
+            <div class="campo__caja">
+              <textarea id="dsp-prueba-texto" class="campo__control eq-texto-largo" name="texto" rows="2" [attr.maxlength]="textoPruebaMax" placeholder="Hola, ¿cuánto cuesta la asesoría?"></textarea>
+            </div>
+          </div>
+          @if (opciones().lineas.length > 0) {
+            <div class="campo">
+              <label class="campo__etiqueta" for="dsp-prueba-linea">Línea</label>
+              <div class="campo__caja">
+                <app-selector id="dsp-prueba-linea" class="campo__control campo__control--select" name="lineaId">
+                  <app-opcion value="">Cualquier línea</app-opcion>
+                  @for (l of opciones().lineas; track l.id) {
+                    <app-opcion [value]="l.id">{{ l.nombre }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            </div>
+          }
+        </div>
+        <div class="crm-form-acciones">
+          <button matButton="outlined" type="submit" [disabled]="probando()">Probar</button>
+        </div>
+        @if (prueba(); as r) {
+          <div role="status" data-prueba="resultado-prueba">
+            @if (r.coinciden.length === 0) {
+              <p class="eq-seccion__ayuda">Con ese texto no se cumple ninguna regla de palabras ({{ r.probados }} probadas).</p>
+            } @else {
+              <p class="eq-seccion__ayuda">Se cumplirían:</p>
+              <ul class="eq-prueba__resultado">
+                @for (c of r.coinciden; track c.disparadorId) {
+                  <li data-prueba="coincide">
+                    <strong>{{ c.nombre }}</strong> ({{ c.palabras.join(', ') }}) → {{ nombreAccion[c.accion] }}{{ c.conCondiciones ? ' · sus condiciones de «y además» se miran al actuar' : '' }}{{ c.activo ? '' : ' · está pausada' }}
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </form>
+
+      }
+
+      <!-- ── Registro ── -->
+      @if (parte() !== 'reglas') {
+      <div class="eq-registro">
+        <header class="eq-seccion__cabecera">
+          <div class="eq-seccion__texto">
+            @if (parte() === 'registro') {
+              <h2 class="eq-seccion__titulo" id="eq-disparadores-titulo">Lo que hicieron las reglas</h2>
+            } @else {
+              <h3 class="eq-subtitulo">Lo que hicieron las reglas</h3>
+            }
+            <p class="eq-seccion__ayuda">Se actualiza cada minuto. Guarda la palabra o la condición, no lo que escribió el cliente.</p>
+          </div>
+          <div class="campo eq-seccion__filtro" [class.campo--activo]="filtroRegistro()">
+            <label class="campo__etiqueta" for="dsp-filtro-registro">Estado</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="filtro" [tamanoIcono]="18" />
+              <app-selector id="dsp-filtro-registro" class="campo__control campo__control--select" data-prueba="filtro-registro-disparadores" (cambio)="filtrarRegistro($event)">
+                <app-opcion value="">Todos</app-opcion>
+                @for (estadoRegistro of estadosRegistro; track estadoRegistro) {
+                  <app-opcion [value]="estadoRegistro">{{ etiquetaEstado(estadoRegistro) }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        </header>
+        @if (falloRegistro(); as mensaje) {
+          <p class="eq-aviso eq-aviso--error" role="status">
+            <app-icono nombre="alerta" [tamanoIcono]="18" />
+            <span>No pudimos cargar el registro: {{ mensaje }}</span>
+            <button matButton type="button" class="eq-aviso__accion" (click)="reintentarRegistro()">Reintentar</button>
+          </p>
+        }
+        @if (registro().length === 0) {
+          <app-estado-vacio
+            class="eq-vacio"
+            icono="sin-datos"
+            titulo="Ninguna regla ha actuado"
+            [descripcion]="filtroRegistro() ? 'Ninguno con ese estado. Cambia el filtro para ver los demás.' : 'Aparece aquí cada vez que una regla activa actúa.'"
+            data-prueba="registro-disparadores-vacio"
+          />
+        } @else {
+          <div class="eq-tabla-caja">
+            <div class="tabla-desplazable">
+              <table class="tabla eq-tabla eq-tabla--etiquetas">
+                <thead>
+                  <tr>
+                    <th scope="col">Cuándo</th>
+                    <th scope="col">Regla</th>
+                    <th scope="col">Por qué</th>
+                    <th scope="col">Conversación</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Detalle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (fila of registro(); track fila.id) {
+                    <tr data-prueba="fila-registro-disparadores" [attr.data-estado]="fila.estado">
+                      <td class="celda-fecha crm-cifra">{{ fecha(fila.creadoEn) }}</td>
+                      <td class="celda-accion">
+                        <span class="recorte eq-tabla__fuerte" [title]="fila.nombre">{{ fila.nombre }}</span>
+                        <span class="eq-tabla__suave">{{ nombreAccion[fila.accion] }}</span>
+                      </td>
+                      <td class="celda-donde"><span class="recorte" [title]="fila.detalle">{{ fila.detalle }}</span></td>
+                      <td class="celda-conversacion crm-cifra" data-etiqueta="Conversación">{{ fila.conversacionId ?? '—' }}</td>
+                      <td class="celda-estado"><app-badge-estado [etiqueta]="etiquetaEstado(fila.estado)" [tonoBadge]="tonoEstado(fila.estado)" /></td>
+                      <td class="celda-error" data-etiqueta="Detalle">
+                        <span class="eq-tabla__error" [title]="detalleFila(fila)">{{ detalleFila(fila) }}</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+      }
+    }
+  </section>
+}

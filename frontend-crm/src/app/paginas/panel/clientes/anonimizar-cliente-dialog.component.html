@@ -1,0 +1,121 @@
+<form class="an" data-prueba="anonimizar-cliente" (submit)="anonimizar($event)">
+  <div class="an__icono" aria-hidden="true"><app-icono nombre="alerta" [tamanoIcono]="22" /></div>
+  <h2 class="an__titulo" mat-dialog-title>Anonimizar a {{ datos.nombre }}</h2>
+  <mat-dialog-content class="an__contenido">
+    <p class="an__texto">
+      Para cuando un cliente pide que borremos sus datos y tiene pagos u órdenes que el negocio debe conservar. Se borran
+      sus datos personales y se conserva lo contable y lo de su atención, sin su nombre.
+    </p>
+
+    @switch (estado()) {
+      @case ('cargando') {
+        <p class="an__texto" data-prueba="cargando">Revisando la ficha…</p>
+      }
+      @case ('fallo') {
+        <p class="an__aviso an__aviso--error" role="alert" data-prueba="aviso">
+          <app-icono nombre="alerta" [tamanoIcono]="18" /><span>{{ error() }}</span>
+        </p>
+      }
+      @case ('listo') {
+        @if (vista(); as v) {
+          @if (v.anonimizacion) {
+            <p class="an__aviso" data-prueba="ya-anonimizada">
+              <app-icono nombre="informacion" [tamanoIcono]="18" /><span>Este cliente ya está anonimizada.</span>
+            </p>
+          } @else if (v.bloqueo) {
+            <p class="an__aviso an__aviso--error" role="alert" data-prueba="bloqueo">
+              <app-icono nombre="alerta" [tamanoIcono]="18" /><span>{{ v.bloqueo }}</span>
+            </p>
+          } @else {
+            <div class="an__columnas">
+              <section class="an__bloque an__bloque--borra" data-prueba="se-borra">
+                <h3 class="an__subtitulo">Se borra</h3>
+                <ul class="an__lista">
+                  @for (linea of seBorra(); track linea) {
+                    <li>{{ linea }}</li>
+                  }
+                </ul>
+              </section>
+              <section class="an__bloque" data-prueba="se-conserva">
+                <h3 class="an__subtitulo">Se conserva, sin sus datos</h3>
+                <ul class="an__lista">
+                  @for (linea of seConserva(); track linea) {
+                    <li>{{ linea }}</li>
+                  }
+                  <li data-prueba="historia-negocio">
+                    Su ficha del cliente: la ley obliga a conservarla y aquí no se toca. El CRM no guarda
+                    ficha del cliente.
+                  </li>
+                </ul>
+              </section>
+            </div>
+
+            @if (v.chatwootConectado) {
+              <p class="an__aviso" data-prueba="aviso-chatwoot">
+                <app-icono nombre="informacion" [tamanoIcono]="18" />
+                <span>
+                  Se borran sus conversaciones y fotos de Chatwoot. Los comprobantes que ya están en Pagos se conservan; si
+                  alguno solo está en el chat, descárgalo antes.
+                </span>
+              </p>
+            }
+
+            <p class="an__resumen" data-prueba="resumen">
+              Cuando confirmes, nadie podrá encontrarla por su nombre, celular, documento o correo: ni en el CRM, ni en las
+              exportaciones, ni el asistente de IA. <strong>No se puede deshacer.</strong>
+            </p>
+
+            <div class="campo">
+              <label class="campo__etiqueta" for="an-motivo">Motivo</label>
+              <div class="campo__caja campo__caja--area">
+                <textarea
+                  id="an-motivo"
+                  class="campo__control"
+                  rows="3"
+                  data-prueba="motivo"
+                  [maxLength]="motivoMax"
+                  [value]="motivo()"
+                  (input)="escribirMotivo($event)"
+                ></textarea>
+              </div>
+              <p class="an__ayuda">
+                Queda en la auditoría con tu nombre y la fecha. Por ejemplo: «Lo pidió por WhatsApp; respondimos su solicitud
+                el mismo día».
+              </p>
+            </div>
+
+            <div class="campo">
+              <label class="campo__etiqueta" for="an-confirmacion">Escribe {{ palabra }} para confirmar</label>
+              <div class="campo__caja">
+                <input
+                  id="an-confirmacion"
+                  class="campo__control"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  data-prueba="confirmacion"
+                  [value]="confirmacion()"
+                  (input)="escribirConfirmacion($event)"
+                />
+              </div>
+            </div>
+
+            @if (error(); as texto) {
+              <p class="an__aviso an__aviso--error" role="alert" data-prueba="aviso">
+                <app-icono nombre="alerta" [tamanoIcono]="18" /><span>{{ texto }}</span>
+              </p>
+            }
+          }
+        }
+      }
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end" class="an__acciones">
+    <button matButton type="button" data-prueba="cancelar" (click)="cerrar()">{{ puedeAnonimizar() || estado() === 'cargando' ? 'Cancelar' : 'Cerrar' }}</button>
+    @if (puedeAnonimizar()) {
+      <button matButton="filled" type="submit" class="an__peligro" data-prueba="confirmar-anonimizar" [disabled]="!listo()">
+        {{ guardando() ? 'Anonimizando…' : 'Anonimizar' }}
+      </button>
+    }
+  </mat-dialog-actions>
+</form>

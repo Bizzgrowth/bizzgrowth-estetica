@@ -1,0 +1,36 @@
+@use '../formulario-conector';
+
+:host {
+  display: block;
+}
+
+// El panel que se despliega en la fila no pasa del ancho de la fila: sin esto, en el celular los campos se salen por
+// la derecha (la columna de la fila toma el ancho mínimo del formulario).
+[panel] {
+  min-width: 0;
+}
+
+.mp-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.mp-copiar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  min-width: 0;
+}
+
+.mp-copiar__valor {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}

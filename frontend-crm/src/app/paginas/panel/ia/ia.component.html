@@ -1,0 +1,195 @@
+<div class="ia-marco">
+  <!-- En el celular el menú interno no cabe al lado: un selector arriba, con la sección abierta a la vista. -->
+  <div class="ia-selector">
+    <label class="ia-selector__etiqueta" for="ia-selector-seccion">Sección</label>
+    <app-selector [valor]="seccionActual()" id="ia-selector-seccion" class="ia-selector__lista" data-selector-seccion (cambio)="irASeccion($event)">
+      @for (grupo of grupos(); track grupo.titulo) {
+        <app-grupo-opciones [label]="grupo.titulo">
+          @for (entrada of grupo.entradas; track entrada.ruta) {
+            <app-opcion [value]="entrada.ruta">
+              {{ entrada.titulo }}{{ cambiada(entrada) ? ' (con cambios)' : '' }}
+            </app-opcion>
+          }
+        </app-grupo-opciones>
+      }
+    </app-selector>
+  </div>
+
+  <!-- Menú interno: una entrada por grupo, solo con las secciones que el rol puede abrir (mismos permisos que el backend). -->
+  <nav class="ia-menu" aria-label="Secciones de Inteligencia artificial" data-menu-ia>
+    <p class="ia-menu__categoria">Inteligencia artificial</p>
+    <ul class="ia-menu__lista">
+      @for (grupo of grupos(); track grupo.titulo) {
+        <li>
+          <a
+            class="ia-menu__enlace"
+            [class.ia-menu__enlace--activo]="grupoActual()?.titulo === grupo.titulo && grupo.entradas.length === 1"
+            [class.ia-menu__enlace--padre]="grupoActual()?.titulo === grupo.titulo && grupo.entradas.length > 1"
+            [routerLink]="grupo.entradas[0].ruta"
+            [attr.aria-current]="grupoActual()?.titulo === grupo.titulo ? (grupo.entradas.length === 1 ? 'page' : 'location') : null"
+            [attr.data-grupo-ia]="grupo.titulo"
+          >
+            <app-icono [nombre]="grupo.icono" [tamanoIcono]="16" />
+            <span class="ia-menu__texto">{{ grupo.titulo }}</span>
+            @if (grupoCambiado(grupo)) {
+              <span class="ia-menu__punto" title="Con cambios sin publicar" aria-label="con cambios sin publicar" data-cambiada></span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <div class="ia-cuerpo">
+    <!-- las secciones del grupo abierto, como pestañas. -->
+    @if (grupoActual(); as g) {
+      @if (g.entradas.length > 1) {
+        <nav class="ia-pestanas-grupo" [attr.aria-label]="g.titulo" data-pestanas-ia>
+          @for (entrada of g.entradas; track entrada.ruta) {
+            <a
+              class="ia-pestanas-grupo__pestana"
+              [routerLink]="entrada.ruta"
+              routerLinkActive="ia-pestanas-grupo__pestana--activa"
+              ariaCurrentWhenActive="page"
+              [attr.data-entrada]="entrada.ruta"
+            >
+              {{ entrada.titulo }}
+              @if (cambiada(entrada)) {
+                <span class="ia-menu__punto" title="Con cambios sin publicar" aria-label="con cambios sin publicar" data-cambiada></span>
+              }
+            </a>
+          }
+        </nav>
+      }
+    }
+    <div class="ia-contenido">
+      <router-outlet />
+    </div>
+
+    <!-- La barra del borrador va al final, después del formulario y su «Guardar»: «Publicar…» queda junto a él. Solo en
+         las secciones con borrador: donde todo aplica al instante, un «Publicar…» al lado de «Guardar» confunde. -->
+    @if (permisos().gestionar && barraVisible()) {
+      <section
+        class="ia-barra"
+        [class.ia-barra--cambios]="estado.hayCambios()"
+        [class.ia-barra--escribiendo]="escribiendo()"
+        [class.ia-barra--publicando]="panelPublicar()"
+        aria-label="Borrador y publicación"
+        data-barra-borrador
+      >
+        <div class="ia-barra__estado">
+          @if (estado.resumen(); as r) {
+            @if (r.borrador.hayCambios) {
+              <span class="ia-barra__punto ia-barra__punto--aviso" aria-hidden="true"></span>
+              <p class="ia-barra__texto" data-estado-borrador="cambios">
+                <strong>Hay cambios sin publicar.</strong>
+                <span class="ia-barra__detalle"> La IA sigue con la versión {{ r.publicada.version }}.</span>
+              </p>
+            } @else {
+              <span class="ia-barra__punto" aria-hidden="true"></span>
+              <p class="ia-barra__texto" data-estado-borrador="al-dia">
+                @if (r.publicada.version > 0) {
+                  <strong>Todo publicado.</strong>
+                  <!-- QA (6): en el celular basta con la versión; la fecha y quién, en el historial. -->
+                  <span class="ia-barra__corto"> Versión {{ r.publicada.version }}.</span>
+                  <span class="ia-barra__detalle">
+                    La IA usa la versión {{ r.publicada.version }}
+                    @if (r.publicada.publicadaEn) {
+                      , publicada el {{ fecha(r.publicada.publicadaEn) }}@if (r.publicada.publicadaPor) { por {{ quienPublico(r.publicada.publicadaPor) }}}.
+                    }
+                  </span>
+                } @else {
+                  <strong>Nunca se ha publicado.</strong><span class="ia-barra__detalle"> La IA usa sus valores por defecto.</span>
+                }
+              </p>
+            }
+          } @else if (estado.errorResumen(); as e) {
+            <p class="ia-barra__texto" role="alert">{{ e }}</p>
+          } @else {
+            <p class="ia-barra__texto">Cargando…</p>
+          }
+        </div>
+        <div class="ia-barra__acciones">
+          <a class="ia-boton ia-boton--chico ia-barra__icono" routerLink="historial-de-versiones" data-ir-historial aria-label="Historial de versiones" title="Historial de versiones">
+            <app-icono nombre="refrescar" [tamanoIcono]="14" /><span class="ia-barra__rotulo">Historial<span class="ia-barra__largo"> de versiones</span></span>
+          </a>
+          @if (permisos().gestionar) {
+            <button type="button" class="ia-boton ia-boton--chico ia-barra__icono" data-descartar [disabled]="!estado.hayCambios()" (click)="descartar()" aria-label="Descartar los cambios sin publicar" title="Descartar los cambios sin publicar">
+              <app-icono class="ia-barra__solo-celular" nombre="eliminar" [tamanoIcono]="14" /><span class="ia-barra__rotulo">Descartar</span>
+            </button>
+            <button type="button" class="ia-boton ia-boton--chico ia-boton--primario" data-publicar [disabled]="!estado.hayCambios()" (click)="abrirPublicar()">
+              Publicar…
+            </button>
+          }
+        </div>
+      </section>
+
+      @if (panelPublicar()) {
+        <section #panelPublicar class="ia-publicar crm-tarjeta" aria-labelledby="ia-publicar-titulo" data-panel-publicar>
+          <h2 id="ia-publicar-titulo" class="ia-tarjeta__titulo">Publicar los cambios</h2>
+          <p class="ia-suave">La IA los usa desde su siguiente respuesta. Siempre puedes volver a una versión anterior.</p>
+
+          @if (estado.seccionSinGuardar(); as s) {
+            <p class="ia-banda ia-banda--aviso" role="alert" data-aviso-sin-guardar>
+              <app-icono nombre="alerta" [tamanoIcono]="16" />
+              <span>Tienes cambios sin guardar en «{{ s }}». Guárdalos antes de publicar o no entran en esta versión.</span>
+            </p>
+          }
+
+          @if (cambios(); as lista) {
+            @if (lista.length === 0) {
+              <p class="ia-suave" data-sin-cambios>No hay cambios que publicar.</p>
+            } @else {
+              <div class="ia-publicar__cambios" data-lista-cambios>
+                @for (g of cambiosPorSeccion(); track g.seccion) {
+                  <div>
+                    <h3 class="ia-subtitulo">{{ tituloSeccion(g.seccion) }}</h3>
+                    <ul class="ia-detalles">
+                      @for (c of g.lista; track $index) {
+                        @let d = describir(c);
+                        <li><strong>{{ d.titulo }}</strong>: {{ d.detalle }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </div>
+            }
+          } @else if (!errorPublicar()) {
+            <p class="ia-suave">Buscando qué cambió…</p>
+          }
+
+          <div class="campo">
+            <div class="campo__fila">
+              <label class="campo__etiqueta" for="ia-nota">Nota de la versión (opcional)</label>
+              <span class="campo__contador" [class.campo__contador--pasado]="nota().length > maximoNota">Quedan {{ maximoNota - nota().length }}</span>
+            </div>
+            <div class="campo__caja campo__caja--area">
+              <textarea id="ia-nota" class="campo__input ia-publicar__nota" rows="2" [value]="nota()" placeholder="Por ejemplo: «Nuevo tono y protocolo de factura»" (input)="escribirNota($event)"></textarea>
+            </div>
+          </div>
+
+          @if (errorPublicar(); as e) {
+            <p class="ia-banda ia-banda--error" role="alert" data-error-publicar>
+              <app-icono nombre="error" [tamanoIcono]="16" />
+              <span>{{ e }}</span>
+            </p>
+          }
+
+          <div class="ia-acciones">
+            <button type="button" class="ia-boton" (click)="cerrarPublicar()">Cancelar</button>
+            <button
+              type="button"
+              class="ia-boton ia-boton--primario"
+              data-confirmar-publicar
+              [disabled]="publicando() || !cambios()?.length || nota().length > maximoNota"
+              (click)="publicar()"
+            >
+              {{ publicando() ? 'Publicando…' : 'Publicar ahora' }}
+            </button>
+          </div>
+        </section>
+      }
+    }
+
+  </div>
+</div>

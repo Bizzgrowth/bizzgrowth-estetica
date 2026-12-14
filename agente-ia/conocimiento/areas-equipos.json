@@ -1,0 +1,7 @@
+{
+  "areas": {
+    "general": { "equipo": "[EJEMPLO] Equipo general", "descripcion": "Área de los servicios de ejemplo; renómbrala y crea las tuyas." }
+  },
+  "areas_sin_anotar": [],
+  "tratamientos_sin_area_en_el_cerebro": {}
+}

@@ -1,0 +1,381 @@
+// Rejilla del calendario de la agenda (Día y Semana).
+//
+// Los colores van con los tokens de la agenda (`_crm.scss`, los agrega la
+// geometría y el bloque de cita) y con su valor de respaldo, para que la
+// rejilla se vea igual aunque el token todavía no exista.
+
+:host {
+  display: block;
+  min-width: 0;
+
+  // ~56 px. A 12 px, «12:00» en cifras tabulares mide unos 35 px: con los 8 px
+  // de margen derecho son ~43 px, y la pastilla de la hora actual (4 px de
+  // relleno por lado) ~45 px. Caben los dos sin ensanchar la columna.
+  --rejilla-ancho-horas: 3.5rem;
+  --rejilla-borde: var(--crm-agenda-borde, #efe4e4);
+  // La media hora, más tenue que la hora: la misma línea con menos opacidad.
+  --rejilla-borde-media: color-mix(in srgb, var(--crm-agenda-borde, #efe4e4) 50%, transparent);
+  --rejilla-ahora: var(--crm-agenda-ahora, #ad721c);
+  --rejilla-activo: var(--crm-agenda-activo-fondo, #f6e4ea);
+  --rejilla-no-disponible: var(--crm-agenda-fondo, #fdfaf7);
+  --rejilla-hora-texto: var(--crm-agenda-texto-suave, #66535a);
+}
+
+// Tarjeta blanca de esquinas de 14 px que se desplaza por dentro. El alto
+// máximo lo puede fijar la página (`--rejilla-alto-max`); por defecto, lo que
+// queda de pantalla bajo la cabecera y los filtros.
+.rejilla {
+  position: relative;
+  max-height: var(--rejilla-alto-max, calc(100dvh - 13rem));
+  min-height: 16rem;
+  overflow: auto;
+  background-color: var(--crm-superficie, #fff);
+  border: 1px solid var(--rejilla-borde);
+  border-radius: 14px;
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+// Ancho del contenido: si las columnas no caben en su mínimo, la tabla crece y
+// la tarjeta muestra scroll horizontal.
+.rejilla__tabla {
+  display: grid;
+  grid-template-rows: auto auto;
+  min-width: fit-content;
+}
+
+//**** Fila de cabeceras (fija arriba) ****//
+
+.rejilla__esquina,
+.rejilla__cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  grid-row: 1;
+  background-color: var(--crm-superficie, #fff);
+  border-bottom: 1px solid var(--rejilla-borde);
+}
+
+// La esquina es fija en las dos direcciones: va por encima de todo.
+.rejilla__esquina {
+  left: 0;
+  z-index: 4;
+  grid-column: 1;
+}
+
+.rejilla__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-left: 1px solid var(--rejilla-borde);
+}
+
+.rejilla__cabecera--hoy {
+  background-color: var(--rejilla-activo);
+}
+
+.rejilla__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.rejilla__foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rejilla__quien {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rejilla__nombre,
+.rejilla__especialidad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rejilla__nombre {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+}
+
+.rejilla__especialidad {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--crm-texto-suave);
+}
+
+.rejilla__conteo {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  white-space: nowrap;
+}
+
+// Semana: nombre del día, número (círculo azul si es hoy) y «Hoy».
+.rejilla__dia-nombre {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--crm-texto-suave);
+}
+
+.rejilla__dia-numero {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.rejilla__dia-numero--hoy {
+  color: #fff;
+  background-color: var(--crm-acento);
+}
+
+.rejilla__hoy {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-acento);
+}
+
+// «Sin horario · Configurar» va en su propia línea, bajo el nombre.
+.rejilla__sin-horario {
+  flex-basis: 100%;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-aviso);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+// En Semana caben siete columnas angostas: el conteo baja bajo el número.
+.rejilla--semana .rejilla__cabecera {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  text-align: center;
+
+  .rejilla__conteo {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+//**** Columna de horas (fija a la izquierda) ****//
+
+.rejilla__horas {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  grid-row: 2;
+  grid-column: 1;
+  background-color: var(--crm-superficie, #fff);
+}
+
+// La etiqueta va justo debajo de su línea: centrada sobre ella, la primera
+// hora quedaría cortada por la fila de cabeceras.
+.rejilla__hora {
+  position: absolute;
+  right: var(--crm-e2);
+  margin-top: 0.125rem;
+  font-size: 0.75rem; // 12 px: el mínimo de REGLAS
+  font-weight: 600;
+  line-height: 1;
+  color: var(--rejilla-hora-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+// Hora actual: pastilla naranja a la altura de la línea, por encima de las horas.
+.rejilla__hora-ahora {
+  position: absolute;
+  right: 0.125rem;
+  z-index: 1;
+  padding: 0.0625rem 0.25rem;
+  transform: translateY(-50%);
+  border-radius: var(--crm-radio-pildora, 999px);
+  color: #fff;
+  background-color: var(--rejilla-ahora);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+//**** Columnas ****//
+
+// Las líneas son el fondo: una cada hora y otra más tenue cada media hora,
+// alineadas con la primera hora en punto del horario.
+.rejilla__columna {
+  position: relative;
+  grid-row: 2;
+  min-width: 0;
+  border-left: 1px solid var(--rejilla-borde);
+  background-image:
+    repeating-linear-gradient(to bottom, var(--rejilla-borde) 0 1px, transparent 1px var(--rejilla-hora)),
+    repeating-linear-gradient(to bottom, var(--rejilla-borde-media) 0 1px, transparent 1px calc(var(--rejilla-hora) / 2));
+  background-position:
+    0 var(--rejilla-desfase-hora),
+    0 var(--rejilla-desfase-media);
+}
+
+.rejilla__columna--hoy {
+  background-color: var(--rejilla-activo);
+}
+
+.rejilla__columna--agendable {
+  cursor: pointer;
+}
+
+// No disponible: rayado diagonal gris claro con el motivo arriba.
+.rejilla__zona {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 0;
+  overflow: hidden;
+  background-color: var(--rejilla-no-disponible);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--rejilla-borde) 80%, transparent) 6px 8px
+  );
+  cursor: not-allowed;
+}
+
+.rejilla__zona-motivo {
+  display: inline-block;
+  max-width: calc(100% - var(--crm-e2) * 2);
+  margin: var(--crm-e1) var(--crm-e2);
+  padding: 0 var(--crm-e1);
+  overflow: hidden;
+  border-radius: 4px;
+  background-color: var(--crm-superficie, #fff);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Reserva de la IA: gris, solo lectura. Fondo liso de la agenda (las zonas no
+// disponibles llevan rayado) con su borde y una marca a la izquierda en el gris
+// tenue del CRM, para leerse como bloque sin parecer una cita.
+.rejilla__reserva {
+  position: absolute;
+  inset-inline: 0.25rem;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 0.125rem var(--crm-e2);
+  border: 1px solid var(--crm-agenda-borde, #efe4e4);
+  border-left: 0; /* Aura: sin franja lateral de color */
+  border-radius: 6px;
+  background-color: var(--crm-agenda-fondo, #fdfaf7);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-agenda-texto-suave, #66535a);
+  cursor: default;
+}
+
+// El bloque de la cita llena esta caja; la posición la pone la rejilla.
+.rejilla__cita {
+  position: absolute;
+  inset-inline: 0.25rem;
+  z-index: 1;
+  display: flex;
+
+  > app-bloque-cita {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// Hueco libre bajo el ratón: borde punteado azul con «+ Agendar HH:MM».
+.rejilla__hueco {
+  position: absolute;
+  inset-inline: 0.25rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--crm-e2);
+  overflow: hidden;
+  border: 1.5px solid var(--crm-acento);
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--crm-acento) 6%, transparent);
+  color: var(--crm-acento);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: rejilla-hueco 120ms ease-out;
+}
+
+@keyframes rejilla-hueco {
+  from {
+    opacity: 0;
+  }
+}
+
+// Hora actual: línea naranja con un punto al inicio, por encima de todo lo de la columna.
+.rejilla__ahora {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  height: 2px;
+  margin-top: -1px;
+  background-color: var(--rejilla-ahora);
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -4px;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--rejilla-ahora);
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rejilla__hueco {
+    animation: none;
+  }
+}

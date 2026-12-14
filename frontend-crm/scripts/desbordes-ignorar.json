@@ -1,0 +1,19 @@
+[
+  {
+    "tipo": "tocable-chico",
+    "selector": "ayuda__boton",
+    "motivo": "El «?» de la ayuda va en línea con el rótulo del campo; misma excepción que _ia-celular.scss y _celular.scss."
+  },
+  {
+    "tipo": "tarjeta-estirada",
+    "ruta": "^/panel/agenda-ia",
+    "selector": "app-calendario-agenda-ia › div\\.rejilla › section\\.dia",
+    "motivo": "Semana de la Agenda de la IA: los siete días van alineados como columnas de un calendario; el domingo sin atención es un día más de la semana."
+  },
+  {
+    "tipo": "tarjeta-estirada",
+    "ruta": "^/panel/campanas",
+    "selector": "app-formulario-campana",
+    "motivo": "el «Mensaje» de «Nueva campaña» es un campo de texto de cinco líneas que empieza vacío; su altura es para escribir, no espacio sobrante."
+  }
+]

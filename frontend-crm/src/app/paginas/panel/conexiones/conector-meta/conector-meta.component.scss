@@ -1,0 +1,69 @@
+@use '../formulario-conector';
+@use '../lista-conexiones';
+
+// «Redes» en filas a todo lo ancho, una debajo de otra.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.cm-filas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+}
+
+.cm-paso {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--crm-texto-suave);
+  text-transform: uppercase;
+}
+
+.cm-enlace {
+  margin-left: var(--crm-e1);
+  font-weight: 600;
+  color: var(--crm-acento);
+}
+
+// lo que se pega en los avisos de Meta: etiqueta, valor que se parte y «Copiar», en una línea que se envuelve.
+.cm-avisos {
+  display: grid;
+  gap: var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie-tenue);
+}
+
+.cm-copiar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  min-width: 0;
+}
+
+.cm-copiar__etiqueta {
+  flex: 0 0 auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.cm-copiar__valor {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.cm-desconectar {
+  margin-inline-end: auto;
+  color: var(--crm-error);
+}

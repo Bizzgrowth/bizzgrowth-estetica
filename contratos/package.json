@@ -1,0 +1,12 @@
+{
+  "name": "@bizzgrowth-crm/contratos",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bizzgrowth/bizzgrowth-crm.git",
+    "directory": "contratos"
+  },
+  "private": true,
+  "types": "src/index.ts"
+}

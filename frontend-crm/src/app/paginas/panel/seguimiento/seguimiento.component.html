@@ -1,0 +1,301 @@
+<!-- Sin botón para volver a pedir: se refresca sola cada 60 s con la
+     pestaña visible y al volver a ella (core/shared/datos/recurso.ts). -->
+<app-cabecera-pagina
+  [titulo]="'SEGUIMIENTO.TITULO' | translate"
+  [descripcion]="'SEGUIMIENTO.DESCRIPCION' | translate"
+  diferencia="El pipeline sigue la venta hasta la cita. Seguimiento cuida al cliente después del servicio."
+  [enlaces]="[{ texto: 'Ir al «Pipeline»', ruta: '/panel/pipeline-asesoras' }]"
+/>
+
+<!-- 195: «Abrir los seguimientos solos», para quien configura los protocolos. -->
+<app-interruptores class="interruptores" pantalla="seguimiento" [ayuda]="null" />
+
+@if (cargando()) {
+  <app-cargando-marca />
+} @else if (fallo()) {
+  <app-estado-vacio
+    icono="error"
+    variante="error"
+    [titulo]="'SEGUIMIENTO.FALLO_TITULO' | translate"
+    [descripcion]="'SEGUIMIENTO.FALLO_MENSAJE' | translate"
+    [textoAccion]="'APP.REINTENTAR' | translate"
+    (accion)="reintentar()"
+  />
+} @else {
+  <div class="contenido" appAparecer>
+  <!-- Dos partes: el trabajo del día y la configuración de los protocolos, cada una en su pestaña. -->
+  <div class="pestanas" appDeslizable role="tablist" aria-label="Partes de Seguimiento" data-prueba="pestanas-seguimiento">
+    <button
+      type="button"
+      role="tab"
+      class="pestanas__opcion"
+      id="pestana-tareas"
+      aria-controls="panel-tareas"
+      [class.pestanas__opcion--activa]="vista() === 'tareas'"
+      [attr.aria-selected]="vista() === 'tareas'"
+      data-pestana="tareas"
+      (click)="verParte('tareas')"
+    >
+      Para hacer
+      <span class="contador crm-tabular" [class.contador--alerta]="pendientesUrgentes() > 0">{{ total() + csat().length }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="pestanas__opcion"
+      id="pestana-protocolos"
+      aria-controls="panel-protocolos"
+      [class.pestanas__opcion--activa]="vista() === 'protocolos'"
+      [attr.aria-selected]="vista() === 'protocolos'"
+      data-pestana="protocolos"
+      (click)="verParte('protocolos')"
+    >
+      Protocolos
+      <span class="contador crm-tabular">{{ plantillas().length }}</span>
+    </button>
+  </div>
+
+  @if (sinActualizar()) {
+    <p class="aviso-protocolos" role="status" data-sin-actualizar>
+      <app-icono nombre="alerta" [tamanoIcono]="16" />
+      No pudimos actualizar el seguimiento. Lo que ves es lo último que llegó.
+    </p>
+  }
+  @if (vista() === 'tareas') {
+  <div role="tabpanel" id="panel-tareas" aria-labelledby="pestana-tareas">
+  <!-- Los protocolos sin confirmar se dicen una vez, arriba, como nota (no alarma: se usan igual mientras tanto). -->
+  @if (sinConfirmar() > 0) {
+    <div class="nota-protocolos" role="note" data-prueba="nota-sin-confirmar">
+      <app-icono nombre="informacion" [tamanoIcono]="16" />
+      <span class="nota-protocolos__texto">{{ 'SEGUIMIENTO.PROTOCOLOS_SIN_CONFIRMAR' | translate: { total: sinConfirmar() } }}</span>
+      <button matButton type="button" class="nota-protocolos__accion" (click)="irAProtocolos()" data-prueba="ir-a-protocolos">Revisar protocolos</button>
+    </div>
+  }
+
+  @if (puedeVerCsat && csat().length > 0) {
+    <section class="bloque bloque--recuperacion">
+      <header class="bloque__cabecera">
+        <h2 class="bloque__titulo">{{ 'SEGUIMIENTO.CSAT_TITULO' | translate }}</h2>
+        <span class="contador contador--alerta crm-tabular">{{ csat().length }}</span>
+      </header>
+      <p class="bloque__ayuda">{{ 'SEGUIMIENTO.CSAT_AYUDA' | translate }}</p>
+      <ul class="lista-csat">
+        @for (encuesta of csat(); track encuesta.id) {
+          <li class="csat" [attr.data-csat]="encuesta.id">
+            <span class="csat__puntaje crm-tabular">{{ encuesta.puntaje }}/5</span>
+            <div class="csat__texto">
+              <span class="csat__cliente">{{ encuesta.cliente }}</span>
+              @if (encuesta.comentario) {
+                <span class="csat__comentario">{{ encuesta.comentario }}</span>
+              }
+              @if (encuesta.contactoHumanoAntesDe) {
+                <span class="csat__plazo" [class.csat__plazo--vencido]="vencido(encuesta.contactoHumanoAntesDe)">
+                  {{ vencido(encuesta.contactoHumanoAntesDe) ? 'Se pasó el plazo: llámala hoy' : 'Llamar antes de: ' + fechaHora(encuesta.contactoHumanoAntesDe) }}
+                </span>
+              }
+            </div>
+            <div class="csat__acciones">
+              @if (encuesta.clienteId && puedeVerFicha) {
+                <a matButton class="csat__boton" [routerLink]="['/panel/clientes']" [queryParams]="{ ficha: encuesta.clienteId }" data-prueba="csat-ficha">Ver ficha y teléfono</a>
+              }
+              @if (puedeEjecutar) {
+                <button matButton="filled" type="button" class="csat__boton" data-prueba="csat-llamada" [disabled]="atendiendo() === encuesta.id" (click)="yaLlame(encuesta)">Ya la llamé</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (total() === 0) {
+    <app-estado-vacio
+      icono="exito"
+      [titulo]="'SEGUIMIENTO.VACIO_TITULO' | translate"
+      [descripcion]="'SEGUIMIENTO.VACIO_MENSAJE' | translate"
+    />
+  } @else {
+    @for (grupo of grupos(); track grupo.clave) {
+      <section class="bloque" [class.bloque--urgente]="grupo.clave === 'escaladas'">
+        <header class="bloque__cabecera">
+          @if (grupo.clave === 'escaladas') {
+            <app-icono nombre="escalar" [tamanoIcono]="18" />
+          }
+          <h2 class="bloque__titulo">{{ grupo.titulo }}</h2>
+          <span
+            class="contador crm-tabular"
+            [class.contador--alerta]="grupo.clave === 'escaladas' || grupo.clave === 'vencidas'"
+          >
+            {{ grupo.tareas.length }}
+          </span>
+        </header>
+
+        <ul class="lista">
+          @for (tarea of grupo.tareas; track tarea.id) {
+            <li class="tarea">
+              <div class="tarea__cuerpo">
+                <div class="tarea__linea">
+                  <span class="tarea__cliente">{{ tarea.cliente }}</span>
+                  @if (tarea.esDemo) {
+                    <span class="tarea__demo" data-prueba="tarea-demo">Demostración</span>
+                  }
+                  <span class="tarea__tipo" [class]="'tarea__tipo--' + tarea.tipo">
+                    {{ etiquetaTipo(tarea.tipo) }}
+                  </span>
+                  @if (tarea.pideFoto) {
+                    <span class="tarea__foto" [matTooltip]="'SEGUIMIENTO.FOTO_AYUDA' | translate">
+                      {{ 'SEGUIMIENTO.PIDE_FOTO' | translate }}
+                    </span>
+                  }
+                </div>
+                <p class="tarea__detalle">
+                  {{ tarea.nombre }} · {{ tarea.protocolo }} · {{ fecha(tarea.objetivoEn) }}
+                </p>
+                @if (tarea.escalada && tarea.motivoEscalada) {
+                  <p class="tarea__escalada">
+                    <app-icono nombre="alerta" [tamanoIcono]="14" />
+                    {{ tarea.motivoEscalada }}
+                  </p>
+                  <p class="tarea__detalle" data-prueba="escalada-a">Le llega a: {{ aQuien(tarea) }}</p>
+                } @else if (tarea.pideFoto) {
+                  <p class="tarea__detalle">Si hay algo que mirar, se pasa a: {{ aQuien(tarea) }}</p>
+                }
+              </div>
+
+              @if (puedeEjecutar) {
+                <div class="tarea__acciones">
+                  @if (!tarea.escalada) {
+                    <button matButton type="button" (click)="escalar(tarea)">
+                      {{ 'SEGUIMIENTO.ESCALAR' | translate }}
+                    </button>
+                  }
+                  <button matButton="filled" type="button" (click)="completar(tarea)">
+                    {{ 'SEGUIMIENTO.COMPLETAR' | translate }}
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+
+  <p class="nota-regla">
+    <app-icono nombre="informacion" [tamanoIcono]="16" />
+    {{ 'SEGUIMIENTO.NOTA_REGLA' | translate }}
+  </p>
+  </div>
+  } @else {
+  <div role="tabpanel" id="panel-protocolos" aria-labelledby="pestana-protocolos">
+  <!-- un protocolo por servicio; el negocio los crea, edita, confirma y borra sin código. -->
+  <section class="bloque" aria-labelledby="protocolos-titulo" data-prueba="protocolos">
+    <header class="bloque__cabecera bloque__cabecera--acciones">
+      <!-- La pestaña ya dice «Protocolos» y cuántos hay: el título queda para los lectores de pantalla. -->
+      <h2 class="bloque__titulo visualmente-oculto" id="protocolos-titulo">Protocolos</h2>
+      @if (puedeAdministrar) {
+        <button matButton="filled" type="button" class="bloque__accion" data-prueba="nuevo-protocolo" (click)="nuevoProtocolo()">
+          <app-icono nombre="mas" [tamanoIcono]="16" />
+          Nuevo protocolo
+        </button>
+      }
+    </header>
+    <p class="bloque__ayuda">
+      Cada protocolo dice qué hacer y cuándo después de un servicio. Al marcarlo como hecho en la orden, las tareas del cliente salen arriba. Si cambias los pasos, quien ya empezó sigue con los suyos.
+    </p>
+    @if (plantillas().length === 0) {
+      <app-estado-vacio icono="exito" titulo="Sin protocolos" descripcion="Crea el primero con «Nuevo protocolo»." />
+    } @else {
+      <ul class="protocolos">
+        @for (protocolo of plantillas(); track protocolo.id) {
+          @let escala = escalaComun(protocolo);
+          @let conGuia = tieneGuia(protocolo);
+          <li class="protocolo" [attr.data-protocolo]="protocolo.codigo">
+            <!-- QA: misma cabecera en todas las tarjetas: nombre y marcas a la izquierda, acciones a la derecha
+                 (debajo, alineadas a la izquierda, si la tarjeta es angosta). -->
+            <div class="protocolo__cabecera">
+              <div class="protocolo__titulo">
+                <span class="protocolo__nombre">{{ protocolo.nombre }}</span>
+                <span class="protocolo__marcas">
+                  @if (protocolo.confirmadoPorNegocio) {
+                    <span class="protocolo__estado protocolo__estado--ok">Confirmado</span>
+                  } @else {
+                    <span class="protocolo__estado" data-prueba="por-confirmar">Sin confirmar</span>
+                  }
+                  <span class="protocolo__version crm-tabular">v{{ protocolo.version }}</span>
+                </span>
+              </div>
+              @if (puedeAdministrar) {
+                <div class="protocolo__acciones">
+                  @if (!protocolo.confirmadoPorNegocio) {
+                    <button
+                      matButton="filled"
+                      type="button"
+                      [disabled]="confirmando() === protocolo.id"
+                      (click)="confirmar(protocolo)"
+                      [matTooltip]="'Los pasos quedan como los del negocio. Se pueden seguir editando.'"
+                      data-prueba="confirmar-protocolo"
+                    >
+                      Confirmar
+                    </button>
+                  }
+                  <button matButton type="button" (click)="editarProtocolo(protocolo)" data-prueba="editar-protocolo">
+                    <app-icono nombre="editar" [tamanoIcono]="16" />
+                    Editar
+                  </button>
+                  @if (protocolo.codigo !== codigoGeneral) {
+                    <button matButton type="button" [disabled]="borrando() === protocolo.id" (click)="borrarProtocolo(protocolo)" data-prueba="borrar-protocolo">
+                      Borrar
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+            <p class="protocolo__abre">
+              @if (protocolo.servicioNombre) {
+                Se abre al marcar «{{ protocolo.servicioNombre }}» como hecho.
+              } @else if (protocolo.codigo === codigoGeneral) {
+                Se abre con los servicios que no tienen un protocolo propio.
+              } @else {
+                No se abre solo: edítalo y elige el servicio que lo abre.
+              }
+              @if (escala) {
+                <span class="protocolo__escala-comun" data-prueba="escala-comun">Si hay algo que mirar, pasa a: {{ etiquetaEscalar(escala) }}.</span>
+              }
+            </p>
+            <ol class="protocolo__pasos" [attr.aria-label]="'Calendario de ' + protocolo.nombre">
+              @for (hito of protocolo.hitos; track hito.id) {
+                <li class="protocolo__paso">
+                  <span class="protocolo__cuando crm-tabular">{{ cuando(hito.diasDesdeServicio) }}</span>
+                  <div class="protocolo__que">
+                    <div class="protocolo__linea">
+                      <span class="tarea__tipo" [class]="'tarea__tipo--' + hito.tipo">{{ etiquetaTipo(hito.tipo) }}</span>
+                      <span class="protocolo__paso-nombre">{{ hito.nombre }}</span>
+                      @if (hito.pideFoto) {
+                        <span class="tarea__foto">Pide foto</span>
+                      }
+                    </div>
+                    @if ((hito.escalarA ?? 'profesional') !== escala) {
+                      <span class="protocolo__escala">Si hay algo que mirar, pasa a: {{ etiquetaEscalar(hito.escalarA ?? 'profesional') }}</span>
+                    }
+                    @if (guiaAbierta().has(protocolo.id) && hito.guiaMensaje) {
+                      <span class="protocolo__guia" data-prueba="guia-paso">{{ hito.guiaMensaje }}</span>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+            @if (conGuia) {
+              <button type="button" class="protocolo__ver-guia" [attr.aria-expanded]="guiaAbierta().has(protocolo.id)" (click)="alternarGuia(protocolo.id)" data-prueba="ver-guia">
+                {{ guiaAbierta().has(protocolo.id) ? 'Ocultar qué se le dice' : 'Ver qué se le dice al cliente en cada paso' }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+  </div>
+  }
+  </div>
+}

@@ -1,0 +1,383 @@
+// «Respuestas y reglas». Los campos son los del CRM (`leads/_campo.scss`) y las filas, las de
+// «Conexiones» (`_lista-conexiones.scss`: icono, nombre, chips y, a la derecha en una tarjeta ancha, el interruptor y las
+// acciones). Todo en rem/% con los tokens del panel; sin anchos fijos; los textos se parten. El panel lateral ocupa toda
+// la pantalla en un teléfono y, en una ancha, hasta 40rem a la derecha.
+@use '../../leads/campo';
+@use '../lista-conexiones';
+
+:host {
+  display: block;
+}
+
+.rr {
+  display: grid;
+  gap: var(--crm-e5);
+  min-width: 0;
+}
+
+.rr-seccion {
+  container: tarjeta / inline-size;
+  display: grid;
+  gap: var(--crm-e4);
+  min-width: 0;
+  padding: var(--crm-e5);
+}
+
+.rr-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e3);
+  min-width: 0;
+
+  &--accion {
+    align-items: flex-start;
+  }
+}
+
+.rr-cabecera__texto {
+  display: grid;
+  gap: var(--crm-e1);
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.rr-titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+}
+
+.rr-nota {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.rr-tenue {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+// Icono a la izquierda y datos al lado, alineados arriba.
+.rr-fila-datos {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e3);
+  min-width: 0;
+
+  > .lc-datos {
+    flex: 1;
+  }
+}
+
+// La rejilla de los formularios: etiquetas arriba, todos los campos de la misma altura, una columna en pantallas angostas.
+.rr-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: var(--crm-e3) var(--crm-e4);
+  min-width: 0;
+}
+
+.rr-ancho {
+  grid-column: 1 / -1;
+}
+
+.rr-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+.rr-etiqueta-ayuda {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+}
+
+.campo__caja--apagada {
+  background-color: var(--crm-superficie-tenue);
+}
+
+.campo__caja--error {
+  border-color: var(--crm-error);
+}
+
+.campo__pista {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.campo__pista--error {
+  margin: 0;
+  color: var(--crm-error);
+}
+
+// Un botón que ocupa el lugar de un campo: la misma altura que la caja.
+.rr-boton-campo {
+  justify-self: start;
+  min-height: var(--crm-campo-alto);
+}
+
+// Casillas en forma de píldora (redes, cuentas).
+.rr-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.rr-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-superficie);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+
+  &:has(input:checked) {
+    border-color: var(--crm-acento);
+    background: var(--crm-acento-suave, var(--crm-superficie-tenue));
+  }
+
+  input {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+  }
+
+  &--suelta {
+    justify-self: start;
+    border: 0;
+    padding: 0;
+    background: none;
+
+    &:has(input:checked) {
+      background: none;
+    }
+  }
+}
+
+// Las publicaciones de una cuenta: una por línea, con su casilla.
+.rr-publicaciones {
+  display: grid;
+  gap: var(--crm-e1);
+  min-width: 0;
+  max-block-size: 16rem;
+  overflow-y: auto;
+  padding: var(--crm-e2);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-s);
+}
+
+.rr-publicaciones__cuenta {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.rr-publicacion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--crm-e2);
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  input {
+    margin: 0.2rem 0 0;
+    accent-color: var(--crm-acento);
+  }
+}
+
+.rr-publicacion__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+// Una versión de un texto: el campo y «Quitar» al lado.
+.rr-variante {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  min-width: 0;
+
+  > .campo__caja {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.rr-agregar {
+  justify-self: start;
+}
+
+// El resultado del simulador.
+.rr-resultado {
+  display: grid;
+  gap: var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+
+  &[data-responderia='si'] .rr-veredicto {
+    color: var(--crm-exito);
+  }
+
+  &[data-responderia='a_veces'] .rr-veredicto {
+    color: var(--crm-acento);
+  }
+}
+
+.rr-veredicto {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.rr-barra {
+  block-size: 0.5rem;
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-borde-suave);
+  overflow: hidden;
+}
+
+.rr-barra__lleno {
+  display: block;
+  block-size: 100%;
+  background: var(--crm-acento);
+}
+
+.rr-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+
+  > div {
+    display: grid;
+    gap: var(--crm-e1);
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--crm-texto);
+    overflow-wrap: anywhere;
+  }
+}
+
+.rr-cita {
+  padding: var(--crm-e2) var(--crm-e3);
+  border-inline-start: 0; /* Aura: sin franja lateral de color */
+  background: var(--crm-superficie);
+  white-space: pre-line;
+}
+
+.rr-detalle {
+  font-size: 0.875rem;
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--crm-acento);
+  }
+}
+
+.rr-detalle__lista {
+  display: grid;
+  gap: var(--crm-e1);
+  margin: var(--crm-e2) 0 0;
+  padding-inline-start: 1.25rem;
+}
+
+// El panel lateral (dentro del diálogo de Material, que pone el velo, la capa y el foco).
+.rr-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100%;
+  background: var(--crm-superficie);
+}
+
+.rr-panel__cabecera,
+.rr-panel__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+  border-block-end: 1px solid var(--crm-borde-suave);
+}
+
+.rr-panel__cabecera {
+  justify-content: space-between;
+}
+
+.rr-panel__pie {
+  justify-content: flex-end;
+  border-block-end: 0;
+  border-block-start: 1px solid var(--crm-borde-suave);
+}
+
+.rr-panel__cuerpo {
+  display: grid;
+  align-content: start;
+  gap: var(--crm-e5);
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--crm-e5);
+}
+
+.rr-grupo {
+  display: grid;
+  gap: var(--crm-e3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rr-grupo__titulo {
+  margin-block-end: var(--crm-e2);
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+@media (max-width: 40rem) {
+  .rr-seccion {
+    padding: var(--crm-e4);
+  }
+
+  .rr-panel__cabecera,
+  .rr-panel__pie,
+  .rr-panel__cuerpo {
+    padding-inline: var(--crm-e4);
+  }
+}

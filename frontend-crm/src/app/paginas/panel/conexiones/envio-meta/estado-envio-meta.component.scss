@@ -1,0 +1,121 @@
+// las tres capas del envío a Meta. Rejilla fluida en rem con los tokens del panel; los textos se parten.
+:host {
+  display: block;
+  min-width: 0;
+  container: envio-meta / inline-size;
+}
+
+.em {
+  display: grid;
+  gap: var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+}
+
+.em__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.em__capas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--crm-e2) var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.em__capa {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-neutro-fondo);
+}
+
+.em__capa--activa {
+  background: var(--crm-exito-fondo);
+}
+
+.em__marca {
+  flex: none;
+  display: inline-flex;
+  margin-top: 0.125rem;
+  color: var(--crm-error);
+}
+
+.em__capa--activa .em__marca {
+  color: var(--crm-exito);
+}
+
+.em__textos {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.em__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem var(--crm-e2);
+  min-width: 0;
+}
+
+.em__nombre {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.em__estado {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.em__enlace {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+}
+
+.em__nota {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.em__guia summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+}
+
+.em__pasos {
+  display: grid;
+  gap: var(--crm-e1);
+  margin: var(--crm-e2) 0 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+}
+
+.em__detener {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}

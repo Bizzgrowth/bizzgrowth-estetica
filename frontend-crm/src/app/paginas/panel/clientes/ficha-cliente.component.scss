@@ -1,0 +1,294 @@
+.ficha {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--crm-superficie);
+}
+
+.ficha__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+.ficha__avatar {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  border-radius: 50%;
+  background-color: var(--crm-acento-suave);
+  color: var(--crm-acento-fuerte);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Envoltorio del cuerpo para el fundido de entrada: las pestañas siguen ocupando el alto que queda. */
+.ficha__contenido {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.ficha__titulos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+  flex: 1;
+}
+
+.ficha__nombre {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+  outline: none;
+}
+
+.ficha__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  flex-wrap: wrap;
+}
+
+.ficha__meta-dato {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.ficha__cerrar {
+  flex: none;
+  margin-left: auto;
+}
+
+.ficha__acciones {
+  display: flex;
+  gap: var(--crm-e2);
+  padding: var(--crm-e4) var(--crm-e5) 0;
+  flex-wrap: wrap;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.ficha__pestanas {
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--crm-e3);
+
+  ::ng-deep .mat-mdc-tab-body-wrapper {
+    padding: var(--crm-e3) var(--crm-e5) var(--crm-e5);
+  }
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--crm-e3) var(--crm-e5);
+  margin: 0;
+}
+
+.datos__fila {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+
+  &--bloque {
+    grid-column: 1 / -1;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--crm-texto-tenue);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--crm-texto);
+    overflow-wrap: anywhere;
+  }
+}
+
+.ficha__nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: var(--crm-e5) 0 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+    color: var(--crm-acento);
+  }
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  overflow: hidden;
+}
+
+.lista__fila {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e4);
+  border-bottom: 1px solid var(--crm-borde-suave);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &--accionable {
+    cursor: pointer;
+    transition: background-color var(--crm-transicion);
+
+    &:hover {
+      background-color: var(--crm-superficie-hover);
+    }
+  }
+}
+
+.lista__principal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.lista__titulo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.lista__detalle {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista__fecha {
+  flex: none;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+// Pestaña WhatsApp (frente A, demo).
+.ficha__whatsapp {
+  padding: var(--crm-e4) 0;
+}
+
+// Pestaña Seguimiento: las tareas con fecha arriba y las llamadas debajo.
+.ficha__seguimiento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+  padding: var(--crm-e4) 0;
+}
+
+/* «Anonimizar»: la acción grave va al final y en rojo, sin relleno, para que no se confunda con las de todos los días. */
+.ficha__anonimizar {
+  margin-left: auto;
+  --mat-button-text-label-text-color: var(--crm-error);
+  --mat-button-text-state-layer-color: var(--crm-error);
+}
+
+.ficha__anonimizada {
+  display: grid;
+  gap: var(--crm-e2);
+  justify-items: start;
+  margin: var(--crm-e4) var(--crm-e5) 0;
+  padding: var(--crm-e3);
+  background-color: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+}
+
+.ficha__anonimizada-texto {
+  display: flex;
+  gap: var(--crm-e2);
+  align-items: flex-start;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+
+  app-icono {
+    flex: none;
+    margin-top: 0.125rem;
+    color: var(--crm-info);
+  }
+}
+
+.ficha__anonimizada-texto--falta app-icono {
+  color: var(--crm-error);
+}
+
+// Pestaña «Saldo»: el total por cobrar arriba, cada orden con lo pagado y lo que debe, y el paso a «Pagos».
+.ficha__saldo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding-top: var(--crm-e3);
+}
+
+.saldo__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+
+  strong {
+    font-size: 1.25rem;
+    color: var(--crm-texto-titulo);
+  }
+}
+
+.saldo__pendiente {
+  font-weight: 700;
+  color: var(--crm-aviso);
+}
+
+.saldo__ir {
+  align-self: flex-start;
+}
+
+.saldo__ir .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}

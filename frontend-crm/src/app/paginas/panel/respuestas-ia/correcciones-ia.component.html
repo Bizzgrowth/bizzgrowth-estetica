@@ -1,0 +1,86 @@
+<p class="ria-aviso" data-prueba="aviso-cerebro">
+  Dar una corrección por atendida <strong>no cambia la IA</strong>: alguien del equipo debe incorporarla al cerebro. Atiéndela
+  cuando ya esté incorporada.
+</p>
+
+<div class="ria-filtros ria-filtros--fila">
+  <label class="ria-campo">
+    <span>Estado</span>
+    <app-selector [valor]="estado()" data-prueba="estado" (cambio)="elegirEstado($event)">
+      @for (e of estados; track e) {
+        <app-opcion [value]="e">{{ nombreEstado[e] }}</app-opcion>
+      }
+    </app-selector>
+  </label>
+  <p class="ria-suave" data-prueba="pendientes">{{ pendientes() }} sin atender</p>
+</div>
+
+<!-- Sin botón «Actualizar»: la cola se refresca sola cada 60 s con la pestaña visible. -->
+@if (fallo(); as mensaje) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar las correcciones" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="cola.recargar()" />
+} @else if (cargando()) {
+  <app-cargando-marca variante="linea" texto="Cargando las correcciones…" />
+} @else if (items().length === 0) {
+  <app-estado-vacio
+    icono="exito"
+    [titulo]="estado() === 'pendientes' ? 'No hay correcciones pendientes' : 'No hay correcciones'"
+    descripcion="Se marcan desde la pestaña «Respuestas»."
+  />
+} @else {
+  @if (cola.error()) {
+    <p class="ria-suave" role="status" data-prueba="sin-actualizar">No pudimos actualizar la cola. Lo que ves es de {{ horaCola() }}.</p>
+  }
+  <ul class="ria-cola" data-prueba="cola" appAparecer>
+    @for (c of items(); track c.id) {
+      <li class="ria-correccion" data-prueba="correccion" [attr.data-id]="c.id">
+        <div class="ria-correccion__cabecera">
+          <app-badge-estado [etiqueta]="c.atendidaEn ? 'Atendida' : 'Pendiente'" [tonoBadge]="c.atendidaEn ? 'exito' : 'error'" />
+          <strong>{{ nombreCategoria[c.categoria] }}</strong>
+          <span class="ria-suave">Conversación {{ c.conversacion }}{{ c.bandeja ? ' · ' + c.bandeja : '' }} · respondió {{ hora(c.respondidaEn) }}</span>
+        </div>
+        <p class="ria-comentario" data-prueba="comentario">{{ c.comentario }}</p>
+        <p class="ria-suave">
+          Marcó {{ c.marcadaPor ?? 'un usuario que ya no existe' }}, {{ hora(c.marcadaEn) }}
+          @if (c.atendidaEn) {
+            · atendió {{ c.atendidaPor ?? 'un usuario que ya no existe' }}, {{ hora(c.atendidaEn) }}
+          }
+        </p>
+
+        <div class="ria-acciones">
+          <button matButton type="button" data-prueba="ver-respuesta" [attr.aria-expanded]="abierta() === c.id" (click)="verRespuesta(c)">
+            {{ abierta() === c.id ? 'Ocultar la respuesta' : 'Ver la respuesta' }}
+          </button>
+          @if (enlace(c); as url) {
+            <a class="ria-enlace" [href]="url" target="_blank" rel="noopener">Abrir en Chatwoot</a>
+          }
+          @if (puedeAtender && !c.atendidaEn) {
+            <button matButton="filled" type="button" data-prueba="atender" [disabled]="atendiendo() === c.id" (click)="atender(c)">
+              Dar por atendida
+            </button>
+          }
+        </div>
+
+        @if (abierta() === c.id) {
+          @if (detalle(); as d) {
+            @if (d.estado === 'cargando') {
+              <div class="ria-hueso" aria-busy="true"></div>
+            } @else if (d.estado === 'listo') {
+              <div class="ria-respuesta" data-prueba="detalle">
+                <div class="ria-burbuja ria-burbuja--cliente">
+                  <span class="ria-quien">Cliente</span>
+                  <p>{{ d.respuesta.pregunta || '(la IA escribió sin una pregunta nueva)' }}</p>
+                </div>
+                <div class="ria-burbuja ria-burbuja--ia">
+                  <span class="ria-quien">IA</span>
+                  <p>{{ d.respuesta.respuesta || '(sin texto)' }}</p>
+                </div>
+              </div>
+            } @else {
+              <p class="ria-suave" data-prueba="sin-respuesta">{{ d.mensaje }}</p>
+            }
+          }
+        }
+      </li>
+    }
+  </ul>
+}

@@ -1,0 +1,217 @@
+<!-- Sin botón «Actualizar»: la cola y las cifras se refrescan solas (core/shared/datos/recurso.ts). -->
+<app-cabecera-pagina
+  [titulo]="'PANEL.PAGOS' | translate"
+  [descripcion]="'PAGOS.DESCRIPCION' | translate"
+>
+  @if (puedeCrear) {
+    <button matButton="filled" type="button" (click)="crear()">
+      <span class="accion"><app-icono nombre="mas" [tamanoIcono]="18" /> {{ 'PAGOS.NUEVO' | translate }}</span>
+    </button>
+  }
+</app-cabecera-pagina>
+
+<div class="pagos">
+  <!-- Las cifras del día en una sola franja: primero lo que espera a una persona. -->
+  <section class="crm-tarjeta cifras" aria-label="Resumen de pagos" data-cifras>
+    <button
+      type="button"
+      class="cifra cifra--boton"
+      [class.cifra--urgente]="(resumen()?.porValidar?.cantidad ?? 0) > 0"
+      [attr.aria-pressed]="filtro() === 'pago_pendiente_validacion'"
+      (click)="cambiarFiltro('pago_pendiente_validacion')"
+      data-cifra="por-validar"
+    >
+      <span class="cifra__rotulo">Por validar</span>
+      <span class="cifra__valor crm-cifra">{{ monto(resumen()?.porValidar?.montoCop) }}</span>
+      <span class="cifra__nota">{{ resumen() ? plural(resumen()!.porValidar.cantidad, 'pago', 'pagos') : '' }}</span>
+    </button>
+    <div class="cifra" data-cifra="cobrado-hoy">
+      <span class="cifra__rotulo">Cobrado hoy</span>
+      <span class="cifra__valor crm-cifra">{{ monto(resumen()?.cobradoHoy?.montoCop) }}</span>
+      <span class="cifra__nota">{{ resumen() ? plural(resumen()!.cobradoHoy.cantidad, 'pago validado', 'pagos validados') : '' }}</span>
+    </div>
+    <div class="cifra" data-cifra="cobrado-mes">
+      <span class="cifra__rotulo">Cobrado este mes</span>
+      <span class="cifra__valor crm-cifra">{{ monto(resumen()?.cobradoMes?.montoCop) }}</span>
+      <span class="cifra__nota">{{ resumen() ? plural(resumen()!.cobradoMes.cantidad, 'pago validado', 'pagos validados') : '' }}</span>
+    </div>
+    @if (verOrdenes) {
+      <div class="cifra" data-cifra="por-cobrar">
+        <span class="cifra__rotulo">Por cobrar</span>
+        <span class="cifra__valor crm-cifra">{{ monto(cartera()?.totalSaldoCop) }}</span>
+        <span class="cifra__nota">
+          @if (cartera(); as c) {
+            {{ c.totalSaldoCop > 0 ? 'en órdenes de ' + plural(clientesConSaldo(), 'cliente', 'clientes') : 'Todo al día' }}
+          }
+        </span>
+      </div>
+    }
+  </section>
+
+  <!-- Quién debe más: las cinco con más saldo y el resto sumado. El detalle está en Órdenes. -->
+  @if (verOrdenes && barras().length) {
+    <section class="crm-tarjeta grafica" aria-labelledby="pagos-por-cobrar" data-grafica-por-cobrar>
+      <div class="grafica__cabeza">
+        <h2 id="pagos-por-cobrar" class="grafica__titulo">Por cobrar por cliente</h2>
+        <a class="grafica__enlace" routerLink="/panel/ordenes">Ver órdenes</a>
+      </div>
+      <app-barras-simples [filas]="barras()" descripcion="Por cobrar por cliente" />
+    </section>
+  }
+
+  <div class="filtros" role="tablist" aria-label="Pagos por estado">
+    @for (opcion of filtros; track opcion.valor) {
+      <button
+        type="button"
+        role="tab"
+        class="filtro"
+        [class.filtro--activo]="filtro() === opcion.valor"
+        [attr.aria-selected]="filtro() === opcion.valor"
+        [attr.data-filtro]="opcion.valor"
+        (click)="cambiarFiltro(opcion.valor)"
+      >
+        {{ opcion.etiqueta }}
+        @if (conteo(opcion.valor); as n) {
+          <span class="filtro__conteo crm-cifra">{{ n }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <section class="crm-tarjeta tabla-caja">
+    @if (lista.primeraCarga()) {
+      <app-cargando-marca />
+    } @else if (lista.error() && !lista.tieneDatos()) {
+      <app-estado-vacio
+        icono="error"
+        variante="error"
+        [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+        [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+        [textoAccion]="'APP.REINTENTAR' | translate"
+        (accion)="lista.recargar()"
+      />
+    } @else if (items().length === 0) {
+      <app-estado-vacio
+        icono="documento"
+        [titulo]="'PAGOS.VACIO_TITULO' | translate"
+        [descripcion]="'PAGOS.VACIO_TEXTO' | translate"
+        [textoAccion]="puedeCrear ? ('PAGOS.NUEVO' | translate) : ''"
+        (accion)="crear()"
+      />
+    } @else {
+      <table class="tabla-pagos" appAparecer>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'CLIENTES.COLUMNA_CLIENTE' | translate }}</th>
+            <th scope="col">{{ 'PAGOS.CONCEPTO' | translate }}</th>
+            <th scope="col" class="num">{{ 'PAGOS.MONTO' | translate }}</th>
+            <th scope="col">{{ 'COMUN.ESTADO' | translate }}</th>
+            <th scope="col">{{ 'COMUN.CUANDO' | translate }}</th>
+            <th scope="col"><span class="visualmente-oculto">{{ 'COMUN.ACCIONES' | translate }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (pago of items(); track pago.id) {
+            <tr [attr.data-pago]="pago.id">
+              <th scope="row" class="tabla-pagos__nombre" data-etiqueta="Cliente">{{ nombreCliente(pago.clienteId) }}</th>
+              <td data-etiqueta="Concepto">
+                <span class="concepto">{{ pago.concepto }}</span>
+                <button
+                  type="button"
+                  class="enlace-orden"
+                  [class.enlace-orden--vacia]="!pago.ordenId"
+                  [disabled]="!puedeCrear || pago.estado === 'rechazado'"
+                  [attr.data-orden]="pago.id"
+                  (click)="orden(pago)"
+                >
+                  {{ pago.ordenId ? 'Orden N.º ' + pago.ordenNumero : 'Sin orden' }}
+                  @if (puedeCrear && pago.estado !== 'rechazado') {
+                    <span class="enlace-orden__accion">{{ pago.ordenId ? 'Cambiar' : 'Abonar a una orden' }}</span>
+                  }
+                </button>
+              </td>
+              <td class="num crm-cifra tabla-pagos__monto" data-etiqueta="Monto">{{ monto(pago.montoCop) }}</td>
+              <td data-etiqueta="Estado">
+                <span class="estado">
+                  <app-badge-estado [tonoBadge]="tono(pago.estado)" [etiqueta]="etiqueta(pago.estado)" />
+                  @if (pago.estado === 'rechazado' && pago.motivoRechazo) {
+                    <span class="motivo" [matTooltip]="pago.motivoRechazo" tabindex="0" [attr.aria-label]="pago.motivoRechazo">
+                      <app-icono nombre="informacion" [tamanoIcono]="14" />
+                    </span>
+                  }
+                  @if (pago.estado === 'validado_humano' && pago.validadoEn) {
+                    <span class="validado" [matTooltip]="'PAGOS.VALIDADO_EL' | translate: { fecha: fecha(pago.validadoEn) }">
+                      <app-icono nombre="exito" [tamanoIcono]="16" />
+                    </span>
+                  }
+                </span>
+              </td>
+              <td class="crm-cifra tabla-pagos__fecha" data-etiqueta="Cuándo">{{ fecha(pago.creadoEn) }}</td>
+              <td class="tabla-pagos__acciones">
+                <div class="acciones-pago">
+                  @if (puedeValidar && pago.estado === 'pago_pendiente_validacion') {
+                    <span class="acciones-pago__principales">
+                      <button matButton="filled" type="button" (click)="validar(pago)" [attr.data-validar]="pago.id">
+                        {{ 'PAGOS.VALIDAR' | translate }}
+                      </button>
+                      <button matButton type="button" (click)="rechazar(pago)">
+                        {{ 'PAGOS.RECHAZAR' | translate }}
+                      </button>
+                    </span>
+                  }
+                  <span class="acciones-pago__secundarias">
+                    @if (pago.comprobantes > 0) {
+                      <!-- Quien valida mira el comprobante aquí antes de aprobar. -->
+                      <button
+                        type="button"
+                        class="boton-texto"
+                        [attr.data-ver-comprobante]="pago.id"
+                        [disabled]="abriendo() === pago.id"
+                        (click)="verComprobante(pago)"
+                      >
+                        <app-icono nombre="documento" [tamanoIcono]="16" />
+                        {{ (abriendo() === pago.id ? 'PAGOS.ABRIENDO' : 'PAGOS.VER_COMPROBANTE') | translate }}
+                        @if (pago.comprobantes > 1) {
+                          <span class="crm-cifra">({{ pago.comprobantes }})</span>
+                        }
+                      </button>
+                    }
+                    @if (errorAdjunto()?.pagoId === pago.id) {
+                      <!-- El aviso se queda hasta el siguiente intento: un archivo vacío no debe pasar sin que se note. -->
+                      <span class="aviso-adjunto" role="alert" [attr.data-error-adjunto]="pago.id">
+                        <app-icono nombre="alerta" [tamanoIcono]="16" />
+                        {{ errorAdjunto()!.mensaje }}
+                      </span>
+                    }
+                    @if (puedeAdjuntar && admiteComprobante(pago)) {
+                      <!-- Un cobro sin comprobante, rechazado o al que le falta otro: se adjunta aquí y queda «Por validar». -->
+                      <label class="boton-texto" [class.boton-texto--ocupado]="adjuntando() === pago.id" [attr.data-adjuntar]="pago.id">
+                        <input
+                          type="file"
+                          class="visualmente-oculto"
+                          accept="image/jpeg,image/png,image/webp,application/pdf"
+                          [disabled]="adjuntando() !== null"
+                          (change)="adjuntar(pago, $event)"
+                        />
+                        <app-icono nombre="mas" [tamanoIcono]="16" />
+                        <span>{{ adjuntando() === pago.id ? ('PAGOS.ADJUNTANDO' | translate) : pago.comprobantes ? 'Otro comprobante' : ('PAGOS.FORM.ADJUNTAR' | translate) }}</span>
+                      </label>
+                    }
+                  </span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <p class="tabla-caja__pie crm-cifra">{{ 'PAGOS.CONTEO' | translate: { n: items().length } }}</p>
+      @if (lista.error()) {
+        <!-- Falló el refresco de fondo: la lista es la última buena. -->
+        <p class="tabla-caja__pie" role="status" data-sin-actualizar>
+          No pudimos actualizar los pagos. Lo que ves es de las {{ horaLista() }}.
+        </p>
+      }
+    }
+  </section>
+</div>

@@ -1,0 +1,113 @@
+<!-- Vista «Automatizaciones» del Pipeline, en dos pestañas: las reglas (encender, recetas y reglas) y lo que pasó. -->
+<div class="eq">
+  <div class="eq-pestanas" role="tablist" aria-label="Automatizaciones">
+    <button type="button" role="tab" class="eq-pestana" data-prueba="pestana-reglas" [attr.aria-selected]="pestana() === 'reglas'" [class.eq-pestana--activa]="pestana() === 'reglas'" (click)="pestana.set('reglas')">Reglas</button>
+    <button type="button" role="tab" class="eq-pestana" data-prueba="pestana-registro" [attr.aria-selected]="pestana() === 'registro'" [class.eq-pestana--activa]="pestana() === 'registro'" (click)="pestana.set('registro')">Lo que pasó</button>
+  </div>
+
+  @if (pestana() === 'reglas') {
+  <app-interruptores-automatizacion />
+
+  <app-interruptores
+    pantalla="pipeline"
+    titulo="En Chatwoot"
+    ayuda="Apagado, Chatwoot funciona como siempre. El tablero aparece o se quita al recargar Chatwoot."
+    (cambio)="alCambiarChatwoot()"
+  />
+
+  <app-recetas-automatizacion [pipelines]="pipelines()" (guardada)="alGuardar()" />
+
+  <app-disparadores-pipeline [pipelines]="pipelines()" parte="reglas" />
+
+  <app-acciones-etiqueta [pipelines]="pipelines()" parte="reglas" />
+  } @else {
+  <app-disparadores-pipeline [pipelines]="pipelines()" parte="registro" />
+
+  <app-acciones-etiqueta [pipelines]="pipelines()" parte="registro" />
+
+  <section class="crm-tarjeta eq-seccion" aria-labelledby="eq-registro-titulo" data-prueba="registro">
+    <header class="eq-seccion__cabecera">
+      <div class="eq-seccion__texto">
+        <h2 class="eq-seccion__titulo" id="eq-registro-titulo">Lo que se hizo al llegar a una etapa</h2>
+        <p class="eq-seccion__ayuda">Lo que se hizo al mover a alguien de etapa. Se actualiza cada minuto.</p>
+      </div>
+      <!-- Sin «Recargar»: el registro se refresca solo cada 60 s (core/shared/datos/recurso.ts). -->
+      <div class="campo eq-seccion__filtro" [class.campo--activo]="filtroRegistro()">
+        <label class="campo__etiqueta" for="eq-filtro-registro">Estado</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="filtro" [tamanoIcono]="18" />
+          <app-selector id="eq-filtro-registro" class="campo__control campo__control--select" data-prueba="filtro-registro" (cambio)="filtrarRegistro($event)">
+            <app-opcion value="">Todos</app-opcion>
+            @for (estadoRegistro of estadosRegistro; track estadoRegistro) {
+              <app-opcion [value]="estadoRegistro">{{ etiquetaEstado(estadoRegistro) }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+    </header>
+
+    @if (falloRegistro(); as mensaje) {
+      <p class="eq-aviso eq-aviso--error" role="status" data-prueba="registro-fallo">
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>No pudimos cargar el registro: {{ mensaje }}</span>
+        <button matButton type="button" class="eq-aviso__accion" (click)="reintentarRegistro()">Reintentar</button>
+      </p>
+    }
+    @if (registro().length === 0) {
+      <app-estado-vacio
+        class="eq-vacio"
+        icono="sin-datos"
+        titulo="Ninguna automatización ha actuado"
+        [descripcion]="filtroRegistro() ? 'Ninguna con ese estado. Cambia el filtro para ver las demás.' : 'Aparecen aquí cuando alguien entra en una etapa con acciones activas.'"
+        data-prueba="registro-vacio"
+      />
+    } @else {
+      <div class="eq-tabla-caja">
+        <div class="tabla-desplazable">
+          <table class="tabla eq-tabla eq-tabla--etapas">
+            <colgroup>
+              <col class="col-fecha" />
+              <col />
+              <col />
+              <col class="col-estado" />
+              <col class="col-intentos" />
+              <col />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Pipeline · etapa</th>
+                <th scope="col">Acción</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Intentos</th>
+                <th scope="col">Último error</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of registro(); track fila.id) {
+                <tr data-prueba="fila-registro" [attr.data-estado]="fila.estado">
+                  <td class="celda-fecha crm-cifra">{{ fecha(fila.creadoEn) }}</td>
+                  <td class="celda-donde">
+                    <span class="recorte" [title]="fila.pipelineNombre + ' · ' + fila.etapaNombre">{{ fila.pipelineNombre }} · {{ fila.etapaNombre }}</span>
+                  </td>
+                  <td class="celda-accion">
+                    <span class="recorte eq-tabla__fuerte" [title]="fila.nombre">{{ fila.nombre }}</span>
+                    <code class="recorte" [title]="fila.destino">{{ fila.destino }}</code>
+                  </td>
+                  <td class="celda-estado">
+                    <app-badge-estado [etiqueta]="etiquetaEstado(fila.estado)" [tonoBadge]="tonoEstado(fila.estado)" />
+                  </td>
+                  <td class="celda-intentos crm-cifra" data-etiqueta="Intentos">{{ fila.intentos }}/{{ fila.maxIntentos }}</td>
+                  <td class="celda-error" data-etiqueta="Último error">
+                    <span class="eq-tabla__error" [title]="fila.ultimoError ?? ''">{{ fila.ultimoError ?? '—' }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </section>
+  }
+</div>

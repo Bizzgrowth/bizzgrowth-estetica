@@ -1,0 +1,180 @@
+<h2 mat-dialog-title class="dialogo__titulo">Cargar documento</h2>
+<form class="formulario" id="formulario-carga-documento" (submit)="enviar($event)" novalidate>
+  <mat-dialog-content class="dialogo__contenido">
+    <p class="bloque__ayuda dialogo__ayuda">{{ tiposArchivo }}, hasta {{ megasMaximos }} MB.</p>
+
+    <!-- Documento -->
+    <fieldset class="grupo">
+      <legend class="grupo__titulo">Documento</legend>
+      <div class="grupo__rejilla crm-form-rejilla">
+        <div class="campo" [class.campo--error]="!!errorDe('categoria')">
+          <label class="campo__etiqueta" for="doc-carga-categoria">Categoría</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+            <app-selector [valor]="categoriaCarga()" id="doc-carga-categoria" class="campo__control campo__control--select" data-carga-categoria (cambio)="campo('categoria', $event)">
+              <app-opcion value="">Elige una categoría</app-opcion>
+              @for (c of categoriasPermitidas(); track c.codigo) {
+                <app-opcion [value]="c.codigo">{{ c.nombre }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+          @if (errorDe('categoria'); as e) {
+            <p class="campo__error">{{ e }}</p>
+          } @else if (esNegocio()) {
+            <p class="campo__pista" data-pista-negocio>De esta categoría no se sube el archivo: se anota dónde está en Documenti.</p>
+          }
+        </div>
+
+        <div class="campo" [class.campo--error]="!!errorDe('titulo')">
+          <label class="campo__etiqueta" for="doc-carga-titulo">Título</label>
+          <div class="campo__caja">
+            <input id="doc-carga-titulo" class="campo__control" data-carga-titulo autocomplete="off" [attr.maxlength]="largoTitulo" [value]="titulo()" (input)="campo('titulo', $event)" />
+          </div>
+          @if (errorDe('titulo'); as e) { <p class="campo__error">{{ e }}</p> }
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="doc-carga-expedicion">Fecha de expedición</label>
+          <div class="campo__caja">
+            <input id="doc-carga-expedicion" class="campo__control crm-cifra" type="date" [value]="fechaExpedicion()" (input)="campo('fechaExpedicion', $event)" />
+          </div>
+        </div>
+
+        <div class="campo" [class.campo--error]="!!errorDe('fechaVencimiento')">
+          <label class="campo__etiqueta" for="doc-carga-vence">Fecha de vencimiento</label>
+          <div class="campo__caja">
+            <input id="doc-carga-vence" class="campo__control crm-cifra" type="date" data-carga-vence [value]="fechaVencimiento()" (input)="campo('fechaVencimiento', $event)" />
+          </div>
+          @if (errorDe('fechaVencimiento'); as e) {
+            <p class="campo__error">{{ e }}</p>
+          } @else if (categoriaElegida()?.exigeVencimiento) {
+            <p class="campo__pista">Obligatoria en esta categoría.</p>
+          }
+        </div>
+
+        @if (esNegocio()) {
+          <div class="campo ancho-completo" [class.campo--error]="!!errorDe('referenciaExterna')">
+            <div class="campo__cabecera">
+              <label class="campo__etiqueta" for="doc-carga-referencia">Dónde está en Documenti</label>
+              <app-ayuda tema="la referencia" texto="Por ejemplo, el número de la historia o la carpeta en Documenti, para encontrarlo allá. El CRM no guarda su contenido." />
+            </div>
+            <div class="campo__caja">
+              <input id="doc-carga-referencia" class="campo__control" data-carga-referencia autocomplete="off" [attr.maxlength]="largoReferencia" [value]="referencia()" (input)="campo('referencia', $event)" />
+            </div>
+            @if (errorDe('referenciaExterna'); as e) { <p class="campo__error">{{ e }}</p> }
+          </div>
+        } @else {
+          <div class="campo ancho-completo" [class.campo--error]="!!errorDe('archivo')">
+            <label class="campo__etiqueta" for="doc-carga-archivo">Archivo</label>
+            <app-archivo>
+              <input id="doc-carga-archivo" type="file" data-carga-archivo [attr.accept]="aceptaArchivo" (change)="elegirArchivo($event)" />
+            </app-archivo>
+            @if (errorDe('archivo'); as e) {
+              <p class="campo__error">{{ e }}</p>
+            }
+          </div>
+        }
+
+        <div class="campo ancho-completo">
+          <label class="campo__etiqueta" for="doc-carga-descripcion">Descripción (opcional)</label>
+          <div class="campo__caja campo__caja--area">
+            <textarea id="doc-carga-descripcion" class="campo__control campo__control--area" rows="2" [attr.maxlength]="largoDescripcion" [value]="descripcion()" (input)="campo('descripcion', $event)"></textarea>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- De quién es -->
+    <fieldset class="grupo">
+      <legend class="grupo__titulo">De quién es (opcional)</legend>
+      <div class="grupo__rejilla crm-form-rejilla">
+        <div class="campo">
+          <label class="campo__etiqueta" for="doc-carga-tipo-persona">Tipo</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+            <app-selector [valor]="tipoPersona()" id="doc-carga-tipo-persona" class="campo__control campo__control--select" (cambio)="campo('tipoPersona', $event)">
+              @for (t of tiposConNombre; track t) {
+                <app-opcion [value]="t">{{ nombreTipoPersona[t] }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+        <div class="campo" [class.campo--error]="!!errorDe('personas')">
+          <label class="campo__etiqueta" for="doc-carga-nombre">Nombre</label>
+          <div class="campo__caja">
+            <input id="doc-carga-nombre" class="campo__control" maxlength="160" autocomplete="off" [value]="nombrePersona()" (input)="campo('nombrePersona', $event)" />
+          </div>
+          @if (errorDe('personas'); as e) { <p class="campo__error">{{ e }}</p> }
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Vencimiento y alarmas -->
+    <fieldset class="grupo">
+      <legend class="grupo__titulo">Vencimiento</legend>
+      <label class="casilla casilla--destacada">
+        <input type="checkbox" data-carga-vigilar [checked]="vigilar()" (change)="alternarVigilar($event)" />
+        <span>
+          Vigilar el vencimiento con alarmas
+          <span class="casilla__pista">{{ textoAlarmas }}.</span>
+        </span>
+      </label>
+      @if (vigilar()) {
+        <div class="grupo__rejilla crm-form-rejilla vigilancia">
+          <fieldset class="campo ancho-completo responsables crm-form-rejilla__libre" data-carga-responsables [class.campo--error]="!!errorDe('responsables')">
+            <legend class="campo__etiqueta">Responsables (mínimo {{ minimoResponsables }})</legend>
+            <div class="responsables__lista">
+              @for (p of responsablesPosibles(); track p.id) {
+                <label class="responsable" [class.responsable--elegido]="responsables().has(p.id)">
+                  <input type="checkbox" [attr.data-responsable]="p.id" [checked]="responsables().has(p.id)" (change)="alternarResponsable(p.id, $event)" />
+                  <span>{{ p.nombre }}</span>
+                </label>
+              }
+            </div>
+            @if (errorDe('responsables'); as e) { <p class="campo__error">{{ e }}</p> }
+          </fieldset>
+          <div class="campo">
+            <div class="campo__cabecera">
+              <label class="campo__etiqueta" for="doc-carga-criticidad">Criticidad</label>
+              <app-ayuda tema="la criticidad" texto="Si no eliges, se usa la que tiene la categoría." />
+            </div>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="alerta" [tamanoIcono]="18" />
+              <app-selector [valor]="criticidad()" id="doc-carga-criticidad" class="campo__control campo__control--select" (cambio)="campo('criticidad', $event)">
+                <app-opcion value="">La de la categoría</app-opcion>
+                @for (c of criticidades; track c) {
+                  <app-opcion [value]="c">{{ nombreCriticidad[c] }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+          <div class="campo">
+            <div class="campo__cabecera">
+              <label class="campo__etiqueta" for="doc-carga-escalamiento">Siguiente nivel (opcional)</label>
+              <app-ayuda tema="el siguiente nivel" [texto]="'A quién escala el aviso si nadie lo confirma en ' + horasCheck + ' h. Si no eliges, va a la dirección.'" />
+            </div>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="escalar" [tamanoIcono]="18" />
+              <app-selector [valor]="escalamiento()" id="doc-carga-escalamiento" class="campo__control campo__control--select" (cambio)="campo('escalamiento', $event)">
+                <app-opcion value="">Dirección (administración)</app-opcion>
+                @for (p of responsablesPosibles(); track p.id) {
+                  <app-opcion [value]="p.id">{{ p.nombre }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        </div>
+      }
+    </fieldset>
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="dialogo__acciones">
+    @if (faltaParaCargar().length > 0) {
+      <p class="campo__pista formulario__falta" data-falta>Falta: {{ faltaParaCargar().join(', ') }}.</p>
+    }
+    <button matButton type="button" mat-dialog-close>Cancelar</button>
+    <button matButton="filled" type="submit" data-carga-enviar [disabled]="enviando() || faltaParaCargar().length > 0">
+      <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Cargar</span>
+    </button>
+  </mat-dialog-actions>
+</form>

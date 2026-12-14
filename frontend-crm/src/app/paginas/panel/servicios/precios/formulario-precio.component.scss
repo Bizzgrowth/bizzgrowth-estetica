@@ -1,0 +1,122 @@
+// Formulario de una regla de precio. Controles nativos, como el de plantillas.
+
+.titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.contexto {
+  margin: 0 0 var(--crm-e3);
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e4);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+// Con `crm-form-rejilla` (global, F7): «Hasta (vacío = sin tope)» puede saltar de línea sin bajar su caja.
+.campos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e3);
+  margin-bottom: var(--crm-e3);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin-bottom: var(--crm-e3);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+
+  // F7: el alto de la escala del panel, el mismo del desplegable (`app-selector`). El de archivo va oculto dentro de
+  // `app-archivo` (importar CSV).
+  input:not([type='file']) {
+    box-sizing: border-box;
+    min-height: var(--crm-control-alto);
+    font: inherit;
+    font-size: 0.875rem;
+    padding: var(--crm-e2);
+    border: 1px solid var(--crm-borde);
+    border-radius: var(--crm-radio-m);
+    background: var(--crm-superficie);
+    color: var(--crm-texto);
+  }
+}
+
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: 0 0 var(--crm-e3);
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+
+  legend {
+    font-size: 0.75rem;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+}
+
+.nota,
+.lectura {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.error {
+  font-size: 0.75rem;
+  color: var(--crm-error);
+}
+
+// Importar CSV (usa esta misma hoja).
+.cabecera {
+  margin: 0 0 var(--crm-e3);
+  padding: var(--crm-e2);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.campo textarea {
+  font: inherit;
+  font-family: monospace;
+  font-size: 0.8125rem;
+  padding: var(--crm-e2);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+}
+
+.ok {
+  color: var(--crm-exito);
+  font-weight: 600;
+}
+
+.errores {
+  max-height: 16rem;
+}

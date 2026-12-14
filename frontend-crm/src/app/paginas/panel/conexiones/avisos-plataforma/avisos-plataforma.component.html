@@ -1,0 +1,91 @@
+@if (visible) {
+  <app-fila-conector
+    [clave]="'avisos-' + grupo()"
+    [titulo]="textos().titulo"
+    [estado]="estado()"
+    [uso]="uso()"
+    [descripcion]="textos().resumen"
+    [cargando]="!vista() && !error() && !sinServidor()"
+    [error]="error()"
+  >
+    <app-icono logo nombre="correo" [tamanoIcono]="22" />
+
+    @if (vista(); as v) {
+      <div class="ap" data-prueba="ap">
+        @if (lista().length > 0) {
+          <ul class="ap-fichas" [attr.aria-label]="'Correos de ' + textos().titulo" data-prueba="ap-fichas">
+            @for (correo of lista(); track correo) {
+              <li class="ap-ficha" data-prueba="ap-ficha">
+                <span class="ap-ficha__correo">{{ correo }}</span>
+                @if (editable) {
+                  <button
+                    type="button"
+                    class="ap-ficha__quitar"
+                    data-prueba="ap-quitar"
+                    [attr.aria-label]="'Quitar ' + correo"
+                    [disabled]="guardando()"
+                    (click)="quitar(correo)"
+                  >
+                    <app-icono nombre="cerrar" [tamanoIcono]="14" />
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="ap-vacia" role="status" data-prueba="ap-vacia">
+            <app-icono nombre="alerta" [tamanoIcono]="18" />
+            <span>La lista está vacía: {{ textos().nadie }}.{{ editable ? ' Agrega al menos un correo.' : '' }}</span>
+          </p>
+        }
+
+        @if (editable) {
+          <form class="ap-agregar" novalidate data-prueba="ap-agregar" (submit)="$event.preventDefault(); agregar()">
+            <div class="campo" [class.campo--error]="!!errorNuevo()">
+              <div class="campo__cabeza"><label class="campo__etiqueta" [attr.for]="textos().idCampo">Agregar un correo</label></div>
+              <div class="ap-agregar__fila">
+                <div class="campo__caja">
+                  <input
+                    [id]="textos().idCampo"
+                    class="campo__control"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="nombre@dominio.com"
+                    data-campo="nuevo"
+                    [attr.aria-describedby]="errorNuevo() || lleno() ? textos().idCampo + '-ayuda' : null"
+                    [disabled]="lleno() || guardando()"
+                    [value]="nuevo()"
+                    (input)="escribir($any($event.target).value)"
+                  />
+                </div>
+                <button matButton="outlined" type="submit" data-prueba="ap-boton-agregar" [disabled]="lleno() || guardando() || !nuevo().trim()">Agregar</button>
+              </div>
+              @if (errorNuevo()) {
+                <p class="campo__error" [id]="textos().idCampo + '-ayuda'" data-prueba="ap-error">{{ errorNuevo() }}</p>
+              } @else if (lleno()) {
+                <p class="campo__pista" [id]="textos().idCampo + '-ayuda'" data-prueba="ap-lleno">Caben como mucho {{ maximo() }} correos. Quita uno para agregar otro.</p>
+              }
+            </div>
+          </form>
+        }
+
+        <div class="ap-pie">
+          <p class="ap-estado" data-prueba="ap-estado">{{ textoEstado() }}</p>
+          @if (editable) {
+            <div class="ap-acciones">
+              @if (cambiada()) {
+                <span class="ap-sin-guardar" data-prueba="ap-sin-guardar">Cambios sin guardar</span>
+                <button matButton type="button" data-prueba="ap-cancelar" [disabled]="guardando()" (click)="cancelar()">Cancelar</button>
+              }
+              <button matButton="filled" type="button" data-prueba="ap-guardar" [disabled]="!puedeGuardar()" (click)="guardar()">
+                {{ guardando() ? 'Guardando…' : 'Guardar' }}
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </app-fila-conector>
+}

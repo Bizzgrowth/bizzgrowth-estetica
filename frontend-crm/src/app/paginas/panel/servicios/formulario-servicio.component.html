@@ -1,0 +1,338 @@
+<header class="cabecera">
+  <h2 class="cabecera__titulo" mat-dialog-title>
+    @if (esEdicion) {
+      {{ datos.servicio?.nombre }}
+    } @else {
+      {{ 'SERVICIOS.FORM.TITULO_NUEVO' | translate }}
+    }
+  </h2>
+  <p class="cabecera__ayuda">
+    Lo que ven los clientes en el catálogo y lo que la IA sabe para responder.
+  </p>
+</header>
+
+<!-- Un solo módulo: la ficha entera, por secciones. «Precios y condiciones» solo para quien administra
+; «Profesionales» cuando el servicio ya existe. -->
+<div class="pestanas" role="tablist" aria-label="Secciones del servicio">
+  @for (p of pestanas; track p.clave) {
+    <button
+      type="button"
+      role="tab"
+      class="pestana"
+      [id]="'pestana-' + p.clave"
+      [attr.aria-controls]="'panel-' + p.clave"
+      [attr.aria-selected]="pestana() === p.clave"
+      [attr.data-pestana]="p.clave"
+      [class.pestana--activa]="pestana() === p.clave"
+      (click)="pestana.set(p.clave)"
+    >
+      {{ p.rotulo }}
+    </button>
+  }
+</div>
+
+<mat-dialog-content class="crm-scroll">
+  @if (errorGeneral()) {
+    <p class="formulario__error" role="alert">
+      <app-icono nombre="alerta" [tamanoIcono]="18" />
+      <span>{{ errorGeneral() }}</span>
+    </p>
+  }
+
+  <div role="tabpanel" id="panel-datos" aria-labelledby="pestana-datos" [hidden]="pestana() !== 'datos'">
+  <form [formGroup]="formulario" class="formulario" novalidate data-formulario-servicio>
+
+    <!-- ── Datos básicos ── -->
+    <fieldset class="grupo" data-grupo="basicos">
+      <legend class="grupo__titulo">Datos básicos</legend>
+      <div class="grupo__rejilla crm-form-rejilla">
+        <div class="campo" [class.campo--error]="invalido('nombre')">
+          <label class="campo__etiqueta" for="servicio-nombre">{{ 'COMUN.NOMBRE' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="servicio-nombre"
+              class="campo__control"
+              formControlName="nombre"
+              autocomplete="off"
+              placeholder="Consultoría estratégica"
+              [attr.aria-invalid]="invalido('nombre')"
+              [attr.aria-describedby]="invalido('nombre') ? 'servicio-nombre-error' : null"
+            />
+          </div>
+          @if (invalido('nombre')) {
+            <p class="campo__error" id="servicio-nombre-error">
+              {{ mensajeServidor('nombre') || ('CLIENTES.FORM.MIN_2' | translate) }}
+            </p>
+          }
+        </div>
+
+        <!-- Las categorías que ya existen salen como sugerencia: escribirla
+             igual que las demás evita que el filtro de la lista se parta en dos. -->
+        <div class="campo" [class.campo--error]="invalido('categoria')">
+          <label class="campo__etiqueta" for="servicio-categoria">{{ 'SERVICIOS.CATEGORIA' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="servicio-categoria"
+              class="campo__control"
+              formControlName="categoria"
+              autocomplete="off"
+              placeholder="Aplicaciones"
+              list="servicio-categorias"
+              [attr.aria-invalid]="invalido('categoria')"
+              [attr.aria-describedby]="invalido('categoria') ? 'servicio-categoria-error' : null"
+            />
+            <datalist id="servicio-categorias">
+              @for (categoria of categorias; track categoria) {
+                <option [value]="categoria"></option>
+              }
+            </datalist>
+          </div>
+          @if (invalido('categoria')) {
+            <p class="campo__error" id="servicio-categoria-error">
+              {{ mensajeServidor('categoria') || ('CLIENTES.FORM.MIN_2' | translate) }}
+            </p>
+          }
+        </div>
+
+      </div>
+
+      <div class="casillas">
+        <mat-checkbox formControlName="requiereAsesoria">
+          {{ 'SERVICIOS.FORM.REQUIERE_ASESORIA' | translate }}
+        </mat-checkbox>
+        <mat-checkbox formControlName="activo">{{ 'SERVICIOS.FORM.ACTIVO_CATALOGO' | translate }}</mat-checkbox>
+        <span class="con-ayuda">
+          <mat-checkbox formControlName="altoValor" data-alto-valor>Servicio de alto valor</mat-checkbox>
+          <app-ayuda
+            tema="servicio de alto valor"
+            texto="Los leads que preguntan por un servicio marcado así se atienden primero. No cambia el trato ni se le muestra al cliente."
+          />
+        </span>
+      </div>
+      @if (datos.servicio?.altoValorPropuesto && datos.servicio.altoValor) {
+        <p class="campo__pista" data-alto-valor-propuesto>Propuesto: por confirmar por el negocio. Revisa la casilla y guarda para confirmarlo.</p>
+      }
+    </fieldset>
+
+    <!-- ── Descripción pública ── -->
+    <fieldset class="grupo" data-grupo="descripcion">
+      <legend class="grupo__titulo">Descripción para clientes</legend>
+      <div class="campo" [class.campo--error]="invalido('descripcionPublica')">
+        <label class="campo__etiqueta" for="servicio-descripcion">
+          {{ 'SERVICIOS.FORM.DESCRIPCION_LABEL' | translate }}
+        </label>
+        <div class="campo__caja campo__caja--area campo__caja--larga">
+          <textarea
+            id="servicio-descripcion"
+            class="campo__control campo__control--area"
+            formControlName="descripcionPublica"
+            rows="4"
+            aria-describedby="servicio-descripcion-pista"
+            [attr.aria-invalid]="invalido('descripcionPublica')"
+            [placeholder]="'SERVICIOS.FORM.DESCRIPCION_PLACEHOLDER' | translate"
+          ></textarea>
+        </div>
+        @if (invalido('descripcionPublica')) {
+          <p class="campo__error" id="servicio-descripcion-pista">
+            {{ mensajeServidor('descripcionPublica') || ('SERVICIOS.FORM.DESCRIPCION_INVALIDA' | translate) }}
+          </p>
+        } @else {
+          <p class="campo__pista" id="servicio-descripcion-pista">
+            {{ 'SERVICIOS.FORM.DESCRIPCION_AYUDA' | translate }}
+          </p>
+        }
+        <mat-checkbox
+          class="campo__confirmar"
+          [checked]="estaPorConfirmar('descripcion')"
+          (change)="marcarPorConfirmar('descripcion', $event.checked)"
+        >
+          {{ 'SERVICIOS.AGENTE.DESCRIPCION_POR_CONFIRMAR' | translate }}
+        </mat-checkbox>
+      </div>
+
+      @if (descripcionLlevaPrecio) {
+        <p class="aviso" role="alert" data-aviso-precio>
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>{{ 'SERVICIOS.FORM.AVISO_PRECIO' | translate }}</span>
+        </p>
+      }
+    </fieldset>
+  </form>
+  </div>
+
+  <!-- CATALOGO-AGENTE: lo que sabe el agente de IA de este servicio. -->
+  <div role="tabpanel" id="panel-agente" aria-labelledby="pestana-agente" [hidden]="pestana() !== 'agente'">
+  <form [formGroup]="agente" class="formulario" novalidate>
+    <fieldset class="grupo" data-grupo="agente">
+      <legend class="visualmente-oculto">{{ 'SERVICIOS.AGENTE.TITULO' | translate }}</legend>
+      <p class="grupo__ayuda">{{ 'SERVICIOS.AGENTE.AYUDA' | translate }}</p>
+
+      @if (fichaCargando()) {
+        <app-cargando-marca variante="linea" texto="Cargando lo que sabe la IA…" />
+      } @else {
+        <div class="grupo__rejilla crm-form-rejilla">
+          <div class="campo ancho-completo" [class.campo--error]="!!agente.controls.sinonimos.errors?.['servidor']">
+            <label class="campo__etiqueta" for="servicio-sinonimos">{{ 'SERVICIOS.AGENTE.SINONIMOS' | translate }}</label>
+            <div class="campo__caja campo__caja--area campo__caja--corta">
+              <textarea
+                id="servicio-sinonimos"
+                class="campo__control campo__control--area"
+                formControlName="sinonimos"
+                rows="2"
+                aria-describedby="servicio-sinonimos-pista"
+                [placeholder]="'SERVICIOS.AGENTE.SINONIMOS_PLACEHOLDER' | translate"
+              ></textarea>
+            </div>
+            @if (agente.controls.sinonimos.errors?.['servidor']) {
+              <p class="campo__error" id="servicio-sinonimos-pista">{{ agente.controls.sinonimos.errors!['servidor'] }}</p>
+            } @else {
+              <p class="campo__pista" id="servicio-sinonimos-pista">{{ 'SERVICIOS.AGENTE.SINONIMOS_AYUDA' | translate }}</p>
+            }
+          </div>
+
+          @for (campo of camposAgente; track campo) {
+            <div class="campo" [class.campo--error]="!!agente.controls[campo].errors?.['servidor']" [attr.data-campo-agente]="campo">
+              <label class="campo__etiqueta" [attr.for]="'servicio-agente-' + campo">{{ etiquetasAgente[campo] }}</label>
+              <div class="campo__caja campo__caja--area campo__caja--corta">
+                <textarea
+                  class="campo__control campo__control--area"
+                  rows="2"
+                  maxlength="2000"
+                  [id]="'servicio-agente-' + campo"
+                  [formControlName]="campo"
+                ></textarea>
+              </div>
+              @if (agente.controls[campo].errors?.['servidor']) {
+                <p class="campo__error">{{ agente.controls[campo].errors!['servidor'] }}</p>
+              }
+              <mat-checkbox
+                class="campo__confirmar"
+                [checked]="estaPorConfirmar(campo)"
+                (change)="marcarPorConfirmar(campo, $event.checked)"
+              >
+                {{ 'SERVICIOS.AGENTE.POR_CONFIRMAR' | translate }}
+              </mat-checkbox>
+            </div>
+          }
+
+          <div class="campo">
+            <label class="campo__etiqueta" for="servicio-pendientes">{{ 'SERVICIOS.AGENTE.PENDIENTES' | translate }}</label>
+            <div class="campo__caja campo__caja--area campo__caja--corta">
+              <textarea
+                id="servicio-pendientes"
+                class="campo__control campo__control--area"
+                formControlName="pendientesNegocio"
+                rows="3"
+                aria-describedby="servicio-pendientes-pista"
+              ></textarea>
+            </div>
+            <p class="campo__pista" id="servicio-pendientes-pista">{{ 'SERVICIOS.AGENTE.PENDIENTES_AYUDA' | translate }}</p>
+          </div>
+
+          <div class="campo">
+            <label class="campo__etiqueta" for="servicio-codigos">{{ 'SERVICIOS.AGENTE.CODIGOS' | translate }}</label>
+            <div class="campo__caja">
+              <input
+                id="servicio-codigos"
+                class="campo__control crm-cifra"
+                formControlName="codigosCatalogo"
+                autocomplete="off"
+                placeholder="B1, VB"
+                aria-describedby="servicio-codigos-pista"
+              />
+            </div>
+            <p class="campo__pista" id="servicio-codigos-pista">{{ 'SERVICIOS.AGENTE.CODIGOS_AYUDA' | translate }}</p>
+          </div>
+        </div>
+      }
+    </fieldset>
+  </form>
+  </div>
+
+  @if (datos.verPrecios) {
+    <div role="tabpanel" id="panel-precios" aria-labelledby="pestana-precios" [hidden]="pestana() !== 'precios'" data-panel-precios>
+      <div class="formulario">
+        <fieldset class="grupo" data-grupo="precios" [formGroup]="formulario">
+          <legend class="grupo__titulo">Precio de referencia</legend>
+          <div class="grupo__rejilla crm-form-rejilla">
+          <div class="campo" [class.campo--error]="invalido('precioReferenciaCop')">
+            <label class="campo__etiqueta" for="servicio-precio">{{ 'SERVICIOS.FORM.PRECIO_LABEL' | translate }}</label>
+            <div class="campo__caja">
+              <input
+                id="servicio-precio"
+                class="campo__control crm-cifra"
+                type="number"
+                formControlName="precioReferenciaCop"
+                min="0"
+                aria-describedby="servicio-precio-pista"
+                [attr.aria-invalid]="invalido('precioReferenciaCop')"
+              />
+            </div>
+            @if (invalido('precioReferenciaCop')) {
+              <p class="campo__error" id="servicio-precio-pista">
+                {{ mensajeServidor('precioReferenciaCop') || ('SERVICIOS.FORM.PRECIO_INVALIDO' | translate) }}
+              </p>
+            } @else {
+              @if (datos.servicio?.esAsesoria) {
+                <p class="campo__pista" id="servicio-precio-pista" data-pista-asesoria>
+                  Es el mismo precio que dice la IA («Inteligencia artificial › Asesoría»): cambiarlo aquí lo cambia allá.
+                </p>
+              } @else {
+                <p class="campo__pista" id="servicio-precio-pista">{{ 'SERVICIOS.FORM.PRECIO_AYUDA' | translate }}</p>
+              }
+            }
+          </div>
+          </div>
+        </fieldset>
+
+        <!-- Precio y agente: si el agente puede decir el precio. -->
+        <fieldset class="grupo" data-grupo="precio-decible" [formGroup]="agente">
+          <legend class="grupo__titulo">Lo que dice la IA</legend>
+          <div class="casillas">
+            <mat-checkbox formControlName="precioDecible">{{ 'SERVICIOS.AGENTE.PRECIO_DECIBLE' | translate }}</mat-checkbox>
+          </div>
+          <p class="aviso">
+            <app-icono nombre="alerta" [tamanoIcono]="18" />
+            <span>{{ 'SERVICIOS.AGENTE.PRECIO_DECIBLE_AYUDA' | translate }}</span>
+          </p>
+        </fieldset>
+
+        <!-- Los precios por cantidad, rango o zona se guardan uno a uno en su propio formulario. -->
+        @if (esEdicion && datos.servicio) {
+          @if (pestana() === 'precios') {
+            <app-precios-servicio [servicio]="datos.servicio" [puedeAdministrar]="datos.editable" />
+          }
+        } @else {
+          <p class="campo__pista" data-precios-despues>Los precios por cantidad, rango o zona se agregan después de guardar el servicio.</p>
+        }
+      </div>
+    </div>
+  }
+
+  @if (esEdicion && datos.servicio && pestana() === 'profesionales') {
+    <div role="tabpanel" id="panel-profesionales" aria-labelledby="pestana-profesionales">
+      <app-profesionales-servicio [servicioId]="datos.servicio.id" />
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="acciones">
+  <button matButton type="button" (click)="cancelar()">{{ (datos.editable ? 'APP.CANCELAR' : 'APP.CERRAR') | translate }}</button>
+  <!-- La envoltura «boton» centra la ruedita de «guardando» con el texto. -->
+  @if (datos.editable) {
+    <button
+      matButton="filled"
+      type="button"
+      data-guardar
+      [disabled]="guardando() || descripcionLlevaPrecio || fichaCargando()"
+      (click)="guardar()"
+    >
+      <span class="boton">
+        @if (guardando()) {
+          <mat-spinner diameter="18" />
+        }
+        {{ 'APP.GUARDAR' | translate }}
+      </span>
+    </button>
+  }
+</mat-dialog-actions>

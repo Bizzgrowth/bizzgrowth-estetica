@@ -1,0 +1,159 @@
+@use '../../../../paginas/panel/leads/campo';
+
+// Tareas de la ficha: aviso de reincidencia, el formulario en rejilla fluida (una columna en el celular) y la lista.
+// Sin px: rem, % y la escala `--crm-e*`.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  min-width: 0;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-aviso-fondo);
+  border: 0.0625rem solid var(--crm-aviso);
+  border-radius: var(--crm-radio-l);
+
+  app-icono {
+    flex: none;
+    color: var(--crm-aviso);
+  }
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+}
+
+.encabezado__titulo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  white-space: nowrap;
+}
+
+.formulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  background-color: var(--crm-superficie-tenue);
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-l);
+}
+
+.formulario__titulo,
+.formulario__error,
+.formulario__acciones {
+  grid-column: 1 / -1;
+}
+
+.formulario__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-error);
+}
+
+.formulario__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+.vacio {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-tenue);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e3);
+  padding: var(--crm-e3) 0;
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.tarea__principal {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.tarea__titulo {
+  font-weight: 600;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.tarea--cerrada .tarea__titulo {
+  font-weight: 500;
+  color: var(--crm-texto-suave);
+}
+
+.tarea__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+.tarea__cuando--vencida {
+  font-weight: 700;
+  color: var(--crm-error);
+}
+
+.tarea__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+}
+
+.cerradas summary {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+}
+
+.esqueletos__fila {
+  display: block;
+  height: 2.75rem;
+}

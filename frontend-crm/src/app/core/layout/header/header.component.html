@@ -1,0 +1,45 @@
+<header class="cabecera">
+  <!-- En el celular, el botón «Menú» que abre el menú con los nombres de las secciones (lo pone el panel). -->
+  <ng-content select="[cabeceraInicio]" />
+  <nav class="migas" [class.migas--con-padre]="padre >= 0" aria-label="Estás en">
+    <ol class="migas__lista">
+      @for (miga of migas; track $index; let ultima = $last; let primera = $first) {
+        <li class="migas__paso" [class.migas__paso--padre]="$index === padre" [class.migas__paso--grupo]="!ultima && !miga.ruta">
+          @if (ultima) {
+            <span class="migas__actual" aria-current="page">
+              @if (primera) {
+                <app-icono nombre="inicio" [tamanoIcono]="16" />
+              }
+              <span class="migas__texto">{{ miga.texto ?? (miga.clave! | translate) }}</span>
+            </span>
+          } @else if (miga.ruta) {
+            <a
+              class="migas__enlace"
+              [class.migas__enlace--inicio]="primera"
+              [routerLink]="miga.ruta"
+              [attr.aria-label]="miga.texto ?? (miga.clave! | translate)"
+            >
+              @if (primera) {
+                <app-icono nombre="inicio" [tamanoIcono]="16" />
+              } @else if ($index === padre) {
+                <app-icono class="migas__volver" nombre="atras" [tamanoIcono]="16" aria-hidden="true" />
+              }
+              <span class="migas__texto">{{ miga.texto ?? (miga.clave! | translate) }}</span>
+            </a>
+          } @else {
+            <span class="migas__grupo">{{ miga.texto ?? (miga.clave! | translate) }}</span>
+          }
+          @if (!ultima) {
+            <app-icono class="migas__separador" nombre="adelante" [tamanoIcono]="14" aria-hidden="true" />
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+  @if (negocio) {
+    <p class="negocio" data-negocio [attr.title]="negocio">
+      <app-icono nombre="cuentas" [tamanoIcono]="16" />
+      <span class="negocio__nombre">{{ negocio }}</span>
+    </p>
+  }
+</header>

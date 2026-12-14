@@ -1,0 +1,132 @@
+<!-- La pestaña «Configuración» del módulo «Documentos». -->
+<app-pestanas-modulo
+  titulo="Documentos"
+  [pestanas]="pestanas"
+  descripcion="Qué categorías ve cada rol, las alarmas de los vencimientos, la lectura del texto, lo que lee el asistente y el envío por chat. Cada cambio queda en Auditoría."
+/>
+
+<div class="documentos">
+  <app-interruptores class="interruptores" pantalla="documentos" [ayuda]="null" />
+  <section class="crm-tarjeta bloque" data-bloque="alarmas" aria-labelledby="doc-alarmas-titulo">
+    <div class="bloque__cuerpo bloque__cuerpo--fila">
+      <div>
+        <h2 class="bloque__titulo" id="doc-alarmas-titulo">Alarmas de vencimiento</h2>
+        <p class="bloque__ayuda">Revisa ahora los vencimientos: envía los avisos que tocan y escala los que siguen sin check.</p>
+      </div>
+      <button matButton="outlined" type="button" data-correr-alarmas [disabled]="ejecutando()" (click)="ejecutarAlarmas()">
+        <span class="boton"><app-icono nombre="reloj" [tamanoIcono]="18" />Correr alarmas ahora</span>
+      </button>
+    </div>
+    @if (resultadoAlarmas(); as r) {
+      <p class="resultado-alarmas" role="status" data-resultado-alarmas>
+        <app-icono nombre="exito" [tamanoIcono]="18" />
+        <span>Alarmas: {{ r.vencimientos }} vencimientos revisados, {{ r.avisos }} avisos, {{ r.escalamientos }} escalamientos y {{ r.incidentes }} incidentes nuevos.</span>
+      </p>
+    }
+  </section>
+
+  <section class="crm-tarjeta bloque" data-bloque="texto" aria-labelledby="doc-texto-titulo">
+    <div class="bloque__cuerpo bloque__cuerpo--fila">
+      <div>
+        <h2 class="bloque__titulo" id="doc-texto-titulo">Texto de los documentos</h2>
+        <p class="bloque__ayuda">
+          El CRM lee el texto de cada PDF y Word que se sube, para que la búsqueda y el asistente encuentren su contenido.
+          Los escaneados no tienen texto legible: de ellos solo se buscan los datos.
+        </p>
+      </div>
+      <button matButton="outlined" type="button" class="boton-largo" data-leer-texto [disabled]="pidiendoLectura() || !hayPorLeer()" (click)="leerTexto()">
+        <span class="boton"><app-icono nombre="documento" [tamanoIcono]="18" />Leer el texto de los documentos ya subidos</span>
+      </button>
+    </div>
+    <div class="progreso-texto">
+      @if (progresoTexto(); as p) {
+        @if (p.total === 0) {
+          <p class="nota" data-progreso-texto>No hay PDF ni Word subidos.</p>
+        } @else {
+          <div data-progreso-texto role="status">
+            <progress class="progreso-texto__barra" [max]="p.total" [value]="p.total - p.enCola - p.sinLeer" aria-labelledby="doc-texto-titulo"></progress>
+            <p class="progreso-texto__resumen">
+              @if (p.enCola > 0) {
+                Leyendo: faltan {{ p.enCola }} de {{ p.total }}.
+              } @else {
+                {{ p.total - p.sinLeer }} de {{ p.total }} revisados.
+              }
+            </p>
+            <ul class="progreso-texto__cifras crm-cifra">
+              <li>Con texto: {{ p.leidos }}</li>
+              <li>Sin texto legible: {{ p.sinTexto }}</li>
+              @if (p.errores > 0) { <li>No se pudieron leer: {{ p.errores }}</li> }
+              @if (p.reservados > 0) { <li>Categoría reservada: {{ p.reservados }}</li> }
+              @if (p.sinLeer > 0) { <li>Sin leer: {{ p.sinLeer }}</li> }
+            </ul>
+          </div>
+        }
+      } @else if (falloProgreso(); as mensaje) {
+        <p class="motivo" role="alert">
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>{{ mensaje }}</span>
+        </p>
+      }
+    </div>
+  </section>
+
+  <app-lectura-asistente />
+
+  <app-envio-chat-config />
+
+  <section class="crm-tarjeta tabla-caja bloque" data-bloque="matriz" aria-labelledby="doc-matriz-titulo">
+    <div class="bloque__cuerpo bloque__cuerpo--fila">
+      <div>
+        <h2 class="bloque__titulo" id="doc-matriz-titulo">Acceso por rol</h2>
+        <p class="bloque__ayuda">
+          Qué categorías ve y descarga cada rol. Sin marcar, el rol no ve nada:
+          mínimo privilegio. Cada cambio queda en la auditoría.
+        </p>
+      </div>
+      <button matButton="filled" type="button" data-guardar-matriz [disabled]="!matrizCambiada() || guardandoMatriz()" (click)="guardarMatriz()">
+        Guardar acceso
+      </button>
+    </div>
+    @if (falloMatriz(); as mensaje) {
+      <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer el acceso por rol" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="cargarMatriz()" />
+    } @else if (matriz(); as m) {
+      <div class="tabla-envoltura">
+        <table class="tabla tabla--matriz">
+          <thead>
+            <tr>
+              <th scope="col">Categoría</th>
+              @for (r of m.roles; track r.codigo) {
+                <th scope="col" class="matriz__rol">{{ r.nombre }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of m.categorias; track c.codigo) {
+              <tr [attr.data-matriz-categoria]="c.codigo">
+                <th scope="row" class="tabla__nombre">
+                  {{ c.nombre }}
+                  @if (c.negocio) { <span class="secundario">Solo referencia</span> } @else if (c.sensible) { <span class="secundario">Sensible</span> }
+                </th>
+                @for (r of m.roles; track r.codigo) {
+                  <td class="matriz__celda">
+                    <input
+                      type="checkbox"
+                      class="matriz__casilla"
+                      [attr.data-acceso]="r.codigo + '|' + c.codigo"
+                      [attr.aria-label]="r.nombre + ' ve ' + c.nombre"
+                      [checked]="tieneAcceso(r.codigo, c.codigo)"
+                      (change)="alternarAcceso(r.codigo, c.codigo, $event)"
+                    />
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <app-cargando-marca variante="linea" texto="Cargando el acceso por rol…" />
+    }
+  </section>
+
+</div>

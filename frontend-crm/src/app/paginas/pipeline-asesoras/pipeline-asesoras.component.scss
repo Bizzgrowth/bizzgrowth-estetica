@@ -1,0 +1,643 @@
+// Pipeline (rediseño; un solo módulo desde,
+// ). Mismo lenguaje que Leads, Equipo, Servicios y Negocios:
+//
+// - Arriba, las vistas (Tablero, Equipos, Automatizaciones) como en Leads,
+//   solo para quien configura.
+// - La barra del pipeline: selector, sus datos en píldoras y el menú «⋯».
+// - Columnas de igual peso; el color de cada etapa es un punto y una franja
+//   fina arriba de la columna, no un relleno: con cinco o más etapas un
+//   tablero pintado entero se lee como un semáforo. Cada columna, su menú.
+// - Crear y editar un pipeline van en su modal (`modal-pipeline/`) y los
+//   disparadores en el suyo (`disparadores-etapa/`), con sus estilos.
+// - Todo se acomoda al ancho del contenido (container query), no al de la
+//   ventana.
+
+// Campo de formulario del CRM (el selector del pipeline), el de Leads.
+@use '../panel/leads/campo';
+
+.pa {
+  container: pa / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+}
+
+// Contenido de un botón con icono y texto (mismo patrón que `.boton` de Equipo).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Vistas (como las de Leads) ───────────────────────────────────────────
+
+.pa-vistas {
+  padding-bottom: var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+.pa-vistas__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-vista {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  box-sizing: border-box;
+  // el alto de los controles del CRM (2,75rem solo en el celular y en pantallas táctiles).
+  min-height: var(--crm-control-alto);
+  padding: 0 var(--crm-boton-relleno);
+  font-size: var(--crm-boton-texto);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  text-decoration: none;
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-pildora);
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  &--activa,
+  &--activa:hover {
+    background-color: var(--crm-acento-suave);
+    border-color: var(--crm-acento);
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+// ── Barra del pipeline: selector, datos y menú «⋯» ───────────────────────
+
+.pa-barra {
+  container: pa-barra / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+.pa-barra__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e3) var(--crm-e4);
+}
+
+// El selector toma lo que necesita un nombre normal y no más; el nombre
+// largo se corta con «…» dentro del propio <select>.
+.pa-selector {
+  flex: 0 1 22rem;
+  min-width: 0;
+
+  .campo__control {
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+}
+
+.pa-datos {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  margin: 0;
+  // A la altura de la caja del selector (50px).
+  min-height: var(--crm-campo-alto);
+  padding: 0;
+  list-style: none;
+}
+
+.pa-dato {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  max-width: 100%;
+  padding: var(--crm-e1) var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-pildora);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+    color: var(--crm-texto-suave);
+  }
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// El menú va al final de la fila; en anchos estrechos, arriba a la derecha.
+.pa-barra__menu {
+  align-self: center;
+  margin-left: auto;
+}
+
+// el filtro «Línea», más angosto que el del pipeline (los nombres de línea son cortos).
+.pa-selector--linea {
+  flex: 0 1 14rem;
+}
+
+@container pa-barra (max-width: 34rem) {
+  .pa-barra__fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .pa-selector {
+    grid-column: 1;
+  }
+
+  .pa-selector--linea {
+    grid-column: 1 / -1;
+  }
+
+  .pa-barra__menu {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin-bottom: 0.4375rem; // centrado con la caja de 50px
+  }
+
+  .pa-datos {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+}
+
+.pa-descripcion,
+.pa-nota {
+  margin: 0;
+  max-width: 48rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+// Por qué no se pudo ocultar o mostrar (p. ej., 409 del pipeline automático).
+.pa-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border: 1px solid var(--crm-aviso-error-borde);
+  border-radius: var(--crm-radio-m);
+  overflow-wrap: anywhere;
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+// Las opciones de los menús «⋯»: icono y texto; la destructiva, en rojo.
+.pa-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e3);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.pa-menu--peligro,
+.pa-menu--peligro .pa-menu app-icono {
+  color: var(--crm-error);
+}
+
+// Botón de icono: centrado en su círculo (Material lo apoya en la línea base).
+.accion {
+  --mdc-icon-button-state-layer-size: 2.25rem;
+  --mat-icon-button-state-layer-size: 2.25rem;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
+// ── Tablero ──────────────────────────────────────────────────────────────
+
+.pa-tablero {
+  // lo oculto para lectores de pantalla (`.visualmente-oculto`, en absoluto) de las columnas que no caben se
+  // medía contra el `main` del panel y le daba 69 px de desplazamiento lateral a la página entera en 390 y 1440 px.
+  // Con el tablero como contenedor, queda dentro de su propio desplazamiento.
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  // Cada etapa al menos 15 rem: con cinco caben a 1366 px con el menú
+  // plegado; con más, el tablero se desplaza en horizontal y no se aplastan
+  // las tarjetas.
+  grid-auto-columns: minmax(15rem, 1fr);
+  // Dos filas compartidas: la de las cabeceras mide lo que la cabecera más alta, así la primera tarjeta de cada columna
+  // empieza a la misma altura sin reservar un alto fijo (antes quedaba un hueco bajo cada título).
+  grid-template-rows: auto auto;
+  align-items: start;
+  gap: 0 var(--crm-e4);
+  overflow-x: auto;
+  padding-bottom: var(--crm-e2);
+  transition: opacity var(--crm-transicion);
+}
+
+// Recargando tras mover a alguien: el tablero sigue a la vista, atenuado.
+.pa-tablero--cargando {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.pa-columna {
+  display: flex;
+  flex-direction: column;
+  grid-row: span 2;
+  min-width: 0;
+  padding: var(--crm-e3);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  // Aura: sin franja de color arriba; el color de la etapa va solo en el punto junto al nombre.
+  border-top: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-l);
+}
+
+// Cabecera y cuerpo en las dos filas compartidas del tablero (`subgrid`).
+.pa-columna:not(.pa-columna--nueva) {
+  display: grid;
+  grid-template-rows: subgrid;
+  align-content: start;
+}
+
+.pa-columna__cuerpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// Todas las cabeceras miden lo que la más alta (la fila compartida del tablero): la primera tarjeta de cada columna
+// empieza a la misma altura aunque una etapa se llame «Pendiente seguimiento diario», sin reservar alto de más.
+.pa-columna__cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e3);
+  padding: var(--crm-e1) var(--crm-e1) var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+// Punto, nombre (se parte si es largo), conteo y menú «⋯».
+.pa-columna__fila {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.pa-columna__menu {
+  --mdc-icon-button-state-layer-size: 2rem;
+  --mat-icon-button-state-layer-size: 2rem;
+
+  width: 2rem;
+  height: 2rem;
+}
+
+// Provisional, si cierra el lead y sus disparadores: debajo del nombre.
+.pa-columna__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  padding-left: calc(0.625rem + var(--crm-e2));
+}
+
+// la etapa cierra el lead.
+.pa-cierra {
+  padding: 0 var(--crm-e2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--crm-exito);
+  background-color: var(--crm-exito-fondo);
+  border-radius: var(--crm-radio-pildora);
+}
+
+.pa-cierra--perdido {
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-neutro-fondo);
+}
+
+// Disparadores de la etapa (solo quien configura): abre su diálogo.
+.pa-disparadores {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-height: 1.5rem;
+  padding: 0 var(--crm-e2);
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+  background: none;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+
+  &:hover {
+    color: var(--crm-acento);
+    border-color: var(--crm-acento);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.pa-disparadores--con {
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  background-color: var(--crm-acento-tenue);
+  border-style: solid;
+  border-color: transparent;
+}
+
+// «Agregar etapa»: una columna más, punteada, al final del tablero.
+.pa-columna--nueva {
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  min-height: 8rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  background-color: transparent;
+  border: 1px solid var(--crm-borde-fuerte);
+  border-radius: var(--crm-radio-l);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--crm-acento-tenue);
+    border-color: var(--crm-acento);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.pa-color {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background-color: var(--pa-color-etapa, var(--crm-borde-fuerte));
+}
+
+// Hasta dos líneas; si el nombre es más largo, «…» y el nombre completo en el `title`.
+// Quien configura toca el nombre de la etapa para ver sus reglas: un botón con aspecto de título.
+.pa-columna__abrir {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    color: var(--crm-acento-fuerte);
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+    border-radius: var(--crm-radio-s);
+  }
+}
+
+.pa-columna__titulo {
+  flex: 1 1 auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+}
+
+.pa-provisional {
+  flex: none;
+  padding: 0 var(--crm-e2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+  border-radius: var(--crm-radio-pildora);
+}
+
+.pa-conteo {
+  flex: none;
+  margin-left: auto;
+  min-width: 1.5rem;
+  padding: 0 var(--crm-e2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-pildora);
+}
+
+.pa-limite {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.pa-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-tarjeta {
+  // la tarjeta mide su propio ancho (la columna de la etapa va de 15rem al ancho que deje el tablero) y
+  // lleva «Mover a…» a lo ancho. QA #13: más compacta (menos relleno y huecos).
+  container: pa-tarjeta / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1) var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  box-shadow: var(--crm-sombra-s);
+  transition: border-color var(--crm-transicion);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--crm-borde);
+  }
+}
+
+.pa-tarjeta__nombre {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--crm-acento);
+    text-decoration: underline;
+  }
+}
+
+.pa-tarjeta__datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.pa-dias {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+
+  app-icono {
+    display: inline-flex;
+  }
+}
+
+// «Mover a…» compacto: la columna es estrecha y hay una tarjeta por persona. QA #13: elegir la etapa ya mueve
+// a la persona; sin el botón «Mover» deshabilitado debajo, la tarjeta mide un tercio de lo que medía.
+.pa-mover {
+  display: flex;
+  min-width: 0;
+}
+
+.pa-mover__selector {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+// trae 20 personas por columna; «Ver más» carga las siguientes.: botón compacto de la escala del CRM,
+// a lo ancho de la columna y separado de la última tarjeta.
+.pa-ver-mas {
+  align-self: stretch;
+  margin-top: var(--crm-e2);
+}
+
+.pa-vacia {
+  padding: var(--crm-e4) var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  text-align: center;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+
+// «Más etapas»: se ve mientras quede tablero a la derecha; un clic lo desplaza.
+.pa-tablero-caja {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+// Encima del tablero, a la derecha: no tapa ninguna columna.
+.pa-tablero__mas {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 0.0625rem solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}

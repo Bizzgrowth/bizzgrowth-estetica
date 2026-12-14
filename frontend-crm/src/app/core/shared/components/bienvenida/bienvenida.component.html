@@ -1,0 +1,29 @@
+<!-- `aria-hidden`: para un lector de pantalla esto no es información, solo un
+     intermedio visual. El saludo real está en el panel.
+     Aura: sobrio, sin ilustración ni animación decorativa; solo la marca y el saludo. -->
+<div
+  class="bienvenida bienvenida--aura"
+  [class.bienvenida--saliendo]="saliendo"
+  [class.bienvenida--despedida]="esDespedida"
+  aria-hidden="true"
+>
+  <div class="bienvenida__bloque">
+    <img class="bienvenida__logo-aura" src="assets/marca-aura.svg" alt="" width="64" height="64" />
+    <p class="bienvenida__saludo">
+      @if (esDespedida) {
+        Hasta pronto
+      } @else if (nombre) {
+        Hola, {{ nombre }}
+      } @else {
+        Bienvenida
+      }
+    </p>
+    <p class="bienvenida__marca-texto">
+      @if (esDespedida) {
+        Sesión cerrada · Aura Clínica Estética
+      } @else {
+        Aura Clínica Estética
+      }
+    </p>
+  </div>
+</div>

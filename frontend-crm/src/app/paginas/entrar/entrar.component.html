@@ -1,0 +1,235 @@
+<div class="entrar crm-scroll">
+  <!--
+    Costado de marca: identidad del negocio. En pantallas anchas ocupa la
+    columna izquierda; en celular y tablet vertical se vuelve una franja arriba
+    del formulario. Es decorativo para el lector de pantalla: el título real
+    está en el formulario.
+  -->
+  <aside class="entrar__marca entrar__marca--aura" aria-hidden="true">
+    <!-- Aura: costado sobrio, sin ilustración ni animación: la marca y una línea. -->
+    <div class="entrar__marca-contenido">
+      <img class="entrar__logo-aura" src="assets/marca-aura.svg" alt="" width="72" height="72" />
+      <p class="entrar__nombre-aura">Aura Clínica Estética</p>
+      <p class="entrar__lema">Agenda, señas y seguimiento de cada clienta, en un solo lugar.</p>
+    </div>
+  </aside>
+
+  <main class="entrar__panel">
+    <!--
+      Logo de la vista móvil (< 768px), donde el costado azul se oculta: cuadro
+      azul con el pulso en blanco y el nombre al lado. En escritorio no se ve.
+    -->
+    <div class="entrar__logo-movil" aria-hidden="true">
+      <img class="entrar__logo-movil-aura" src="assets/marca-aura.svg" alt="" width="28" height="28" />
+      <span class="entrar__logo-movil-texto">
+        <span class="entrar__logo-movil-nombre">Aura Clínica Estética</span>
+        <span class="entrar__logo-movil-sufijo">CRM</span>
+      </span>
+    </div>
+
+    <!--
+      En móvil centra el formulario en el alto libre entre el logo y el pie.
+      En escritorio no participa del diseño (`display: contents`).
+    -->
+    <div class="entrar__centro">
+      <!-- Cada paso entra con su propia animación: el bloque se vuelve a crear al cambiar de paso. -->
+      @switch (paso()) {
+        @case ('credenciales') {
+          <section class="entrar__caja">
+            <header class="entrar__encabezado">
+              <p class="entrar__saludo">{{ 'ENTRAR.SALUDO' | translate }}</p>
+              <h1 class="entrar__titulo">{{ 'ENTRAR.TITULO' | translate }}</h1>
+              <p class="entrar__subtitulo">{{ 'ENTRAR.SUBTITULO' | translate }}</p>
+            </header>
+
+            <!-- Cierre por inactividad: informativo, no de error. Si el intento
+                 falla, manda el aviso de error y este se retira para no apilar dos. -->
+            @if (cerradaPorInactividad && !error()) {
+              <p class="entrar__info" role="status" data-motivo-inactividad>
+                <app-icono nombre="informacion" [tamanoIcono]="18" />
+                <span>Cerramos tu sesión por inactividad. Vuelve a ingresar.</span>
+              </p>
+            }
+
+            @if (error()) {
+              <p class="entrar__error" role="alert">
+                <app-icono nombre="alerta" [tamanoIcono]="18" />
+                <span>{{ error() }}</span>
+              </p>
+            }
+
+            <form class="entrar__formulario" [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+              <!-- Correo -->
+              <div class="campo" [class.campo--error]="emailInvalido">
+                <div class="campo__cabecera">
+                  <label class="campo__etiqueta" for="entrar-email">{{ 'ENTRAR.EMAIL' | translate }}</label>
+                </div>
+                <div class="campo__caja">
+                  <app-icono class="campo__icono" nombre="correo" [tamanoIcono]="18" />
+                  <input
+                    id="entrar-email"
+                    class="campo__input"
+                    type="email"
+                    formControlName="email"
+                    autocomplete="username"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    placeholder="nombre@negocio.com"
+                    [attr.aria-invalid]="emailInvalido"
+                    [attr.aria-describedby]="emailInvalido ? 'entrar-email-error' : null"
+                  />
+                </div>
+                @if (emailInvalido) {
+                  <p class="campo__error" id="entrar-email-error">
+                    {{
+                      (formulario.controls.email.hasError('required') ? 'ENTRAR.EMAIL_REQUERIDO' : 'ENTRAR.EMAIL_INVALIDO')
+                        | translate
+                    }}
+                  </p>
+                }
+              </div>
+
+              <!-- Contraseña -->
+              <div class="campo" [class.campo--error]="contrasenaInvalida">
+                <div class="campo__cabecera">
+                  <label class="campo__etiqueta" for="entrar-contrasena">{{ 'ENTRAR.CONTRASENA' | translate }}</label>
+                </div>
+                <div class="campo__caja">
+                  <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="18" />
+                  <input
+                    id="entrar-contrasena"
+                    class="campo__input"
+                    [type]="verContrasena() ? 'text' : 'password'"
+                    formControlName="contrasena"
+                    autocomplete="current-password"
+                    [placeholder]="'ENTRAR.CONTRASENA_PLACEHOLDER' | translate"
+                    [attr.aria-invalid]="contrasenaInvalida"
+                    [attr.aria-describedby]="contrasenaInvalida ? 'entrar-contrasena-error' : null"
+                  />
+                  <button
+                    type="button"
+                    class="campo__accion"
+                    [attr.aria-label]="(verContrasena() ? 'ENTRAR.OCULTAR_CONTRASENA' : 'ENTRAR.MOSTRAR_CONTRASENA') | translate"
+                    [attr.aria-pressed]="verContrasena()"
+                    (click)="verContrasena.set(!verContrasena())"
+                  >
+                    <app-icono [nombre]="verContrasena() ? 'ojo-cerrado' : 'ojo'" [tamanoIcono]="20" />
+                  </button>
+                </div>
+                @if (contrasenaInvalida) {
+                  <p class="campo__error" id="entrar-contrasena-error">
+                    {{
+                      (formulario.controls.contrasena.hasError('required')
+                        ? 'ENTRAR.CONTRASENA_REQUERIDA'
+                        : 'ENTRAR.CONTRASENA_INVALIDA'
+                      ) | translate
+                    }}
+                  </p>
+                }
+              </div>
+
+              <button matButton="filled" type="submit" class="entrar__boton" [disabled]="enviando()">
+                @if (enviando()) {
+                  <mat-spinner diameter="18" />
+                }
+                <span>{{ 'ENTRAR.BOTON' | translate }}</span>
+              </button>
+            </form>
+
+            <!-- aviso de que se registran los accesos y las acciones (protección de datos).
+                 Sin ubicación: no se pide. -->
+            <p class="entrar__aviso-legal" data-aviso-accesos>
+              <app-icono nombre="candado" [tamanoIcono]="16" />
+              <span>
+                Por seguridad registramos cada acceso y las acciones importantes (fecha y hora, IP, navegador y equipo)
+                y los guardamos 12 meses, como pide la ley de protección de datos. No registramos tu ubicación.
+              </span>
+            </p>
+          </section>
+        }
+
+        @case ('mfa') {
+          <section class="entrar__caja">
+            <header class="entrar__encabezado">
+              <h1 class="entrar__titulo">{{ 'ENTRAR.MFA_TITULO' | translate }}</h1>
+              <p class="entrar__subtitulo">{{ 'ENTRAR.MFA_AYUDA' | translate }}</p>
+            </header>
+
+            @if (error()) {
+              <p class="entrar__error" role="alert">
+                <app-icono nombre="alerta" [tamanoIcono]="18" />
+                <span>{{ error() }}</span>
+              </p>
+            }
+
+            <form class="entrar__formulario" [formGroup]="formularioMfa" (ngSubmit)="verificarMfa()" novalidate>
+              <div class="campo" [class.campo--error]="codigoInvalido">
+                <div class="campo__cabecera">
+                  <label class="campo__etiqueta" for="entrar-codigo">
+                    {{ (usarRecuperacion() ? 'ENTRAR.MFA_CODIGO_RECUPERACION' : 'ENTRAR.MFA_CODIGO') | translate }}
+                  </label>
+                </div>
+                <div class="campo__caja">
+                  <app-icono class="campo__icono" [nombre]="usarRecuperacion() ? 'candado' : 'telefono'" [tamanoIcono]="18" />
+                  <input
+                    id="entrar-codigo"
+                    class="campo__input"
+                    formControlName="codigo"
+                    [attr.inputmode]="usarRecuperacion() ? 'text' : 'numeric'"
+                    autocomplete="one-time-code"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    [placeholder]="usarRecuperacion() ? 'ABCDE-FGHJK' : '123456'"
+                    [attr.maxlength]="usarRecuperacion() ? 13 : 6"
+                    (input)="limpiarCodigo()"
+                    [attr.aria-invalid]="codigoInvalido"
+                    aria-describedby="entrar-codigo-pista"
+                  />
+                </div>
+                <p class="campo__pista" id="entrar-codigo-pista">
+                  {{ (usarRecuperacion() ? 'ENTRAR.MFA_HINT_RECUPERACION' : 'ENTRAR.MFA_HINT') | translate }}
+                </p>
+              </div>
+
+              <!-- como «Confiar en este dispositivo durante 30 días» del proyecto Inmobiliaria. -->
+              <label class="entrar__recordar" data-recordar-equipo>
+                <input type="checkbox" [checked]="recordarEquipo()" (change)="recordarEquipo.set($any($event.target).checked)" />
+                <span>{{ 'ENTRAR.MFA_RECORDAR' | translate }}</span>
+              </label>
+
+              <button matButton="filled" type="submit" class="entrar__boton" [disabled]="enviando()">
+                @if (enviando()) {
+                  <mat-spinner diameter="18" />
+                }
+                <span>{{ 'ENTRAR.MFA_BOTON' | translate }}</span>
+              </button>
+
+              <button matButton type="button" class="entrar__volver" data-usar-recuperacion (click)="alternarRecuperacion()">
+                <app-icono [nombre]="usarRecuperacion() ? 'telefono' : 'candado'" [tamanoIcono]="18" />
+                <span>{{ (usarRecuperacion() ? 'ENTRAR.MFA_USAR_APP' : 'ENTRAR.MFA_USAR_RECUPERACION') | translate }}</span>
+              </button>
+
+              <button matButton type="button" class="entrar__volver" (click)="volverACredenciales()">
+                <app-icono nombre="volver" [tamanoIcono]="18" />
+                <span>{{ 'ENTRAR.OTRO_USUARIO' | translate }}</span>
+              </button>
+            </form>
+          </section>
+        }
+      }
+    </div>
+
+    <!-- Pulso decorativo de la vista móvil: de borde a borde, justo antes del pie. -->
+    <svg
+      class="entrar__pulso-movil"
+      viewBox="0 0 390 34"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M0 30H120l40-10 30 6 50-18 40 8 50-14H390" />
+    </svg>
+
+    <p class="entrar__pie">Aura Clínica Estética · con Bizzgrowth CRM</p>
+  </main>
+</div>

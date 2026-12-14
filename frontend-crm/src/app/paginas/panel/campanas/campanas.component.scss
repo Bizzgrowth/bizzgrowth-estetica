@@ -1,0 +1,636 @@
+// Campañas. Cada tarjeta muestra las dos firmas —quién escribió y quién
+// aprobó— porque el control solo sirve si se ve.
+//
+// de 320 a 2560 px sin desbordes. Las medidas van en rem/em; la tarjeta
+// se adapta a su propio ancho (container query), no al de la ventana, porque
+// también vive dentro de la pestaña «Campañas» de Chatwoot, que es estrecha.
+
+@use 'ayuda-campanas';
+
+@include ayuda-campanas.estilos;
+
+.aviso-revision {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e4);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+  font-size: 0.8125rem;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+}
+
+.campana {
+  container: campana / inline-size;
+  min-width: 0;
+  background: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-l);
+  padding: clamp(0.75rem, 2.5vw, 1rem);
+}
+
+// Lo que espera revisión se distingue con un borde lateral: es lo único que
+// pide una acción hoy.
+.campana--revision {
+  border-left: 0; /* Aura: sin franja lateral de color */
+}
+
+.campana__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  flex-wrap: wrap;
+}
+
+.campana__nombre {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+  min-width: 0;
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+
+.campana__estado {
+  flex: none;
+  padding: 0.0625rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: var(--crm-neutro-fondo);
+  color: var(--crm-texto-suave);
+}
+
+.campana__estado--en_revision {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+.campana__estado--aprobada,
+.campana__estado--enviada {
+  background: var(--crm-exito-fondo);
+  color: var(--crm-exito);
+}
+.campana__estado--rechazada {
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+}
+
+.campana__segmento {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.campana__mensaje {
+  margin: var(--crm-e3) 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--crm-texto);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+//**** Firmas ****//
+
+.firmas {
+  display: flex;
+  gap: var(--crm-e2) var(--crm-e5);
+  margin: 0 0 var(--crm-e3);
+  flex-wrap: wrap;
+}
+
+.firma {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.firma__rotulo {
+  margin: 0;
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--crm-texto-tenue);
+}
+
+.firma__valor {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.firma__valor--pendiente {
+  color: var(--crm-aviso);
+}
+
+.campana__alcance {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+// Los excluidos por control pendiente no son un descarte: es la regla
+// funcionando, y por eso no se pinta como un error.
+.campana__excluidos {
+  color: var(--crm-info);
+}
+
+.campana__rechazo {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.75rem;
+  color: var(--crm-error);
+}
+
+.campana__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  flex-wrap: wrap;
+}
+
+.campana__nota {
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+  font-style: italic;
+}
+
+.nota-regla {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: var(--crm-e5) 0 0;
+  padding: var(--crm-e3);
+  background: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-info);
+}
+
+.esqueleto {
+  height: 12rem;
+  border-radius: var(--crm-radio-l);
+  background: var(--crm-borde-suave);
+  margin-bottom: var(--crm-e3);
+  animation: latido 1.4s ease-in-out infinite;
+}
+
+@keyframes latido {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+  }
+}
+
+//**** CIERRE pestañas, plantilla con su categoría y excluidos por motivo ****//
+
+// cada pestaña conserva su texto en una línea y su alto táctil.
+// QA (#18): en el celular las cuatro pestañas no caben; antes se escondían con scroll lateral y no se veía que
+// había más. Ahora bajan de línea y todas quedan a la vista.
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--crm-e1);
+  min-width: 0;
+  margin: 0 0 var(--crm-e4);
+  border-bottom: 1px solid var(--crm-borde);
+}
+
+.pestana {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  font-size: 0.875rem;
+  min-height: var(--crm-control-alto); // : 2,75rem solo en el celular y en pantallas táctiles
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pestana--activa {
+  border-bottom-color: var(--crm-info);
+  color: var(--crm-texto);
+  font-weight: 600;
+}
+
+// En el celular, las cuatro pestañas en una rejilla de dos por dos, celdas iguales: todas a la vista y sin escalera.
+@media (max-width: 37.5rem) {
+  .pestanas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pestana {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+.campana__plantilla,
+.campana__motivos {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.campana__motivos {
+  margin: 0 0 var(--crm-e3);
+  color: var(--crm-info);
+}
+
+.campana__categoria {
+  padding: 0 var(--crm-e1);
+  border-radius: var(--crm-radio-pildora);
+  font-weight: 600;
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+}
+
+.campana__categoria--marketing {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+
+//**** interruptor del envío real y detalle por campaña ****//
+
+.envio {
+  margin: 0 0 var(--crm-e3);
+}
+
+.envio__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.envio__titulo--apagado {
+  color: var(--crm-aviso);
+}
+
+.envio__titulo--encendido {
+  color: var(--crm-exito);
+}
+
+.envio__detalle {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+}
+
+.envio__detalle--aviso {
+  color: var(--crm-aviso);
+}
+
+.campana__envio,
+.campana__fallo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.campana__fallo {
+  color: var(--crm-error);
+}
+
+.campana__detenida {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.75rem;
+  color: var(--crm-aviso);
+}
+
+// Envío programado: la fecha a la vista y, si no salió, por qué.
+.campana__estado--programada {
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+}
+.campana__programada,
+.campana__no-salio {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e1);
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.campana__programada {
+  color: var(--crm-info);
+}
+.campana__no-salio {
+  color: var(--crm-aviso);
+}
+.campana__programada app-icono,
+.campana__no-salio app-icono {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+// E-P5M: la regla de atribución y el aviso, una vez sobre la lista (plegados).
+.metricas-regla {
+  margin: 0 0 var(--crm-e3);
+}
+
+// Las acciones de una tarjeta estrecha ocupan toda la fila: botones grandes y sin quedar sueltos a la derecha.
+@container campana (max-width: 30rem) {
+  .campana__acciones > button {
+    flex: 1 1 auto;
+  }
+}
+
+.metricas-regla__texto {
+  margin: 0 0 var(--crm-e1);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+}
+
+.metricas-regla__texto--aviso {
+  color: var(--crm-aviso);
+}
+
+//**** qué quiere decir cada motivo y avance del envío en segundo plano ****//
+
+.campana__ayudas {
+  margin: 0 0 var(--crm-e3);
+  padding: var(--crm-e2) var(--crm-e3) var(--crm-e2) var(--crm-e5);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+
+  li + li {
+    margin-top: var(--crm-e1);
+  }
+}
+
+.campana__motivos {
+  overflow-wrap: anywhere;
+}
+
+.avance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e3);
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  min-width: 0;
+}
+
+.avance__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.avance__titulo {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.avance__cifra {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-acento);
+}
+
+.avance__barra {
+  position: relative;
+  height: 0.5rem;
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-superficie-tenue);
+  overflow: hidden;
+}
+
+.avance__relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--crm-acento);
+  transition: width var(--crm-transicion);
+}
+
+.avance__cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: var(--crm-e2);
+  margin: 0;
+
+  div {
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 0.6875rem;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--crm-texto);
+  }
+}
+
+.avance__espera,
+.avance__nota {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.avance__espera {
+  color: var(--crm-aviso);
+}
+
+/* un aviso de contenido, en calma (sin rojo): lo lee quien aprueba. */
+.campana__aviso {
+  display: flex;
+  gap: var(--crm-e2);
+  align-items: flex-start;
+  margin: var(--crm-e2) 0 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  background-color: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 0.125rem;
+    color: var(--crm-info);
+  }
+}
+
+// barra de filtros y acciones de gestión de cada campaña. Mismas «pastillas» que Promociones.
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e3);
+}
+
+.barra__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background: none;
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--crm-acento);
+    color: var(--crm-texto-inverso);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.campana__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e1) var(--crm-e3);
+  margin-top: var(--crm-e3);
+}
+
+.campana__gestion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+}
+
+.campana__borrar {
+  color: var(--crm-aviso-error-texto);
+}
+
+//**** Mensajes automáticos ****//
+
+// La pastilla «Mensaje automático» va pegada al nombre; el estado sigue a la derecha.
+.campana__tipo {
+  flex: none;
+  margin-right: auto;
+  padding: 0.0625rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+}
+
+.campana__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin: var(--crm-e2) 0 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+.campana__meta-estado {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.campana__meta[data-meta='aprobada'] .campana__meta-estado {
+  color: var(--crm-exito);
+}
+
+.campana__meta[data-meta='rechazada'] .campana__meta-estado {
+  color: var(--crm-error);
+}
+
+.campana__meta-nota {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.campana__meta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+// 195: los interruptores de cada pestaña, arriba.
+.interruptores {
+  margin: 0 0 var(--crm-e4);
+}

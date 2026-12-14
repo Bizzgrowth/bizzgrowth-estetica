@@ -1,0 +1,554 @@
+<app-cabecera-pagina
+  titulo="Respuestas y reglas"
+  descripcion="Qué se contesta a los comentarios de Instagram y Facebook, cuánto y cuándo. Las páginas y cuentas se conectan en «Conexiones»."
+  [enlaces]="[{ texto: 'Volver a Conexiones', ruta: '/panel/conexiones' }]"
+  diferencia="¿Falta conectar una página o una cuenta de Instagram?"
+/>
+
+@if (cargando()) {
+  <app-cargando-marca variante="linea" texto="Cargando respuestas y reglas…" />
+} @else if (fallo(); as mensaje) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar las respuestas y reglas" [descripcion]="mensaje" textoAccion="Reintentar" data-prueba="rr-fallo" (accion)="cargar()" />
+} @else if (estado(); as e) {
+  <div class="rr">
+    <!-- 1. Dónde se responde -->
+    <section class="crm-tarjeta rr-seccion" aria-labelledby="rr-redes-titulo" data-prueba="rr-redes">
+      <header class="rr-cabecera">
+        <h2 id="rr-redes-titulo" class="rr-titulo">Dónde se responde</h2>
+        @if (modo() !== 'encendido') {
+          <span class="lc-chip" data-prueba="rr-modo">{{ modo() === 'sombra' ? 'En prueba: se anota, no se publica' : 'Respuestas en pausa general' }}</span>
+        }
+      </header>
+      <ul class="lc-lista">
+        @for (r of e.redes; track r.red) {
+          <li class="lc-fila" [attr.data-red]="r.red" data-prueba="rr-red">
+            <div class="rr-fila-datos">
+              <app-logo-canal [canal]="r.red" [tamano]="32" />
+              <div class="lc-datos">
+                <p class="lc-nombre">{{ NOMBRE_RED[r.red] }}</p>
+                <div class="lc-chips">
+                  <span class="lc-chip" [class.lc-chip--ok]="r.comentarios.estado === 'listos'">
+                    {{ r.comentarios.estado === 'listos' ? 'Lista para responder' : 'Falta conectar' }}
+                  </span>
+                  <span class="lc-chip">{{ r.mensajes.bandejas.length }} {{ r.mensajes.bandejas.length === 1 ? 'bandeja' : 'bandejas' }} en Chatwoot</span>
+                </div>
+                @if (r.comentarios.falta.length) {
+                  <p class="lc-nota" data-prueba="rr-falta">Falta: {{ r.comentarios.falta.join(' · ') }}</p>
+                }
+              </div>
+            </div>
+            <div class="lc-lado">
+              <div class="lc-ia">
+                <span class="lc-ia__texto" [id]="'rr-com-' + r.red">Responder comentarios</span>
+                <app-ayuda [tema]="'los comentarios de ' + NOMBRE_RED[r.red]" [texto]="AYUDAS.comentarios" />
+                <button
+                  type="button"
+                  role="switch"
+                  class="lc-switch"
+                  [attr.aria-checked]="r.comentarios.activos"
+                  [attr.aria-labelledby]="'rr-com-' + r.red"
+                  [disabled]="comentariosBloqueados(r)"
+                  data-prueba="rr-comentarios"
+                  (click)="alternarComentarios(r)"
+                >
+                  <span class="lc-switch__perilla" aria-hidden="true"></span>
+                </button>
+              </div>
+              <div class="lc-ia">
+                <span class="lc-ia__texto" [id]="'rr-ia-' + r.red">La IA en mensajes privados</span>
+                <button
+                  type="button"
+                  role="switch"
+                  class="lc-switch"
+                  [attr.aria-checked]="iaEncendida(r)"
+                  [attr.aria-labelledby]="'rr-ia-' + r.red"
+                  [disabled]="iaBloqueada(r)"
+                  data-prueba="rr-ia"
+                  (click)="alternarIa(r)"
+                >
+                  <span class="lc-switch__perilla" aria-hidden="true"></span>
+                </button>
+                @if (motivoIaBloqueada(r); as motivo) {
+                  <span class="lc-ia__nota">{{ motivo }}</span>
+                }
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <!-- 2. Reglas -->
+    <section class="crm-tarjeta rr-seccion" aria-labelledby="rr-reglas-titulo" data-prueba="rr-reglas">
+      <header class="rr-cabecera rr-cabecera--accion">
+        <div class="rr-cabecera__texto">
+          <h2 id="rr-reglas-titulo" class="rr-titulo">Reglas</h2>
+          <p class="rr-nota">Cada regla responde solo una parte de los comentarios, turna sus textos y espera un rato antes de responder. Las nuevas nacen apagadas.</p>
+        </div>
+        @if (puedeEditar) {
+          <button matButton="filled" type="button" data-prueba="rr-nueva" [disabled]="reglas().length >= REGLAS_MAX" (click)="nuevaRegla()">Nueva regla</button>
+        }
+      </header>
+      @if (reglas().length === 0) {
+        <app-estado-vacio icono="sin-datos" titulo="Sin reglas por ahora" descripcion="Crea una con las palabras que escriben en los comentarios (por ejemplo «precio») y lo que se les contesta." />
+      } @else {
+        <ul class="lc-lista">
+          @for (regla of reglas(); track regla.id) {
+            <li class="lc-fila" data-prueba="rr-regla">
+              <div class="lc-datos">
+                <p class="lc-nombre">{{ regla.nombre }}</p>
+                <div class="lc-chips">
+                  <span class="lc-chip">{{ nombresRedes(regla.redes) }}</span>
+                  <span class="lc-chip">{{ regla.porcentaje }} % de los comentarios</span>
+                  <span class="lc-chip" [class.lc-chip--aviso]="regla.respondidasHoy >= regla.topeDiario">Hoy {{ regla.respondidasHoy }} de {{ regla.topeDiario }}</span>
+                  @if (regla.publicaciones.length) {
+                    <span class="lc-chip">{{ regla.publicaciones.length === 1 ? '1 publicación' : regla.publicaciones.length + ' publicaciones' }}</span>
+                  }
+                  @if (regla.mensajesPrivados.length) {
+                    <span class="lc-chip">Con mensaje privado</span>
+                  }
+                </div>
+                @if (regla.palabras.length) {
+                  <p class="lc-nota">Palabras: {{ regla.palabras.join(', ') }}</p>
+                }
+              </div>
+              <div class="lc-lado">
+                <div class="lc-ia">
+                  <span class="lc-ia__texto" [id]="'rr-activa-' + regla.id">{{ regla.activa ? 'Encendida' : 'Apagada' }}</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="lc-switch"
+                    [attr.aria-checked]="regla.activa"
+                    [attr.aria-labelledby]="'rr-activa-' + regla.id"
+                    [disabled]="!puedeEditar || cambiando() !== null"
+                    data-prueba="rr-activa"
+                    (click)="alternarActiva(regla)"
+                  >
+                    <span class="lc-switch__perilla" aria-hidden="true"></span>
+                  </button>
+                </div>
+                @if (puedeEditar) {
+                  <div class="lc-acciones">
+                    <button type="button" class="lc-accion" data-prueba="rr-editar" [attr.aria-label]="'Editar «' + regla.nombre + '»'" (click)="editar(regla)">Editar</button>
+                    <button
+                      type="button"
+                      class="lc-accion"
+                      data-prueba="rr-duplicar"
+                      [disabled]="cambiando() !== null || reglas().length >= REGLAS_MAX"
+                      [attr.aria-label]="'Duplicar «' + regla.nombre + '»'"
+                      (click)="duplicar(regla)"
+                    >
+                      Duplicar
+                    </button>
+                    <button type="button" class="lc-accion lc-accion--peligro" data-prueba="rr-borrar" [attr.aria-label]="'Borrar «' + regla.nombre + '»'" (click)="borrar(regla)">Borrar</button>
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- 3. Simulador -->
+    <section class="crm-tarjeta rr-seccion" aria-labelledby="rr-sim-titulo" data-prueba="rr-simulador">
+      <header class="rr-cabecera">
+        <div class="rr-cabecera__texto">
+          <h2 id="rr-sim-titulo" class="rr-titulo">Probar un comentario</h2>
+          <p class="rr-nota">{{ AYUDAS.simulador }}</p>
+        </div>
+      </header>
+      <form class="rr-rejilla crm-form-rejilla" novalidate (submit)="$event.preventDefault(); simular()">
+        <label class="campo">
+          <span class="campo__etiqueta">Red</span>
+          <span class="campo__caja">
+            <app-selector class="campo__control campo__control--select" data-prueba="rr-sim-red" [valor]="simRed()" (cambio)="elegirSimRed($event)">
+              @for (red of REDES; track red) {
+                <app-opcion [value]="red">{{ NOMBRE_RED[red] }}</app-opcion>
+              }
+            </app-selector>
+          </span>
+        </label>
+        <label class="campo">
+          <span class="campo__etiqueta">Cuenta</span>
+          <span class="campo__caja">
+            <app-selector [valor]="simCuenta()" class="campo__control campo__control--select" data-prueba="rr-sim-cuenta" (cambio)="elegirSimCuenta($event)">
+              <app-opcion value="">Cualquiera</app-opcion>
+              @for (c of cuentasSimulador(); track c.id) {
+                <app-opcion [value]="c.id">{{ c.nombre }}</app-opcion>
+              }
+            </app-selector>
+          </span>
+        </label>
+        <div class="campo">
+          <span class="campo__etiqueta">Publicación (opcional)</span>
+          @if (cuentaSimulador(); as cuenta) {
+            @if (publicacionesDe(cuenta.id).length) {
+              <span class="campo__caja">
+                <app-selector [valor]="simPublicacion()" class="campo__control campo__control--select" data-prueba="rr-sim-publicacion" (cambio)="elegirSimPublicacion($event)">
+                  <app-opcion value="">Ninguna en particular</app-opcion>
+                  @for (p of publicacionesDe(cuenta.id); track p.id) {
+                    <app-opcion [value]="p.id">{{ p.texto ?? 'Sin texto' }}</app-opcion>
+                  }
+                </app-selector>
+              </span>
+            } @else {
+              <button matButton="outlined" type="button" class="rr-boton-campo" [disabled]="cargandoPublicaciones() !== null" (click)="cargarPublicaciones(cuenta)">
+                {{ cargandoPublicaciones() === cuenta.id ? 'Trayendo…' : 'Traer sus publicaciones' }}
+              </button>
+            }
+          } @else {
+            <span class="campo__caja campo__caja--apagada"><span class="rr-tenue">Elige una cuenta primero</span></span>
+          }
+        </div>
+        <label class="campo rr-ancho">
+          <span class="campo__etiqueta">Comentario de ejemplo</span>
+          <span class="campo__caja campo__caja--area">
+            <textarea class="campo__control" rows="3" maxlength="2000" data-prueba="rr-sim-texto" placeholder="Por ejemplo: ¿Qué precio tiene la asesoría?" [value]="simTexto()" (input)="escribirSim($event)"></textarea>
+          </span>
+        </label>
+        <div class="rr-acciones rr-ancho">
+          <button matButton="filled" type="submit" data-prueba="rr-sim-probar" [disabled]="!simTexto().trim() || simulando()">{{ simulando() ? 'Probando…' : 'Probar' }}</button>
+        </div>
+      </form>
+
+      @if (simResultado(); as s) {
+        <div class="rr-resultado" [attr.data-responderia]="s.responderia" data-prueba="rr-sim-resultado" aria-live="polite">
+          <p class="rr-veredicto">
+            @switch (s.responderia) {
+              @case ('si') { Respondería }
+              @case ('a_veces') { Respondería {{ s.probabilidad }} de cada 100 veces }
+              @default { No respondería }
+            }
+          </p>
+          <p class="rr-nota">{{ s.motivo }}</p>
+          @if (s.responderia !== 'no') {
+            <div class="rr-barra" role="img" [attr.aria-label]="'Probabilidad de responder: ' + s.probabilidad + ' %'">
+              <span class="rr-barra__lleno" [style.inline-size.%]="s.probabilidad"></span>
+            </div>
+          }
+          <dl class="rr-datos">
+            <div>
+              <dt>Regla</dt>
+              <dd>{{ s.regla?.nombre ?? 'Ninguna' }}{{ s.palabra ? ' (por «' + s.palabra + '»)' : '' }}</dd>
+            </div>
+            @if (s.respondidasHoy !== null && s.topeDiario !== null) {
+              <div>
+                <dt>Hoy</dt>
+                <dd>{{ s.respondidasHoy }} de {{ s.topeDiario }} respuestas</dd>
+              </div>
+            }
+            @if (s.respuestaPublica) {
+              <div>
+                <dt>Respuesta pública que saldría</dt>
+                <dd class="rr-cita">{{ s.respuestaPublica }}</dd>
+              </div>
+            }
+            @if (s.mensajePrivado) {
+              <div>
+                <dt>Mensaje privado que saldría</dt>
+                <dd class="rr-cita">{{ s.mensajePrivado }}</dd>
+              </div>
+            }
+            @if (s.espera) {
+              <div>
+                <dt>Espera antes de responder</dt>
+                <dd>Entre {{ s.espera.minima / 60 }} y {{ s.espera.maxima / 60 }} minutos</dd>
+              </div>
+            }
+            <div>
+              <dt>La IA</dt>
+              <dd>{{ s.ia.texto }}</dd>
+            </div>
+          </dl>
+          @if (s.reglas.length) {
+            <details class="rr-detalle">
+              <summary>Qué pasa con cada regla</summary>
+              <ul class="rr-detalle__lista">
+                @for (x of s.reglas; track x.id) {
+                  <li><strong>{{ x.nombre }}</strong>: {{ RESULTADO[x.resultado] }}</li>
+                }
+              </ul>
+            </details>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- 4. Registro -->
+    <section class="crm-tarjeta rr-seccion" aria-labelledby="rr-registro-titulo" data-prueba="rr-registro">
+      <header class="rr-cabecera">
+        <div class="rr-cabecera__texto">
+          <h2 id="rr-registro-titulo" class="rr-titulo">Últimos comentarios</h2>
+          <p class="rr-nota">{{ AYUDAS.registro }}</p>
+        </div>
+      </header>
+      @if (e.registro.length === 0) {
+        <p class="rr-nota">Aquí verás los comentarios en cuanto lleguen.</p>
+      } @else {
+        <ul class="lc-lista">
+          @for (f of e.registro; track f.id) {
+            <li class="lc-fila" data-prueba="rr-registro-fila">
+              <div class="rr-fila-datos">
+                <app-logo-canal [canal]="f.red" [tamano]="24" />
+                <div class="lc-datos">
+                  <p class="lc-nombre">{{ textoRegistro(f) }}</p>
+                  <div class="lc-chips">
+                    <span class="lc-chip">{{ fecha(f.recibidoEn) }}</span>
+                    @if (nombreCuenta(f.cuenta); as cuenta) {
+                      <span class="lc-chip">{{ cuenta }}</span>
+                    }
+                    @if (f.regla) {
+                      <span class="lc-chip">{{ f.regla }}{{ f.palabra ? ' · «' + f.palabra + '»' : '' }}</span>
+                    }
+                    @if (f.publica) {
+                      <span class="lc-chip lc-chip--ok">Pública</span>
+                    }
+                    @if (f.privada) {
+                      <span class="lc-chip lc-chip--ok">Privada</span>
+                    }
+                  </div>
+                  @if (f.error) {
+                    <p class="lc-nota">{{ f.error }}</p>
+                  }
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+}
+
+<!-- El panel lateral de la regla: se abre con MatDialog (la misma capa que el resto de diálogos). -->
+<ng-template #plantillaRegla>
+@if (formulario(); as f) {
+  <div class="rr-panel" data-prueba="rr-panel">
+    <header class="rr-panel__cabecera">
+      <h2 id="rr-panel-titulo" class="rr-titulo">{{ f.id ? 'Editar regla' : 'Nueva regla' }}</h2>
+      <div class="lc-ia">
+        <span class="lc-ia__texto" id="rr-panel-activa">{{ f.activa ? 'Encendida' : 'Apagada' }}</span>
+        <button type="button" role="switch" class="lc-switch" aria-labelledby="rr-panel-activa" [attr.aria-checked]="f.activa" data-prueba="rr-panel-activa" (click)="alternarActivaFormulario()">
+          <span class="lc-switch__perilla" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <form id="rr-formulario" class="rr-panel__cuerpo" novalidate (submit)="$event.preventDefault(); guardar()">
+      <fieldset class="rr-grupo">
+        <legend class="rr-grupo__titulo">Qué comentarios</legend>
+        <div class="rr-rejilla crm-form-rejilla">
+          <label class="campo rr-ancho">
+            <span class="campo__etiqueta">Nombre (solo lo ve el equipo)</span>
+            <span class="campo__caja" [class.campo__caja--error]="errores()['nombre']">
+              <input class="campo__control" type="text" [maxLength]="NOMBRE_MAX" data-prueba="rr-f-nombre" [value]="f.nombre" (input)="escribir('nombre', $event)" />
+            </span>
+            @if (errores()['nombre']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </label>
+
+          <div class="campo rr-ancho">
+            <span class="campo__etiqueta">Redes</span>
+            <div class="rr-opciones">
+              @for (red of REDES; track red) {
+                <label class="rr-opcion">
+                  <input type="checkbox" [checked]="f.redes.includes(red)" (change)="marcarRed(red, $event)" />
+                  {{ NOMBRE_RED[red] }}
+                </label>
+              }
+            </div>
+            @if (errores()['redes']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </div>
+
+          @if (cuentasFormulario().length) {
+            <div class="campo rr-ancho">
+              <span class="campo__etiqueta rr-etiqueta-ayuda">Cuentas <app-ayuda tema="las cuentas" [texto]="AYUDAS.cuentas" /></span>
+              <div class="rr-opciones">
+                @for (c of cuentasFormulario(); track c.id) {
+                  <label class="rr-opcion">
+                    <input type="checkbox" [checked]="f.cuentas.includes(c.id)" (change)="marcarCuenta(c.id, $event)" />
+                    {{ c.nombre }}
+                  </label>
+                }
+              </div>
+            </div>
+          }
+
+          <label class="campo">
+            <span class="campo__etiqueta rr-etiqueta-ayuda">Palabras clave <app-ayuda tema="las palabras clave" [texto]="AYUDAS.palabras" /></span>
+            <span class="campo__caja campo__caja--area">
+              <textarea class="campo__control" rows="4" data-prueba="rr-f-palabras" placeholder="precio&#10;más información" [value]="f.palabras" (input)="escribir('palabras', $event)"></textarea>
+            </span>
+            @if (errores()['palabras']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </label>
+
+          <label class="campo">
+            <span class="campo__etiqueta rr-etiqueta-ayuda">No responder si dice <app-ayuda tema="las palabras excluidas" [texto]="AYUDAS.exclusiones" /></span>
+            <span class="campo__caja campo__caja--area">
+              <textarea class="campo__control" rows="4" data-prueba="rr-f-exclusiones" placeholder="estafa&#10;queja" [value]="f.exclusiones" (input)="escribir('exclusiones', $event)"></textarea>
+            </span>
+            @if (errores()['exclusiones']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </label>
+
+          @if (cuentasFormulario().length) {
+            <div class="campo rr-ancho">
+              <span class="campo__etiqueta rr-etiqueta-ayuda">Solo en estas publicaciones <app-ayuda tema="las publicaciones" [texto]="AYUDAS.publicaciones" /></span>
+              @if (f.publicaciones.length) {
+                <p class="rr-nota">{{ f.publicaciones.length === 1 ? '1 publicación elegida' : f.publicaciones.length + ' publicaciones elegidas' }}</p>
+              }
+              @for (c of cuentasFormulario(); track c.id) {
+                @if (publicacionesDe(c.id).length) {
+                  <div class="rr-publicaciones">
+                    <span class="rr-publicaciones__cuenta">{{ c.nombre }}</span>
+                    @for (p of publicacionesDe(c.id); track p.id) {
+                      <label class="rr-publicacion">
+                        <input type="checkbox" [checked]="f.publicaciones.includes(p.id)" (change)="marcarPublicacion(p.id, $event)" />
+                        <span class="rr-publicacion__texto">{{ p.texto ?? 'Sin texto' }}</span>
+                        @if (p.fecha) {
+                          <span class="rr-tenue">{{ fecha(p.fecha) }}</span>
+                        }
+                      </label>
+                    }
+                  </div>
+                } @else {
+                  <button matButton="outlined" type="button" class="rr-boton-campo" [disabled]="cargandoPublicaciones() !== null" (click)="cargarPublicaciones(c)">
+                    {{ cargandoPublicaciones() === c.id ? 'Trayendo…' : 'Elegir publicaciones de ' + c.nombre }}
+                  </button>
+                }
+              }
+              @if (errores()['publicaciones']; as m) {
+                <span class="campo__pista campo__pista--error">{{ m }}</span>
+              }
+            </div>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="rr-grupo">
+        <legend class="rr-grupo__titulo">Qué se responde</legend>
+        <div class="campo">
+          <span class="campo__etiqueta rr-etiqueta-ayuda">Respuesta pública (versiones) <app-ayuda tema="la respuesta pública" [texto]="AYUDAS.respuestaPublica" /></span>
+          @for (t of f.respuestasPublicas; track $index; let i = $index) {
+            <div class="rr-variante">
+              <span class="campo__caja campo__caja--area">
+                <textarea class="campo__control" rows="2" [maxLength]="PUBLICA_MAX" [attr.aria-label]="'Versión ' + (i + 1) + ' de la respuesta pública'" [value]="t" (input)="escribirVariante('respuestasPublicas', i, $event)"></textarea>
+              </span>
+              @if (f.respuestasPublicas.length > 1) {
+                <button type="button" class="lc-accion lc-accion--peligro" [attr.aria-label]="'Quitar la versión ' + (i + 1)" (click)="quitarVariante('respuestasPublicas', i)">Quitar</button>
+              }
+            </div>
+          }
+          @if (f.respuestasPublicas.length < VARIANTES_MAX) {
+            <button type="button" class="lc-accion rr-agregar" (click)="agregarVariante('respuestasPublicas')">Agregar otra versión</button>
+          }
+          @if (errores()['respuestasPublicas']; as m) {
+            <span class="campo__pista campo__pista--error">{{ m }}</span>
+          }
+        </div>
+
+        <label class="rr-opcion rr-opcion--suelta">
+          <input type="checkbox" data-prueba="rr-f-privado" [checked]="f.conPrivado" (change)="marcar('conPrivado', $event)" />
+          Mandar también un mensaje privado
+          <app-ayuda tema="el mensaje privado" [texto]="AYUDAS.mensajePrivado" />
+        </label>
+        @if (f.conPrivado) {
+          <div class="campo">
+            <span class="campo__etiqueta">Mensaje privado (versiones)</span>
+            @for (t of f.mensajesPrivados; track $index; let i = $index) {
+              <div class="rr-variante">
+                <span class="campo__caja campo__caja--area">
+                  <textarea class="campo__control" rows="3" [maxLength]="PRIVADO_MAX" [attr.aria-label]="'Versión ' + (i + 1) + ' del mensaje privado'" [value]="t" (input)="escribirVariante('mensajesPrivados', i, $event)"></textarea>
+                </span>
+                @if (f.mensajesPrivados.length > 1) {
+                  <button type="button" class="lc-accion lc-accion--peligro" [attr.aria-label]="'Quitar la versión ' + (i + 1)" (click)="quitarVariante('mensajesPrivados', i)">Quitar</button>
+                }
+              </div>
+            }
+            @if (f.mensajesPrivados.length < VARIANTES_MAX) {
+              <button type="button" class="lc-accion rr-agregar" (click)="agregarVariante('mensajesPrivados')">Agregar otra versión</button>
+            }
+            @if (errores()['mensajesPrivados']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </div>
+        }
+      </fieldset>
+
+      <fieldset class="rr-grupo">
+        <legend class="rr-grupo__titulo">Cuánto y cuándo</legend>
+        <div class="rr-rejilla crm-form-rejilla">
+          <label class="campo">
+            <span class="campo__etiqueta rr-etiqueta-ayuda">Responder el (%) <app-ayuda tema="el porcentaje" [texto]="AYUDAS.porcentaje" /></span>
+            <span class="campo__caja">
+              <input class="campo__control" type="number" inputmode="numeric" min="1" max="100" data-prueba="rr-f-porcentaje" [value]="f.porcentaje" (input)="escribir('porcentaje', $event)" />
+              <span class="campo__prefijo">%</span>
+            </span>
+            @if (errores()['porcentaje']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </label>
+          <label class="campo">
+            <span class="campo__etiqueta rr-etiqueta-ayuda">Máximo por día <app-ayuda tema="el máximo por día" [texto]="AYUDAS.topeDiario" /></span>
+            <span class="campo__caja">
+              <input class="campo__control" type="number" inputmode="numeric" min="1" [max]="TOPE_MAX" data-prueba="rr-f-tope" [value]="f.topeDiario" (input)="escribir('topeDiario', $event)" />
+            </span>
+            @if (errores()['topeDiario']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </label>
+          <label class="campo">
+            <span class="campo__etiqueta rr-etiqueta-ayuda">Esperar desde (min) <app-ayuda tema="la espera" [texto]="AYUDAS.espera" /></span>
+            <span class="campo__caja">
+              <input class="campo__control" type="text" inputmode="decimal" data-prueba="rr-f-espera-min" [value]="f.esperaMinima" (input)="escribir('esperaMinima', $event)" />
+            </span>
+            @if (errores()['esperaMinima']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </label>
+          <label class="campo">
+            <span class="campo__etiqueta">Hasta (min, como mucho {{ ESPERA_MAX_MIN }})</span>
+            <span class="campo__caja">
+              <input class="campo__control" type="text" inputmode="decimal" data-prueba="rr-f-espera-max" [value]="f.esperaMaxima" (input)="escribir('esperaMaxima', $event)" />
+            </span>
+            @if (errores()['esperaMaxima']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </label>
+          <label class="campo">
+            <span class="campo__etiqueta rr-etiqueta-ayuda">Orden <app-ayuda tema="el orden" [texto]="AYUDAS.orden" /></span>
+            <span class="campo__caja">
+              <input class="campo__control" type="number" inputmode="numeric" min="0" max="999" [value]="f.orden" (input)="escribir('orden', $event)" />
+            </span>
+            @if (errores()['orden']; as m) {
+              <span class="campo__pista campo__pista--error">{{ m }}</span>
+            }
+          </label>
+        </div>
+        <label class="rr-opcion rr-opcion--suelta">
+          <input type="checkbox" [checked]="f.unaPorPersona" (change)="marcar('unaPorPersona', $event)" />
+          Una respuesta por persona al día
+          <app-ayuda tema="una por persona" [texto]="AYUDAS.unaPorPersona" />
+        </label>
+      </fieldset>
+
+      @for (m of otrosErrores(); track m) {
+        <p class="campo__pista campo__pista--error">{{ m }}</p>
+      }
+    </form>
+
+    <footer class="rr-panel__pie">
+      <button matButton type="button" data-prueba="rr-cancelar" [disabled]="guardando()" (click)="cerrar()">Cancelar</button>
+      <button matButton="filled" type="submit" form="rr-formulario" data-prueba="rr-guardar" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+    </footer>
+  </div>
+}
+</ng-template>

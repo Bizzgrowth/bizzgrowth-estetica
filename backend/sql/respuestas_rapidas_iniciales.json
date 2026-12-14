@@ -1,0 +1,45 @@
+{
+  "marcadores": {
+    "[[costo_asesoria]]": "El precio de la cita inicial que tiene el CRM («Inteligencia artificial › Asesoría»), con puntos de miles.",
+    "[[texto_al_enviar]] y [[url]]": "El texto y la dirección del enlace del mismo nombre en el CRM («Inteligencia artificial › Material para enviar»), solo si está encendido.",
+    "{{contact.first_name}}": "Variable de Chatwoot: el primer nombre del contacto, que Chatwoot pone al insertar la respuesta."
+  },
+  "respuestas": [
+    {
+      "estado": "por_confirmar",
+      "short_code": "saludo",
+      "grupo": "Secuencia del chat",
+      "titulo": "Saludo inicial",
+      "motivo": "Escribe aquí el saludo que usa tu negocio.",
+      "texto": null
+    },
+    {
+      "estado": "aprobado",
+      "short_code": "asesoria",
+      "grupo": "Secuencia del chat",
+      "titulo": "Precio de la cita inicial",
+      "texto": "La cita inicial tiene un costo de [[costo_asesoria]] pesos."
+    },
+    {
+      "estado": "aprobado",
+      "short_code": "gracias",
+      "grupo": "Secuencia del chat",
+      "titulo": "Agradecimiento",
+      "texto": "¡Gracias por escribirnos, {{contact.first_name}}! Si necesitas algo más, aquí estamos."
+    },
+    {
+      "estado": "aprobado",
+      "short_code": "despedida",
+      "grupo": "Secuencia del chat",
+      "titulo": "Despedida",
+      "texto": "Fue un gusto atenderte, {{contact.first_name}}. Que tengas un excelente día."
+    },
+    {
+      "estado": "aprobado",
+      "short_code": "pago-comprobante",
+      "grupo": "Pagos",
+      "titulo": "Pedir el comprobante",
+      "texto": "Cuando hagas el pago, envíanos el comprobante por aquí (foto, captura o PDF) para que el equipo lo revise."
+    }
+  ]
+}

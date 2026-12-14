@@ -1,0 +1,110 @@
+[
+  {
+    "id": "PR-001",
+    "intencion": "horario",
+    "titulo": "Horario de atención",
+    "formulaciones": [
+      "¿Cuál es el horario?",
+      "¿A qué hora abren?",
+      "¿Atienden los sábados?"
+    ],
+    "respuesta": "Atendemos de lunes a viernes de 9:00 a. m. a 6:00 p. m. y los sábados de 9:00 a. m. a 1:00 p. m.",
+    "reglas": [
+      "RB-002"
+    ],
+    "material": [],
+    "tratamientos": [
+      "*"
+    ],
+    "perfiles": [
+      "*"
+    ],
+    "momentos": [
+      "informacion"
+    ],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "estado": "VIGENTE",
+    "hechos": [
+      "H-001"
+    ],
+    "confirma": "gerencia"
+  },
+  {
+    "id": "PR-002",
+    "intencion": "ubicacion",
+    "titulo": "Ubicación",
+    "formulaciones": [
+      "¿Dónde quedan?",
+      "¿Cuál es la dirección?",
+      "¿Cómo llego?"
+    ],
+    "respuesta": "Estamos en la Calle Ejemplo 123, Ciudad Ejemplo. Hay parqueadero cerca.",
+    "reglas": [
+      "RB-002"
+    ],
+    "material": [],
+    "tratamientos": [
+      "*"
+    ],
+    "perfiles": [
+      "*"
+    ],
+    "momentos": [
+      "informacion"
+    ],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "estado": "VIGENTE",
+    "hechos": [
+      "H-002"
+    ],
+    "confirma": "gerencia"
+  },
+  {
+    "id": "PR-003",
+    "intencion": "quiere_agendar",
+    "titulo": "Cómo agendar",
+    "formulaciones": [
+      "Quiero agendar una cita",
+      "¿Cómo puedo reservar?",
+      "¿Me ayudas a agendar?"
+    ],
+    "respuesta": "Con gusto: dime qué servicio te interesa y qué día te queda mejor, y te propongo los horarios libres.",
+    "reglas": [
+      "RB-002"
+    ],
+    "material": [],
+    "tratamientos": [
+      "*"
+    ],
+    "perfiles": [
+      "*"
+    ],
+    "momentos": [
+      "informacion"
+    ],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "estado": "VIGENTE",
+    "hechos": [
+      "H-003"
+    ],
+    "confirma": "gerencia"
+  }
+]

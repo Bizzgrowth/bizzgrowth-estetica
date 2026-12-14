@@ -1,0 +1,25 @@
+# Proxy inverso de ejemplo (Caddy): TLS automático con Let's Encrypt. Los nombres salen de .env
+# (DOMINIO_PANEL, DOMINIO_CHATWOOT, CORREO_TLS); los dos deben apuntar por DNS a este servidor y tener
+# abiertos los puertos 80 y 443.
+{
+	email {$CORREO_TLS}
+}
+
+# Panel del CRM (el nginx del panel ya reenvía /api a la API).
+{$DOMINIO_PANEL} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:80
+}
+
+# Chatwoot. /chatwoot/webhook/* es por donde Evolution API recibe lo que Chatwoot le manda: con todo en este
+# servidor viaja por la red interna y no hace falta publicarlo.
+{$DOMINIO_CHATWOOT} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy chatwoot:3000
+}
+
+# Si usas la API de WhatsApp de Meta (Cloud API), Meta debe poder llamar a Chatwoot: ya queda cubierto por
+# {$DOMINIO_CHATWOOT} (/webhooks/whatsapp/*). Si conectas Instagram o Messenger directo al CRM, publica también
+# /api/webhooks/* del panel: ya pasa por {$DOMINIO_PANEL}.

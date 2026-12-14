@@ -1,0 +1,219 @@
+<!-- Es una parte del frame «Seguridad» de «Mi cuenta»: el frame, la línea que
+     la separa de la contraseña y el título de la sección los pone la página.
+     : pasos, textos y códigos como en el proyecto Inmobiliaria. -->
+<section class="mfa">
+  <header class="bloque__cabecera">
+    <div>
+      <h3 class="bloque__titulo">{{ 'AJUSTES.MFA.TITULO' | translate }}</h3>
+      <p class="bloque__ayuda">{{ 'AJUSTES.MFA.EXPLICACION' | translate }}</p>
+    </div>
+    @if (estado(); as e) {
+      <span class="crm-badge" [class]="e.estado === 'activo' ? 'crm-badge--exito' : 'crm-badge--aviso'">
+        <span class="crm-badge__punto"></span>
+        {{ (e.estado === 'activo' ? 'AJUSTES.MFA.ESTADO_ACTIVO' : 'AJUSTES.MFA.ESTADO_INACTIVO') | translate }}
+      </span>
+    }
+  </header>
+
+  <div class="tarjeta__cuerpo">
+    @if (cargando()) {
+      <span class="crm-skeleton esqueleto-campo"></span>
+    } @else if (estado(); as e) {
+      <!-- CONTRATO MFA obligatoria encendida y sin activar -->
+      @if (e.accesoRestringido && !guiada()) {
+        <p class="aviso aviso--alerta aviso--restringido" role="alert">
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>{{ 'AJUSTES.MFA.RESTRINGIDO' | translate }}</span>
+        </p>
+      }
+
+      @if (e.obligatorio && !guiada()) {
+        <p class="aviso">
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>{{ 'AJUSTES.MFA.OBLIGATORIO' | translate }}</span>
+        </p>
+      }
+
+      @if (error()) {
+        <p class="aviso aviso--error error-general" role="alert">
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>{{ error() }}</span>
+        </p>
+      }
+
+      <!-- Códigos de recuperación recién emitidos: se ven una sola vez -->
+      @if (codigos().length > 0) {
+        <div class="codigos" data-codigos>
+          <p class="codigos__titulo">
+            <app-icono nombre="alerta" [tamanoIcono]="18" />
+            <span>{{ 'AJUSTES.MFA.CODIGOS_TITULO' | translate }}</span>
+          </p>
+          <p class="codigos__aviso">{{ 'AJUSTES.MFA.CODIGOS_AVISO' | translate }}</p>
+          <ul class="codigos__lista crm-cifra" [attr.aria-label]="'AJUSTES.MFA.CODIGOS_TITULO' | translate">
+            @for (codigo of codigos(); track codigo) {
+              <li>{{ codigo }}</li>
+            }
+          </ul>
+          <div class="codigos__acciones">
+            <button matButton="outlined" type="button" data-copiar-codigos (click)="copiarCodigos()">
+              <span class="boton">{{ 'AJUSTES.MFA.COPIAR' | translate }}</span>
+            </button>
+            <button matButton="outlined" type="button" data-descargar-codigos (click)="descargarCodigos()">
+              <span class="boton">
+                <app-icono nombre="descargar" [tamanoIcono]="18" />
+                <span>{{ 'AJUSTES.MFA.DESCARGAR' | translate }}</span>
+              </span>
+            </button>
+            <button matButton="filled" type="button" (click)="ocultarCodigos()">
+              <span class="boton">{{ 'AJUSTES.MFA.YA_LOS_GUARDE' | translate }}</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Activación en curso: pasos para el celular, QR, clave y primer código -->
+      @if (qr(); as codigoQr) {
+        <div class="activacion" data-activacion>
+          <ol class="activacion__pasos">
+            <li>{{ 'AJUSTES.MFA.PASO_1' | translate }}</li>
+            <li>{{ 'AJUSTES.MFA.PASO_2' | translate }}</li>
+            <li>{{ 'AJUSTES.MFA.PASO_3' | translate }}</li>
+          </ol>
+
+          <div class="activacion__qr" [innerHTML]="codigoQr"></div>
+
+          <div class="activacion__manual">
+            <span>{{ 'AJUSTES.MFA.MANUAL' | translate }}</span>
+            <code class="crm-cifra" data-clave-manual>{{ claveAgrupada() }}</code>
+            <button matButton type="button" class="activacion__copiar" (click)="copiarClave()">
+              <span class="boton">{{ 'AJUSTES.MFA.COPIAR_CLAVE' | translate }}</span>
+            </button>
+          </div>
+
+          <form [formGroup]="formulario" (ngSubmit)="confirmar()" novalidate class="activacion__form">
+            <div class="campo" [class.campo--error]="codigoInvalido()">
+              <div class="campo__cabecera">
+                <label class="campo__etiqueta" for="mfa-codigo-activar">{{ 'AJUSTES.MFA.CODIGO' | translate }}</label>
+                <app-ayuda [tema]="'AJUSTES.MFA.CODIGO' | translate" [texto]="'AJUSTES.MFA.CODIGO_AYUDA' | translate" />
+              </div>
+              <div class="campo__caja">
+                <app-icono class="campo__icono" nombre="telefono" [tamanoIcono]="18" />
+                <input
+                  id="mfa-codigo-activar"
+                  class="campo__input crm-cifra"
+                  formControlName="codigo"
+                  inputmode="numeric"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  placeholder="123456"
+                  (input)="limpiarCodigo()"
+                  [attr.aria-invalid]="codigoInvalido()"
+                />
+              </div>
+              @if (codigoInvalido()) {
+                <p class="campo__error">{{ 'AJUSTES.MFA.SEIS_DIGITOS' | translate }}</p>
+              }
+            </div>
+            <div class="activacion__acciones">
+              <button matButton type="button" (click)="cancelarActivacion()">
+                <span class="boton">{{ 'APP.CANCELAR' | translate }}</span>
+              </button>
+              <button matButton="filled" type="submit" [disabled]="ocupado()">
+                <span class="boton">
+                  @if (ocupado()) {
+                    <mat-spinner diameter="18" />
+                  }
+                  <span>{{ 'AJUSTES.MFA.CONFIRMAR' | translate }}</span>
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
+      } @else if (e.estado === 'activo') {
+        <!-- Ya activa -->
+        <p class="dato" [class.dato--aviso]="pocosCodigos()" data-codigos-disponibles>
+          <app-icono [nombre]="pocosCodigos() ? 'alerta' : 'exito'" [tamanoIcono]="18" />
+          <span>
+            {{ 'AJUSTES.MFA.CODIGOS_DISPONIBLES' | translate: { n: e.codigosDisponibles } }}
+            @if (pocosCodigos()) {
+              {{ 'AJUSTES.MFA.POCOS_CODIGOS' | translate }}
+            }
+          </span>
+        </p>
+
+        @if ((e.equiposRecordados ?? 0) > 0) {
+          <div class="equipos" data-equipos-recordados>
+            <p class="dato">
+              <app-icono nombre="candado" [tamanoIcono]="18" />
+              <span>{{ 'AJUSTES.MFA.EQUIPOS' | translate: { n: e.equiposRecordados } }}</span>
+            </p>
+            <button matButton type="button" [disabled]="ocupado()" (click)="olvidarEquipos()">
+              <span class="boton">{{ 'AJUSTES.MFA.OLVIDAR_EQUIPOS' | translate }}</span>
+            </button>
+          </div>
+        }
+
+        <!-- Códigos nuevos y desactivar: las dos piden un código de la app en el momento -->
+        <form [formGroup]="formulario" novalidate class="activacion__form" (ngSubmit)="regenerarCodigos()">
+          <div class="campo" [class.campo--error]="codigoInvalido()">
+            <div class="campo__cabecera">
+              <label class="campo__etiqueta" for="mfa-codigo-activa">{{ 'AJUSTES.MFA.CODIGO' | translate }}</label>
+              <app-ayuda [tema]="'AJUSTES.MFA.CODIGO' | translate" [texto]="'AJUSTES.MFA.CODIGO_ACTIVA_AYUDA' | translate" />
+            </div>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="telefono" [tamanoIcono]="18" />
+              <input
+                id="mfa-codigo-activa"
+                class="campo__input crm-cifra"
+                formControlName="codigo"
+                inputmode="numeric"
+                maxlength="6"
+                autocomplete="one-time-code"
+                placeholder="123456"
+                (input)="limpiarCodigo()"
+                aria-describedby="mfa-codigo-activa-pista"
+                [attr.aria-invalid]="codigoInvalido()"
+              />
+            </div>
+            @if (codigoInvalido()) {
+              <p class="campo__error" id="mfa-codigo-activa-pista">{{ 'AJUSTES.MFA.SEIS_DIGITOS' | translate }}</p>
+            } @else {
+              <p class="campo__pista" id="mfa-codigo-activa-pista">{{ 'AJUSTES.MFA.ACCIONES_AYUDA' | translate }}</p>
+            }
+          </div>
+          <div class="activacion__acciones">
+            <button matButton="outlined" type="submit" data-codigos-nuevos [disabled]="ocupado()">
+              <span class="boton">
+                @if (ocupado()) {
+                  <mat-spinner diameter="18" />
+                }
+                <span>{{ 'AJUSTES.MFA.CODIGOS_NUEVOS' | translate }}</span>
+              </span>
+            </button>
+            @if (!e.obligatorio) {
+              <button matButton type="button" data-desactivar [disabled]="ocupado()" (click)="desactivar()">
+                <span class="boton">{{ 'AJUSTES.MFA.DESACTIVAR' | translate }}</span>
+              </button>
+            }
+          </div>
+        </form>
+      } @else {
+        <!-- Sin activar -->
+        <p class="dato dato--neutro">
+          <app-icono nombre="reloj" [tamanoIcono]="18" />
+          <span>{{ 'AJUSTES.MFA.ANTES_DE_EMPEZAR' | translate }}</span>
+        </p>
+        <div class="activacion__acciones">
+          <button matButton="filled" type="button" data-activar [disabled]="ocupado()" (click)="iniciar()">
+            <span class="boton">
+              @if (ocupado()) {
+                <mat-spinner diameter="18" />
+              }
+              <span>{{ 'AJUSTES.MFA.ACTIVAR' | translate }}</span>
+            </span>
+          </button>
+        </div>
+      }
+    }
+  </div>
+</section>

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "servicio-ejemplo-a",
+    "nombre": "Servicio de ejemplo A",
+    "area": "general",
+    "se_realiza": "si",
+    "sinonimos": [
+      "servicio a"
+    ],
+    "para_que_sirve": "Servicio de muestra: descríbelo aquí con tus palabras.",
+    "politica_precio": "RB-002",
+    "reglas": [
+      "RB-002"
+    ],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "id": "servicio-ejemplo-b",
+    "nombre": "Servicio de ejemplo B",
+    "area": "general",
+    "se_realiza": "si",
+    "sinonimos": [
+      "servicio b"
+    ],
+    "para_que_sirve": "Otro servicio de muestra: edítalo o bórralo.",
+    "politica_precio": "RB-002",
+    "reglas": [
+      "RB-002"
+    ],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ]
+  }
+]

@@ -1,0 +1,42 @@
+.titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+// El aviso es lo primero que se lee. En un corte real va en rojo porque apaga
+// la operación; en un ensayo, en ámbar, porque también corta de verdad.
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e4);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.aviso--grave {
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+}
+
+.formulario mat-form-field {
+  width: 100%;
+}
+
+// La acción destructiva no se disfraza de acción normal.
+.boton-destructivo {
+  --mat-button-filled-container-color: var(--crm-error);
+  --mat-button-filled-label-text-color: var(--crm-texto-inverso);
+}

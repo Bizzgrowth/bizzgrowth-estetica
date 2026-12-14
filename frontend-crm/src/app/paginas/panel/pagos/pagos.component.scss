@@ -1,0 +1,476 @@
+// «Pagos»: una franja de cifras, la gráfica de lo que se debe y la tabla. Todo en una columna que fluye; sin px ni
+// posiciones fijas. La tabla mide su propia caja (container query): angosta, cada pago es una tarjeta.
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.pagos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+//**** Cifras: una tarjeta partida en celdas iguales (4 → 2 columnas; en celular, una fila por cifra) ****//
+
+.pagos {
+  container-type: inline-size;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+// Con espacio, todas las cifras en una fila de celdas iguales; si quedan impares en dos columnas, la última ocupa la fila.
+@container (min-width: 52rem) {
+  .cifras {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 51.99rem) {
+  .cifra:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+  padding: var(--crm-e4);
+  border: 0;
+  // Las líneas entre celdas salen del fondo de la tarjeta: cada celda deja ver un borde fino a su alrededor.
+  box-shadow: 0 0 0 0.03125rem var(--crm-borde-suave);
+  background: var(--crm-superficie);
+  font: inherit;
+  text-align: start;
+  color: inherit;
+}
+
+.cifra--boton {
+  cursor: pointer;
+  transition: background-color var(--crm-transicion);
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: -0.125rem;
+  }
+
+  &[aria-pressed='true'] {
+    background-color: var(--crm-acento-suave);
+  }
+}
+
+.cifra__rotulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+}
+
+.cifra__valor {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+}
+
+.cifra__nota {
+  min-height: 1.25em;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+// En celular, una fila por cifra: el rótulo y la nota a la izquierda, el monto a la derecha. Va después de las reglas
+// base para que estas no lo pisen.
+@container (max-width: 30rem) {
+  .cifras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cifra {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    padding: var(--crm-e3) var(--crm-e4);
+  }
+
+  .cifra__valor {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    font-size: 1.25rem;
+  }
+
+  .cifra__nota {
+    grid-column: 1;
+  }
+}
+
+// Hay pagos esperando a una persona: la cifra toma el color de aviso.
+.cifra--urgente .cifra__valor {
+  color: var(--crm-aviso);
+}
+
+//**** Gráfica ****//
+
+.grafica {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+.grafica__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e4);
+}
+
+.grafica__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.grafica__enlace {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+}
+
+//**** Filtros ****//
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 0.0625rem solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+    color: var(--crm-texto);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+
+  &--activo {
+    background-color: var(--crm-acento-suave);
+    border-color: var(--crm-acento);
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+.filtro__conteo {
+  min-width: 1.5rem;
+  padding: 0 var(--crm-e1);
+  border-radius: var(--crm-radio-pildora);
+  background-color: var(--crm-superficie-tenue);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+//**** Tabla ****//
+
+.tabla-caja {
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.tabla-pagos {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  thead th {
+    padding: var(--crm-e3) var(--crm-e4);
+    text-align: start;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--crm-texto-tenue);
+    background-color: var(--crm-superficie-tenue);
+    border-bottom: 0.0625rem solid var(--crm-borde);
+  }
+
+  tbody td,
+  tbody th {
+    padding: var(--crm-e3) var(--crm-e4);
+    text-align: start;
+    font-weight: 400;
+    vertical-align: middle;
+    color: var(--crm-texto-suave);
+    border-bottom: 0.0625rem solid var(--crm-borde-suave);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .num {
+    text-align: end;
+  }
+}
+
+.tabla-pagos__nombre {
+  font-weight: 600 !important;
+  color: var(--crm-texto) !important;
+}
+
+.tabla-pagos__monto {
+  font-weight: 700 !important;
+  white-space: nowrap;
+  color: var(--crm-texto) !important;
+}
+
+.tabla-pagos__fecha {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.concepto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  color: var(--crm-texto);
+}
+
+// La orden del pago: un botón de texto que dice a cuál va y deja cambiarla.
+.enlace-orden {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--crm-e2);
+  margin-top: var(--crm-e1);
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  background: none;
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+    border-radius: var(--crm-radio-s);
+  }
+}
+
+.enlace-orden__accion {
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+}
+
+.enlace-orden:hover:not(:disabled) .enlace-orden__accion {
+  text-decoration: underline;
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+}
+
+.motivo,
+.validado {
+  display: inline-flex;
+}
+
+.validado {
+  color: var(--crm-exito);
+}
+
+.tabla-pagos__acciones {
+  text-align: end !important;
+}
+
+// Las acciones de la fila: validar y rechazar arriba (lo que se hace), ver y adjuntar debajo (lo que ayuda).
+.acciones-pago {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--crm-e1);
+  margin-left: auto;
+}
+
+.acciones-pago__principales,
+.acciones-pago__secundarias {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+}
+
+.acciones-pago__secundarias:empty {
+  display: none;
+}
+
+// Por qué no se adjuntó el comprobante: se queda a la vista en la fila hasta el siguiente intento.
+.aviso-adjunto {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--crm-e1);
+  flex-basis: 100%;
+  justify-content: flex-end;
+  max-width: 18rem;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: end;
+  color: var(--crm-error);
+}
+
+.boton-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--crm-acento-fuerte);
+  background: none;
+  border: 0;
+  border-radius: var(--crm-radio-m);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--crm-acento-suave);
+  }
+
+  &:focus-visible,
+  &:focus-within {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+
+  &:disabled,
+  &--ocupado {
+    color: var(--crm-texto-suave);
+    cursor: progress;
+  }
+}
+
+// Angosta (celular, tableta vertical con menú abierto): cada pago es una tarjeta con etiqueta y dato.
+@container (max-width: 46rem) {
+  .tabla-pagos {
+    thead {
+      position: absolute;
+      width: 0.0625rem;
+      height: 0.0625rem;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody,
+    tr,
+    tbody td,
+    tbody th {
+      display: block;
+    }
+
+    tr {
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 0.0625rem solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    tbody td,
+    tbody th {
+      display: grid;
+      grid-template-columns: 6rem minmax(0, 1fr);
+      gap: var(--crm-e2);
+      padding: var(--crm-e1) 0;
+      border-bottom: 0;
+      text-align: start;
+
+      &[data-etiqueta]::before {
+        content: attr(data-etiqueta);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--crm-texto-tenue);
+      }
+    }
+
+    .num {
+      text-align: start;
+    }
+
+    .tabla-pagos__nombre {
+      font-size: 1rem;
+    }
+
+    tbody td.tabla-pagos__acciones {
+      display: block;
+      padding-top: var(--crm-e2);
+    }
+
+    tbody td.tabla-pagos__fecha {
+      white-space: normal;
+    }
+  }
+
+  .acciones-pago {
+    align-items: flex-start;
+    margin-left: 0;
+  }
+
+  .acciones-pago__principales,
+  .acciones-pago__secundarias {
+    justify-content: flex-start;
+  }
+}

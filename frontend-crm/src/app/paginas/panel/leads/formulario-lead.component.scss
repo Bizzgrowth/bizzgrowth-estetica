@@ -1,0 +1,206 @@
+@use './campo';
+
+// Formulario «Nuevo lead» (rediseño).
+//
+// El diálogo mide 40rem (lo fija `LeadsComponent.crear`). Por dentro, la
+// rejilla se acomoda al ancho del propio formulario (container query): en el
+// celular el diálogo ocupa el 96 % de la pantalla y todo va en una columna.
+
+// ── Cabecera ─────────────────────────────────────────────────────────────
+
+.cabecera {
+  padding: var(--crm-e5) var(--crm-e5) var(--crm-e4);
+}
+
+// El título de Material trae relleno y una línea fantasma de 40px (before)
+// pensada para un título suelto; aquí va con su ayuda debajo y los quita.
+.cabecera .cabecera__titulo {
+  margin: 0;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+
+  &::before {
+    display: none;
+  }
+}
+
+.cabecera__ayuda {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// ── Formulario ───────────────────────────────────────────────────────────
+
+.formulario {
+  container: formulario-lead / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+  padding: var(--crm-e1) 0 var(--crm-e3);
+}
+
+.formulario__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border: 1px solid var(--crm-aviso-error-borde);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// Rótulo del grupo: pequeño y en mayúsculas por CSS (el lector lo lee normal).
+.grupo__titulo {
+  margin-bottom: var(--crm-e3);
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+.grupo__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4); // 16px entre campos
+}
+
+@container formulario-lead (min-width: 30rem) {
+  .grupo__rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+// ── Canal: cinco opciones con su logo ────────────────────────────────────
+
+.canales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.75rem, 1fr));
+  gap: var(--crm-e2);
+}
+
+.canal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  box-sizing: border-box;
+  min-height: 5rem;
+  padding: var(--crm-e3) var(--crm-e2);
+  background-color: #fff;
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+  cursor: pointer;
+  transition:
+    border-color var(--crm-transicion),
+    background-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+  }
+
+  // Elegido: borde y fondo del azul de marca. Va por clase y no por
+  // `:has(checked)` para no depender de cómo se encapsula `:has`.
+  &--elegido {
+    border-color: var(--crm-acento);
+    background-color: var(--crm-acento-tenue);
+    box-shadow: inset 0 0 0 1px var(--crm-acento);
+  }
+
+  // Foco con el mismo halo que los campos. El radio es invisible, así que el
+  // foco se tiene que ver en la tarjeta; `:focus-within` funciona en todo navegador.
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+}
+
+// El radio nativo se oculta a la vista pero sigue en el orden del teclado:
+// las flechas cambian de canal como en cualquier grupo de radios.
+.canal__radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.canal__nombre {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+  text-align: center;
+
+  .canal--elegido & {
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+// ── Acciones ─────────────────────────────────────────────────────────────
+
+.acciones {
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+// Contenido de «Crear lead»: icono (o la ruedita de «guardando») y texto.
+// `matButton` mete lo que recibe en su propia etiqueta interna, así que el
+// `inline-flex` puesto en el botón no alcanzaba al icono: quedaba en línea,
+// apoyado en la línea base del texto y unos píxeles más arriba. Esta envoltura
+// es nuestra y fija la alineación sin tocar los estilos de Material (mismo
+// patrón que `.boton` de «Mi cuenta» y de la lista de leads).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2); // 8px entre icono y texto
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono,
+  mat-spinner {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// En el celular los botones van a lo ancho, «Crear lead» primero (arriba),
+// donde el pulgar llega sin estirarse.
+@media (max-width: 30rem) {
+  .acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    button {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}

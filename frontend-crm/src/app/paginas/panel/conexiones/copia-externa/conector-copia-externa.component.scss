@@ -1,0 +1,48 @@
+@use '../formulario-conector';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ce-cancelar-cuenta {
+  justify-self: start;
+  inline-size: fit-content;
+}
+
+.ce-retencion {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: var(--crm-e2);
+  }
+}
+
+// La última copia, en una línea que se parte: etiqueta, fecha, estado, tamaño y mensaje.
+.ce-ultima {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e3);
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+}
+
+.ce-ultima__etiqueta {
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.ce-ultima__mensaje {
+  flex-basis: 100%;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}

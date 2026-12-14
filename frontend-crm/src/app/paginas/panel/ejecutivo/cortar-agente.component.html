@@ -1,0 +1,100 @@
+<h2 mat-dialog-title class="titulo">
+  {{
+    (esReanudar
+      ? 'EJECUTIVO.REANUDAR_TITULO'
+      : esSimulacro
+        ? 'EJECUTIVO.SIMULACRO_TITULO'
+        : 'EJECUTIVO.CORTAR_TITULO'
+    ) | translate
+  }}
+</h2>
+
+<mat-dialog-content>
+  <!-- El aviso cambia según lo que se va a hacer. Un ensayo corta de
+       verdad, y decirlo evita que alguien lo lance en hora punta creyendo
+       que es una prueba inocua. -->
+  <p class="aviso" [class.aviso--grave]="!esReanudar && !esSimulacro">
+    <app-icono [nombre]="esReanudar ? 'informacion' : 'alerta'" [tamanoIcono]="18" />
+    {{
+      (esReanudar
+        ? 'EJECUTIVO.REANUDAR_AVISO'
+        : esSimulacro
+          ? 'EJECUTIVO.SIMULACRO_AVISO'
+          : 'EJECUTIVO.CORTAR_AVISO'
+      ) | translate
+    }}
+  </p>
+
+  <form [formGroup]="formulario" class="formulario">
+    @if (!esReanudar) {
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'EJECUTIVO.ALCANCE' | translate }}</mat-label>
+        <mat-select formControlName="alcance">
+          <mat-option value="cuenta">{{ 'EJECUTIVO.ALCANCE_CUENTA' | translate }}</mat-option>
+          @if (puedePlataforma) {
+            <mat-option value="plataforma">
+              {{ 'EJECUTIVO.ALCANCE_PLATAFORMA' | translate }}
+            </mat-option>
+          }
+        </mat-select>
+        <mat-hint>{{ 'EJECUTIVO.ALCANCE_AYUDA' | translate }}</mat-hint>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>
+        {{ (esReanudar ? 'EJECUTIVO.MOTIVO_REANUDAR' : 'EJECUTIVO.MOTIVO') | translate }}
+      </mat-label>
+      <textarea matInput formControlName="motivo" rows="3"></textarea>
+      @if (formulario.controls.motivo.invalid && formulario.controls.motivo.touched) {
+        <mat-error>{{ 'EJECUTIVO.MOTIVO_ERROR' | translate }}</mat-error>
+      } @else {
+        <mat-hint>{{ 'EJECUTIVO.MOTIVO_AYUDA' | translate }}</mat-hint>
+      }
+    </mat-form-field>
+
+    @if (sinCodigo()) {
+      <p class="aviso" data-prueba="corte-sin-codigo">
+        <app-icono nombre="informacion" [tamanoIcono]="18" />
+        {{ 'EJECUTIVO.SIN_CODIGO_AVISO' | translate }}
+      </p>
+    } @else {
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'EJECUTIVO.CODIGO' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="codigo"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="6"
+        class="crm-tabular"
+      />
+      @if (formulario.controls.codigo.invalid && formulario.controls.codigo.touched) {
+        <mat-error>{{ 'EJECUTIVO.CODIGO_ERROR' | translate }}</mat-error>
+      } @else {
+        <mat-hint>{{ 'EJECUTIVO.CODIGO_AYUDA' | translate }}</mat-hint>
+      }
+    </mat-form-field>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">{{ 'APP.CANCELAR' | translate }}</button>
+  <button
+    matButton="filled"
+    type="button"
+    [class.boton-destructivo]="!esReanudar && !esSimulacro"
+    [disabled]="enviando()"
+    (click)="enviar()"
+  >
+    {{
+      (esReanudar
+        ? 'EJECUTIVO.REANUDAR_CONFIRMAR'
+        : esSimulacro
+          ? 'EJECUTIVO.SIMULACRO_CONFIRMAR'
+          : 'EJECUTIVO.CORTAR_CONFIRMAR'
+      ) | translate
+    }}
+  </button>
+</mat-dialog-actions>

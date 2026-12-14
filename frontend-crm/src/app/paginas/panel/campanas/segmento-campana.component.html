@@ -1,0 +1,202 @@
+<h2 mat-dialog-title class="titulo">Nuevo segmento</h2>
+
+<mat-dialog-content>
+  <p class="aviso">
+    <app-icono nombre="informacion" [tamanoIcono]="18" />
+    Aunque elijas a mano, siempre quedan fuera: quien no dio su consentimiento, pidió no recibir mensajes, tiene un
+    control pendiente o una cita próxima, espera respuesta, ya compró o tiene asesoría.
+  </p>
+
+  <div class="campos crm-form-rejilla">
+    <label class="campo">
+      <span>Nombre del segmento</span>
+      <input data-prueba="nombre" type="text" maxlength="120" [value]="nombre()" (input)="texto(nombre, $event)" />
+    </label>
+    <label class="campo">
+      <span>Descripción (opcional)</span>
+      <input type="text" maxlength="300" [value]="descripcion()" (input)="texto(descripcion, $event)" />
+    </label>
+  </div>
+
+  <div class="modos" role="radiogroup" aria-label="Cómo se elige el público">
+    @for (m of modos; track m) {
+      <button
+        type="button"
+        class="modo"
+        role="radio"
+        [attr.aria-checked]="modo() === m"
+        [class.modo--activo]="modo() === m"
+        [attr.data-prueba]="'modo-' + m"
+        (click)="elegirModo(m)"
+      >
+        {{ nombreModo[m] }}
+      </button>
+    }
+  </div>
+
+  @if (opciones(); as o) {
+    @switch (modo()) {
+      @case ('filtros') {
+        <fieldset class="grupo">
+          <legend>Temperatura</legend>
+          @for (t of o.temperaturas; track t) {
+            <label class="opcion">
+              <input type="checkbox" [attr.data-prueba]="'temperatura-' + t" [checked]="temperaturas().includes(t)" (change)="alternar(temperaturas, t)" />
+              {{ nombreTemperatura[t] }}
+            </label>
+          }
+        </fieldset>
+        <fieldset class="grupo">
+          <legend>Interés (categoría del servicio)</legend>
+          @for (c of o.categorias; track c) {
+            <label class="opcion">
+              <input type="checkbox" [checked]="categorias().includes(c)" (change)="alternar(categorias, c)" />
+              {{ c }}
+            </label>
+          } @empty {
+            <span class="nota">No hay servicios en el catálogo.</span>
+          }
+        </fieldset>
+        @if (o.servicios.length > 0) {
+          <fieldset class="grupo">
+            <legend>Interés (servicio)</legend>
+            @for (p of o.servicios; track p.id) {
+              <label class="opcion">
+                <input type="checkbox" [checked]="servicios().includes(p.id)" (change)="alternar(servicios, p.id)" />
+                {{ p.nombre }}
+              </label>
+            }
+          </fieldset>
+        }
+        <fieldset class="grupo">
+          <legend>Etiquetas de la conversación</legend>
+          @if (o.etiquetasDisponibles) {
+            @for (e of o.etiquetas; track e) {
+              <label class="opcion">
+                <input type="checkbox" [checked]="etiquetas().includes(e)" (change)="alternar(etiquetas, e)" />
+                {{ e }}
+              </label>
+            } @empty {
+              <span class="nota">Las conversaciones no tienen etiquetas.</span>
+            }
+          } @else {
+            <span class="nota" data-prueba="sin-etiquetas">Sin conexión con Chatwoot: no se puede filtrar por etiquetas.</span>
+          }
+        </fieldset>
+        <fieldset class="grupo">
+          <legend>Origen</legend>
+          @for (origen of o.origenes; track origen) {
+            <label class="opcion">
+              <input type="checkbox" [checked]="origenes().includes(origen)" (change)="alternar(origenes, origen)" />
+              {{ nombreOrigen[origen] || origen }}
+            </label>
+          }
+        </fieldset>
+        <div class="fechas crm-form-rejilla">
+          <label class="campo"><span>Creado desde</span><input type="date" [value]="creadoDesde()" (input)="texto(creadoDesde, $event)" /></label>
+          <label class="campo"><span>Creado hasta</span><input type="date" [value]="creadoHasta()" (input)="texto(creadoHasta, $event)" /></label>
+          <label class="campo"><span>Último contacto desde</span><input type="date" [value]="contactoDesde()" (input)="texto(contactoDesde, $event)" /></label>
+          <label class="campo"><span>Último contacto hasta</span><input type="date" [value]="contactoHasta()" (input)="texto(contactoHasta, $event)" /></label>
+        </div>
+      }
+      @case ('pipeline') {
+        <label class="campo">
+          <span>Pipeline</span>
+          <app-selector data-prueba="pipeline" [valor]="pipelineId()" (cambio)="elegirPipeline($event)">
+            <app-opcion value="">Elige un pipeline</app-opcion>
+            @for (p of o.pipelines; track p.id) {
+              <app-opcion [value]="p.id">{{ p.nombre }}{{ p.activo ? '' : ' (desactivado)' }}</app-opcion>
+            }
+          </app-selector>
+        </label>
+        @if (pipelineElegido(); as p) {
+          <fieldset class="grupo">
+            <legend>Etapas (ninguna marcada = todo el pipeline)</legend>
+            @for (e of p.etapas; track e.id) {
+              <label class="opcion">
+                <input type="checkbox" [checked]="etapaIds().includes(e.id)" (change)="alternar(etapaIds, e.id)" />
+                {{ e.nombre }}@if (e.provisional) { <span class="provisional">provisional</span> }
+              </label>
+            }
+          </fieldset>
+        }
+      }
+      @case ('manual') {
+        <label class="campo">
+          <span>Buscar por nombre</span>
+          <input type="search" [value]="buscar()" (input)="texto(buscar, $event)" />
+        </label>
+        <p class="nota">{{ leadIds().length }} elegidos. Un lead que ya es cliente se puede elegir, pero no recibirá la campaña.</p>
+        <ul class="leads">
+          @for (l of leadsVisibles(); track l.id) {
+            <li>
+              <label class="opcion">
+                <input type="checkbox" [attr.data-prueba]="'lead-' + l.id" [checked]="leadIds().includes(l.id)" (change)="alternar(leadIds, l.id)" />
+                {{ l.nombre }}
+                <span class="dato">{{ l.temperatura ? nombreTemperatura[l.temperatura] : 'sin temperatura' }} · {{ nombreOrigen[l.origen] || l.origen }}</span>
+                @if (l.convertido) { <span class="provisional">ya es cliente</span> }
+              </label>
+            </li>
+          } @empty {
+            <li class="nota">No hay leads que coincidan.</li>
+          }
+        </ul>
+      }
+    }
+  } @else {
+    <p class="nota" aria-busy="true">Cargando opciones…</p>
+  }
+
+  <div class="muestra-acciones">
+    <button matButton type="button" data-prueba="ver-muestra" [disabled]="definicion() === null || ocupado()" (click)="verMuestra()">
+      Ver conteo y muestra
+    </button>
+  </div>
+
+  @if (error(); as mensaje) {
+    <p class="error" role="alert">{{ mensaje }}</p>
+  }
+
+  @if (vista(); as v) {
+    <section class="vista" aria-label="Conteo y muestra" data-prueba="vista">
+      <p class="cifras">
+        <strong class="crm-tabular" data-prueba="destinatarios">{{ v.destinatarios }}</strong> recibirían ·
+        <span class="crm-tabular" data-prueba="excluidos">{{ v.excluidos }}</span> quedan fuera ·
+        <span class="crm-tabular">{{ v.total }}</span> en el segmento
+      </p>
+      @if (v.porMotivo.length > 0) {
+        <ul class="motivos">
+          @for (m of v.porMotivo; track m.clave) {
+            <li [attr.data-prueba]="'motivo-' + m.clave" [title]="m.motivo">{{ motivoCorto[m.clave] }}: <span class="crm-tabular">{{ m.total }}</span></li>
+          }
+        </ul>
+      }
+      @for (aviso of v.avisos; track aviso) {
+        <p class="nota">{{ aviso }}</p>
+      }
+      @if (v.muestra.length > 0) {
+        <table class="tabla">
+          <caption>Muestra (primer nombre, sin teléfono)</caption>
+          <thead><tr><th scope="col">Nombre</th><th scope="col">Temperatura</th><th scope="col">Etapa</th><th scope="col">¿Recibe?</th></tr></thead>
+          <tbody>
+            @for (p of v.muestra; track p.tipo + p.id) {
+              <tr>
+                <td>{{ p.nombre }}</td>
+                <td>{{ p.temperatura ? nombreTemperatura[p.temperatura] : '—' }}</td>
+                <td>{{ p.etapa || '—' }}</td>
+                <td>{{ p.excluida ? 'No: ' + (p.motivos.length ? motivoCorto[p.motivos[0]!] : '') : 'Sí' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">Cancelar</button>
+  <button matButton="filled" type="button" data-prueba="guardar-segmento" [disabled]="!puedeGuardar()" (click)="guardar()">
+    Guardar segmento
+  </button>
+</mat-dialog-actions>

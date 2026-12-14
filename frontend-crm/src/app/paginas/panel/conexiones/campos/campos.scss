@@ -1,0 +1,151 @@
+// los campos comunes de «Conexiones» (`campos.ts`). Todo en rem y con los tokens del panel.
+@use '../formulario-conector';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// ── Interruptor ──
+:host:has(.int) {
+  display: inline-block;
+}
+
+// QA (5): en la fila de un conector (Google Cloud), el interruptor y «Conectar» van juntos, en la misma
+// línea y con el mismo orden a cualquier ancho; la razón de por qué no enciende baja a su propia línea, debajo de todos
+// los botones (antes ensanchaba el interruptor y empujaba «Conectar» lejos de él).
+:host-context(.fc-acciones) {
+  display: contents;
+}
+
+:host-context(.fc-acciones) .int {
+  display: contents;
+}
+
+:host-context(.fc-acciones) .int__razon {
+  order: 1;
+}
+
+.int {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.int__texto {
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.int__razon {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+}
+
+.int__boton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-superficie);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--crm-acento);
+
+    .int__perilla {
+      background: var(--crm-acento);
+
+      &::after {
+        transform: translateX(1rem);
+      }
+    }
+  }
+}
+
+.int__perilla {
+  position: relative;
+  inline-size: 2.25rem;
+  block-size: 1.25rem;
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-borde);
+  transition: background var(--crm-transicion);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.125rem;
+    inset-inline-start: 0.125rem;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: 50%;
+    background: var(--crm-superficie);
+    transition: transform var(--crm-transicion);
+  }
+}
+
+// ── Selector segmentado ──
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 0.1875rem;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+.seg__opcion {
+  flex: 1 1 auto;
+  min-block-size: var(--crm-control-alto-compacto);
+  padding: 0 var(--crm-e3);
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--crm-transicion), color var(--crm-transicion);
+
+  &:hover:not(:disabled):not(.seg__opcion--activa) {
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.seg__opcion--activa {
+  background: var(--crm-superficie);
+  color: var(--crm-acento);
+  box-shadow: var(--crm-sombra-s);
+}

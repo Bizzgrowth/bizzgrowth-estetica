@@ -1,0 +1,16 @@
+// Escala tipográfica propia del CRM. Sustituye al sistema de diseño del proyecto
+// del que se tomó el andamiaje: aquí no se usa ninguna variable de terceros.
+$font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+$label-small: 0.6875rem;
+$label-medium: 0.75rem;
+$title-small: 0.875rem;
+$body-large: 1rem;
+
+$semi-bold: 600;
+$small-bold: 600;
+$bold: 700;
+
+$line-height-s: 1.25;
+$line-height-m: 1.5;
+$line-height-l: 1.75;

@@ -1,0 +1,429 @@
+// Velo a pantalla completa mientras el panel carga detrás.
+//
+// Fondo claro, no oscuro: el CRM es un producto de tema claro y un fundido a
+// negro entre el login y el panel se lee como un parpadeo, no como una
+// transición.
+.bienvenida {
+  position: fixed;
+  inset: 0;
+  z-index: var(--crm-capa-bienvenida);
+
+  // Solo centra: el espaciado interno lo pone el bloque, que es quien agrupa
+  // el logo y los textos.
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--crm-acento);
+  background-color: var(--crm-fondo);
+  // El velo únicamente se funde; el movimiento lo hace el bloque al caer.
+  animation: bienvenida-zoom-in 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+// Salida de la bienvenida: sigue acercándose y se disuelve, de modo que el
+// panel aparece «dentro» de la marca en vez de detrás de un telón.
+.bienvenida--saliendo {
+  animation: bienvenida-sale 450ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+//*****************************//
+//**** LINEA DE MONITOR    ****//
+//*****************************//
+
+// Cruza la pantalla por detrás de la marca, como el trazo de un monitor de
+// signos vitales. Es lo que hace que la escena se lea como negocio y no como
+// una animación de producto cualquiera.
+.linea-vital {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  width: 100%;
+  // Baja de 120 a 56 px: con `preserveAspectRatio="none"` la altura de la caja
+  // estira los picos, y a 120 px eran más altos que el propio logotipo. Una
+  // línea de monitor acompaña la escena; no puede ser lo más grande de ella.
+  height: 56px;
+  transform: translateY(-50%);
+  // Por detrás del logotipo y muy tenue: acompaña, no compite.
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.linea-vital__trazo {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  // Recorre la pantalla entera, como el barrido de un monitor.
+  animation: dibujar 2000ms cubic-bezier(0.3, 0, 0.5, 1) 100ms forwards;
+}
+
+// En el cierre el barrido es más rápido y se detiene: la línea llega rota.
+.linea-vital__trazo--roto {
+  animation: dibujar 1100ms cubic-bezier(0.2, 0, 0.4, 1) forwards;
+}
+
+// Logo y textos **caen juntos**, como una sola pieza que se deja caer sobre la
+// pantalla: entra grande —cerca de la cámara— y se asienta en su tamaño final.
+//
+// La caída va en este bloque y no en el logo suelto: animando solo el logo, el
+// título entraba aparte deslizándose y no se leía como algo que cae, sino como
+// dos animaciones distintas ocurriendo a la vez.
+//
+// El rebote al aterrizar (pasa de largo y vuelve) es lo que distingue «algo que
+// cae» de «algo que se encoge».
+.bienvenida__bloque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-e3);
+  // El punto de apoyo es el centro del bloque: cae sobre sí mismo.
+  transform-origin: center center;
+  animation: caer 950ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.bienvenida__marca {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  // El latido empieza cuando el bloque ya aterrizó (950 ms) y no antes: latir
+  // a mitad de la caída mezcla dos escalas sobre la misma pieza.
+  animation: latir 1400ms cubic-bezier(0.3, 0, 0.3, 1) 1000ms 2;
+}
+
+// El isotipo acompaña al texto: si el saludo crece con la ventana y el logo se
+// queda fijo, el conjunto se descompensa en un monitor grande.
+.bienvenida__svg {
+  width: clamp(84px, 7vw, 132px);
+  height: clamp(84px, 7vw, 132px);
+}
+
+// Halo: se expande y se apaga, como el eco de un latido. Van dos, desfasados,
+// porque un corazón hace dos tiempos —sístole y diástole— y con uno solo esto
+// parecía un destello, no un latido.
+.bienvenida__halo {
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--crm-acento) 20%, transparent) 0%,
+    transparent 70%
+  );
+  animation: bienvenida-halo 1400ms ease-out 1150ms 2 both;
+}
+
+// El segundo llega 180 ms después: es el «tum-TUM».
+.bienvenida__halo--segundo {
+  inset: -26px;
+  animation-delay: 1330ms;
+  opacity: 0.6;
+}
+
+// El trazo se dibuja recorriendo su propia longitud. `pathLength="1"` en el
+// SVG normaliza esa longitud a 1, así que el mismo CSS vale para caminos que
+// miden cosas muy distintas.
+.trazo {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+// La marca se dibuja **antes** de caer, no mientras cae.
+//
+// Al principio el trazado corría en paralelo a la caída (arco hasta 1020 ms,
+// pulso hasta 1400 ms, caída 0–950 ms): lo que se veía caer era una pieza a
+// medio dibujar, así que no se leía como un logotipo cayendo sino como dos
+// cosas ocurriendo a la vez. Por eso la despedida se veía bien y la entrada
+// no: al salir, la marca ya está completa desde el primer fotograma.
+//
+// Ahora se escribe rápido (arco 340 ms, pulso 260 ms) y la caída empieza
+// después, con la pieza ya formada.
+.trazo--arco {
+  animation: dibujar 340ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+// El pulso cruza justo detrás: es un gesto, no una letra.
+.trazo--pulso {
+  animation: dibujar 260ms cubic-bezier(0.4, 0, 0.2, 1) 300ms forwards;
+}
+
+// Los textos no se animan por su cuenta: caen con el bloque. Solo aparecen,
+// para que el nombre no se lea a medias mientras la escena aún se asienta.
+//
+// El tamaño crece con la ventana (`clamp`): a 1,375 rem el saludo se veía
+// diminuto en un monitor grande, porque una pantalla de bienvenida se mira
+// desde más lejos que una tabla de datos.
+.bienvenida__saludo {
+  margin: 0;
+  font-size: clamp(1.75rem, 2.6vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--crm-texto);
+  animation: aparecer 380ms ease-out 420ms both;
+}
+
+.bienvenida__marca-texto {
+  margin: 0;
+  font-size: clamp(0.9375rem, 1.1vw, 1.125rem);
+  letter-spacing: 0.06em;
+  color: var(--crm-texto-suave);
+  animation: aparecer 380ms ease-out 540ms both;
+}
+
+//*****************************//
+//**** DESPEDIDA           ****//
+//*****************************//
+
+// Al salir el gesto se invierte: la marca ya está dibujada, el pulso se aplana
+// en una recta y todo se aleja. Repetir la animación de entrada al cerrar
+// sesión diría lo contrario de lo que está pasando.
+.bienvenida--despedida {
+  color: var(--crm-texto-suave);
+  // Zoom out: la escena se aleja de quien mira, al revés que al entrar.
+  animation: bienvenida-zoom-out 380ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  // El gesto contrario al de entrar: el bloque entero —logo y textos— se
+  // retira hacia el fondo en vez de caer hacia quien mira. Va en el bloque por
+  // el mismo motivo que la caída: si solo se alejara el logo, los textos se
+  // quedarían quietos y la pieza se rompería en dos.
+  .bienvenida__bloque {
+    animation: alejarse 1200ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  // Sin latido: es justo lo que deja de haber.
+  .bienvenida__marca {
+    animation: none;
+  }
+
+  // El arco no se escribe: ya estaba ahí. Se atenúa, pero **sin llegar a
+  // desaparecer**: bajándolo a 0,18 la «D» se esfumaba y quedaba solo la
+  // barra recta flotando sin nada que la sostuviera. La marca tiene que
+  // seguir reconociéndose mientras se despide.
+  .trazo--arco {
+    animation: atenuar 700ms ease-out 260ms both;
+  }
+
+  // El pulso se desvanece mientras la recta lo sustituye.
+  .trazo--pulso-plano {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    animation: apagar 420ms ease-out both;
+  }
+
+  .trazo--recta {
+    animation: dibujar 520ms cubic-bezier(0.4, 0, 0.2, 1) 180ms forwards;
+  }
+
+  // Los textos ya viajan con el bloque: solo aparecen.
+  .bienvenida__saludo {
+    animation: aparecer 320ms ease-out 200ms both;
+  }
+
+  .bienvenida__marca-texto {
+    animation: aparecer 320ms ease-out 320ms both;
+  }
+}
+
+// Al cerrarse, la despedida termina de alejarse.
+.bienvenida--despedida.bienvenida--saliendo {
+  animation: despedida-sale 450ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+//*****************************//
+//**** ANIMACIONES         ****//
+//*****************************//
+
+@keyframes dibujar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+// Para el pulso, que sí desaparece: lo sustituye la recta.
+@keyframes apagar {
+  to {
+    opacity: 0;
+  }
+}
+
+// Para el arco, que se queda visible aunque apagado.
+@keyframes atenuar {
+  to {
+    opacity: 0.45;
+  }
+}
+
+// Latido: dos tiempos. La subida rápida es la sístole; la caída, más lenta,
+// la diástole. Una escala uniforme se veía como un «respirar», no como un
+// corazón.
+@keyframes latir {
+  0% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.07);
+  }
+  24% {
+    transform: scale(1);
+  }
+  34% {
+    transform: scale(1.04);
+  }
+  48% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bienvenida-halo {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+// Los textos solo aparecen: el movimiento lo pone el bloque al caer. Si además
+// se desplazaran, se verían dos animaciones peleando en la misma pieza.
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+// La marca se deja caer: entra al 190 % —desenfocada, como algo que viene de
+// cerca— y aterriza en su tamaño. La curva de salida lleva rebote, así que
+// pasa un poco de largo y vuelve, que es lo que se ve cuando algo cae sobre
+// una superficie.
+// El bloque se deja caer: entra al 170 % —como algo que viene de cerca— y
+// aterriza en su tamaño. La curva de salida lleva rebote, así que pasa un poco
+// de largo y vuelve, que es lo que se ve cuando algo cae sobre una superficie.
+//
+// El desenfoque es leve (3 px) y se va pronto: aquí también hay texto, y un
+// blur fuerte lo dejaría ilegible durante media animación.
+@keyframes caer {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+    filter: blur(3px);
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+// El velo solo se funde: el zoom lo hace el logo, que es el sujeto. Moverlo
+// entero se notaba como un temblor del fondo, no como una entrada.
+@keyframes bienvenida-zoom-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+// Salida de la bienvenida: sigue acercándose y se disuelve, así el panel queda
+// «dentro» de la marca.
+@keyframes bienvenida-sale {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+// La marca se retira hacia el fondo: empieza en su tamaño y se aleja
+// encogiendo. Es el recorrido inverso al de `caer`, sin rebote —nada aterriza
+// aquí— y más lento, porque irse no se hace de golpe.
+@keyframes alejarse {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0.25;
+    transform: scale(0.55);
+    filter: blur(2px);
+  }
+}
+
+// El velo de la despedida también solo se funde.
+@keyframes bienvenida-zoom-out {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes despedida-sale {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+// Con movimiento reducido el componente ni se monta (lo decide el TypeScript),
+// pero si algo lo dejara en pantalla, que al menos se vea quieto y completo.
+@media (prefers-reduced-motion: reduce) {
+  .bienvenida,
+  .bienvenida__bloque,
+  .bienvenida__marca,
+  .bienvenida__halo,
+  .bienvenida__saludo,
+  .bienvenida__marca-texto,
+  .linea-vital__trazo,
+  .trazo,
+  .bienvenida--despedida .trazo,
+  .bienvenida--despedida .bienvenida__bloque,
+  .bienvenida--despedida .bienvenida__marca {
+    animation: none;
+  }
+  .trazo,
+  .linea-vital__trazo {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Aura: intermedio sobrio. Sin animaciones decorativas; solo un fundido al salir. */
+.bienvenida--aura {
+  background: #FDFAF7;
+  *, & { animation: none !important; filter: none !important; }
+  .bienvenida__bloque { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; opacity: 1; transform: none; }
+  .bienvenida__logo-aura { width: 64px; height: 64px; }
+  .bienvenida__saludo { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 2rem; color: #2B1A21; margin: 0; opacity: 1; filter: none; }
+  .bienvenida__marca-texto { color: #8A7178; font-size: 0.9375rem; letter-spacing: 0.02em; margin: 0; opacity: 1; filter: none; }
+}
+.bienvenida--aura.bienvenida--saliendo { opacity: 0; transition: opacity 0.25s ease; }

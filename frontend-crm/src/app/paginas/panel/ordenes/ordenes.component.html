@@ -1,0 +1,218 @@
+<!-- Sin botón «Actualizar»: los datos se refrescan solos (core/shared/datos/recurso.ts). -->
+<app-cabecera-pagina
+  [titulo]="'PANEL.ORDENES' | translate"
+  [descripcion]="'ORDENES.DESCRIPCION' | translate"
+>
+  @if (puedeCrear) {
+    <button matButton="filled" type="button" data-nueva-orden (click)="crear()">
+      <span class="accion"><app-icono nombre="mas" [tamanoIcono]="18" /> {{ 'ORDENES.NUEVA' | translate }}</span>
+    </button>
+  }
+</app-cabecera-pagina>
+
+<div class="ordenes-pagina">
+  @if (verValores) {
+    <!-- Dos cuentas que no se mezclan: lo que falta por pagar y lo que falta por hacer. -->
+    <section class="crm-tarjeta cifras" aria-label="Resumen de las órdenes" data-cifras>
+      <div class="cifra" data-cifra="por-cobrar">
+        <span class="cifra__rotulo">Por cobrar</span>
+        <span class="cifra__valor crm-cifra">{{ monto(totalSaldo()) }}</span>
+        <span class="cifra__nota">Total menos los pagos validados</span>
+      </div>
+      <div class="cifra" data-cifra="por-hacer">
+        <span class="cifra__rotulo">Por hacer</span>
+        <span class="cifra__valor crm-cifra">{{ monto(totalPendiente()) }}</span>
+        <span class="cifra__nota">Servicios aún sin hacer</span>
+      </div>
+      <button type="button" class="cifra cifra--boton" [attr.aria-pressed]="filtro() === 'borrador'" (click)="cambiarFiltro('borrador')" data-cifra="borradores">
+        <span class="cifra__rotulo">Por emitir</span>
+        <span class="cifra__valor crm-cifra">{{ borradores() }}</span>
+        <span class="cifra__nota">Órdenes en borrador</span>
+      </button>
+    </section>
+
+    <!-- Listado diario para gerencia: solo con permiso de ver valores. -->
+    <div class="vistas" role="tablist" [attr.aria-label]="'EJECUTADOS.VISTAS' | translate">
+      <button type="button" role="tab" class="vista" [class.vista--activa]="vista() === 'ordenes'" [attr.aria-selected]="vista() === 'ordenes'" (click)="vista.set('ordenes')">
+        {{ 'PANEL.ORDENES' | translate }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="vista"
+        data-vista-ejecutados
+        [class.vista--activa]="vista() === 'ejecutados'"
+        [attr.aria-selected]="vista() === 'ejecutados'"
+        (click)="vista.set('ejecutados')"
+      >
+        {{ 'EJECUTADOS.TITULO' | translate }}
+      </button>
+    </div>
+  }
+
+  @if (vista() === 'ejecutados' && verValores) {
+    <app-ejecutados-dia />
+  } @else {
+    <div class="filtros" role="tablist" aria-label="Órdenes por estado">
+      @for (opcion of filtros; track opcion.valor) {
+        <button
+          type="button"
+          role="tab"
+          class="filtro"
+          [class.filtro--activo]="filtro() === opcion.valor"
+          [attr.aria-selected]="filtro() === opcion.valor"
+          (click)="cambiarFiltro(opcion.valor)"
+        >
+          {{ opcion.etiqueta }}
+        </button>
+      }
+    </div>
+
+    <section class="crm-tarjeta tabla-caja lista-caja">
+      @if (lista.primeraCarga()) {
+        <app-cargando-marca />
+      } @else if (lista.error() && !lista.tieneDatos()) {
+        <app-estado-vacio
+          icono="error"
+          variante="error"
+          [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+          [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+          [textoAccion]="'APP.REINTENTAR' | translate"
+          (accion)="lista.recargar()"
+        />
+      } @else if (items().length === 0) {
+        <app-estado-vacio
+          icono="documento"
+          [titulo]="'ORDENES.VACIO_TITULO' | translate"
+          [descripcion]="'ORDENES.VACIO_TEXTO' | translate"
+          [textoAccion]="puedeCrear ? ('ORDENES.NUEVA' | translate) : ''"
+          (accion)="crear()"
+        />
+      } @else {
+        @if (verValores) {
+          <div class="encabezado-lista" aria-hidden="true">
+            <span>Orden</span><span>Cliente</span><span>Avance</span><span class="num">Total</span><span class="num">Por cobrar</span><span></span>
+          </div>
+        }
+        <ul class="ordenes" appAparecer>
+          @for (orden of items(); track orden.id) {
+            <li class="orden" [class.orden--abierta]="expandida() === orden.id" [attr.data-orden]="orden.id">
+              <button type="button" class="orden__cabecera" [attr.aria-expanded]="expandida() === orden.id" (click)="alternar(orden.id)">
+                <span class="orden__numero">
+                  <span class="crm-cifra">N.º {{ orden.numero }}</span>
+                  <app-badge-estado [tonoBadge]="tono(orden.estado)" [etiqueta]="etiqueta(orden.estado)" />
+                </span>
+                <span class="orden__cliente">{{ nombreCliente(orden.clienteId) }}</span>
+                <span class="orden__avance">
+                  <span class="avance" aria-hidden="true"><span class="avance__lleno" [style.inline-size.%]="avance(orden)"></span></span>
+                  <span class="orden__avance-texto">{{ hechos(orden) }} de {{ orden.items.length }} hechos</span>
+                </span>
+                @if (verValores) {
+                  <span class="orden__total crm-cifra num" data-etiqueta="Total">{{ orden.estado === 'borrador' ? 'Sin emitir' : monto(orden.totalCop) }}</span>
+                  <span class="orden__saldo crm-cifra num" data-etiqueta="Por cobrar" [class.orden__saldo--cero]="orden.estado !== 'borrador' && !orden.saldoCop">
+                    {{ orden.estado === 'borrador' ? '—' : orden.saldoCop ? monto(orden.saldoCop) : 'Pagada' }}
+                  </span>
+                }
+                <app-icono class="orden__flecha" [nombre]="expandida() === orden.id ? 'atras' : 'adelante'" [tamanoIcono]="18" />
+              </button>
+
+              @if (expandida() === orden.id) {
+                <div class="orden__detalle">
+                  <table class="tabla-items">
+                    <thead>
+                      <tr>
+                        <th scope="col">{{ 'ORDENES.ITEM' | translate }}</th>
+                        <th scope="col" class="num">{{ 'ORDENES.CANTIDAD' | translate }}</th>
+                        @if (verValores) {
+                          <th scope="col" class="num">{{ 'ORDENES.SUBTOTAL' | translate }}</th>
+                        }
+                        <th scope="col">{{ 'ORDENES.EJECUTADO' | translate }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (item of orden.items; track item.id) {
+                        <tr [class.item--hecho]="item.ejecutado">
+                          <td data-etiqueta="Servicio">{{ item.descripcion }}</td>
+                          <td class="crm-cifra num" data-etiqueta="Cantidad">{{ item.cantidad }}</td>
+                          @if (verValores) {
+                            <td class="crm-cifra num" data-etiqueta="Subtotal">{{ monto(item.subtotalCop) }}</td>
+                          }
+                          <td data-etiqueta="Hecho">
+                            @if (puedeEmitir && orden.estado !== 'borrador' && orden.estado !== 'anulada') {
+                              <button matButton type="button" (click)="alternarItem(orden, item.id, item.ejecutado)">
+                                {{ (item.ejecutado ? 'ORDENES.DESMARCAR' : 'ORDENES.MARCAR') | translate }}
+                              </button>
+                            } @else {
+                              {{ (item.ejecutado ? 'COMUN.SI' : 'COMUN.NO') | translate }}
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+
+                  @if (verValores && orden.estado !== 'borrador') {
+                    <!-- Las dos cuentas de la orden, una al lado de la otra: lo hecho no es lo pagado. -->
+                    <div class="cuentas" data-cuentas>
+                      <div class="cuenta" data-cuenta="hacer">
+                        <h3 class="cuenta__titulo">Lo que falta por hacer</h3>
+                        <dl class="cuenta__filas">
+                        <div class="cuenta__fila"><dt>Total de la orden</dt><dd class="crm-cifra">{{ monto(orden.totalCop) }}</dd></div>
+                        <div class="cuenta__fila"><dt>Ya se hizo</dt><dd class="crm-cifra">− {{ monto(orden.ejecutadoCop) }}</dd></div>
+                        <div class="cuenta__fila cuenta__fila--total"><dt>Por hacer</dt><dd class="crm-cifra">{{ monto(orden.pendienteCop) }}</dd></div>
+                        </dl>
+                      </div>
+                      <div class="cuenta" data-cuenta="pagar">
+                        <h3 class="cuenta__titulo">Lo que falta por pagar</h3>
+                        <dl class="cuenta__filas">
+                        <div class="cuenta__fila"><dt>Total de la orden</dt><dd class="crm-cifra">{{ monto(orden.totalCop) }}</dd></div>
+                        <div class="cuenta__fila"><dt>Pagos validados</dt><dd class="crm-cifra">− {{ monto(orden.pagadoCop) }}</dd></div>
+                        <div class="cuenta__fila cuenta__fila--total"><dt>Por cobrar</dt><dd class="crm-cifra">{{ monto(orden.saldoCop) }}</dd></div>
+                        @if (orden.porValidarCop) {
+                          <div class="cuenta__fila cuenta__fila--nota"><dt>Pagos por validar</dt><dd class="crm-cifra">{{ monto(orden.porValidarCop) }}</dd></div>
+                        }
+                        @if (orden.aFavorCop) {
+                          <div class="cuenta__fila cuenta__fila--nota"><dt>A favor del cliente</dt><dd class="crm-cifra">{{ monto(orden.aFavorCop) }}</dd></div>
+                        }
+                        </dl>
+                      </div>
+                    </div>
+                  }
+
+                  <div class="orden__pie">
+                    <span class="orden__fecha" data-fecha-orden>
+                      @if (orden.estado === 'borrador') {
+                        Creada el {{ fecha(orden.creadoEn) }} · sin emitir
+                      } @else {
+                        {{ 'ORDENES.EMITIDA_EL' | translate: { fecha: fecha(orden.emitidaEn) } }}
+                      }
+                    </span>
+                    @if (puedeCobrar && orden.estado !== 'borrador' && orden.estado !== 'anulada') {
+                      <button matButton="outlined" type="button" (click)="abonar(orden)" data-abonar>Registrar abono</button>
+                    }
+                    @if (puedeEmitir && orden.estado === 'borrador') {
+                      <button matButton type="button" class="boton-peligro" data-borrar-borrador (click)="borrar(orden)">
+                        <span class="accion"><app-icono nombre="eliminar" [tamanoIcono]="16" /> Borrar borrador</span>
+                      </button>
+                      <button matButton="filled" type="button" (click)="emitir(orden)">
+                        {{ 'ORDENES.EMITIR' | translate }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+
+        <p class="tabla-caja__pie crm-cifra">{{ 'ORDENES.CONTEO' | translate: { n: items().length } }}</p>
+        @if (lista.error()) {
+          <!-- Falló el refresco de fondo: la lista es la última buena. -->
+          <p class="tabla-caja__pie" role="status" data-sin-actualizar>
+            No pudimos actualizar las órdenes. Lo que ves es de las {{ horaLista() }}.
+          </p>
+        }
+      }
+    </section>
+  }
+</div>

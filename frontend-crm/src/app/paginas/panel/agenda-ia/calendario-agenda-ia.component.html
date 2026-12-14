@@ -1,0 +1,61 @@
+@if (vista() === 'mes') {
+  <div class="cabeceras" aria-hidden="true">
+    @for (c of cabeceras; track c) {
+      <span>{{ c }}</span>
+    }
+  </div>
+}
+<div class="rejilla" [class.rejilla--mes]="vista() === 'mes'" data-calendario [attr.data-vista]="vista()">
+  @for (dia of dias(); track dia.fecha) {
+    <section
+      class="dia"
+      [class.dia--cerrado]="dia.motivoDia !== null"
+      [class.dia--hoy]="esHoy(dia)"
+      [attr.data-dia]="dia.fecha"
+      [attr.aria-label]="titulo(dia)"
+    >
+      <header class="dia__cabecera">
+        <span class="dia__titulo">{{ titulo(dia) }}</span>
+        @if (etiquetaDia(dia); as etiqueta) {
+          <span class="dia__etiqueta" [class.dia__etiqueta--festivo]="dia.festivoNacional" data-etiqueta-dia>{{ etiqueta }}</span>
+        }
+        @switch (accionDia(dia)) {
+          @case ('bloquear') {
+            <button type="button" class="dia__accion" data-bloquear-dia [disabled]="ocupadas().has(dia.fecha)" (click)="clicDia(dia)">
+              Bloquear día
+            </button>
+          }
+          @case ('desbloquear') {
+            <button type="button" class="dia__accion dia__accion--quitar" data-desbloquear-dia [disabled]="ocupadas().has(dia.fecha)" (click)="clicDia(dia)">
+              Desbloquear día
+            </button>
+          }
+        }
+      </header>
+      @if (dia.franjas.length > 0) {
+        <ul class="franjas" role="list">
+          @for (f of dia.franjas; track f.desde) {
+            <li>
+              <button
+                type="button"
+                class="franja"
+                [class]="'franja--' + estadoFranja(dia, f)"
+                [attr.data-franja]="dia.fecha + ' ' + f.desde"
+                [attr.data-estado]="estadoFranja(dia, f)"
+                [attr.aria-label]="descripcion(dia, f)"
+                [title]="descripcion(dia, f)"
+                [disabled]="!franjaClicable(dia, f)"
+                (click)="clicFranja(dia, f)"
+              >
+                <span class="franja__hora crm-cifra">{{ f.desde }}</span>
+                <span class="franja__cupo crm-cifra" data-ocupacion>{{ f.ocupacion }}/{{ f.capacidad }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (dia.motivoDia === null) {
+        <p class="dia__vacio">Sin franjas</p>
+      }
+    </section>
+  }
+</div>

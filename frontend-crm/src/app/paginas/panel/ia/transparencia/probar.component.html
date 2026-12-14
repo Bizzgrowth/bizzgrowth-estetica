@@ -1,0 +1,63 @@
+<app-cabecera-pagina
+  titulo="Probar"
+  descripcion="Escribe como un cliente y mira qué responde la IA. Es una prueba: no se envía nada a nadie."
+>
+  <button type="button" class="ia-boton" data-reiniciar [disabled]="!intercambios().length || enviando()" (click)="reiniciar()">
+    <app-icono nombre="refrescar" [tamanoIcono]="16" /> Empezar de nuevo
+  </button>
+</app-cabecera-pagina>
+
+<div class="ia-pagina" data-prueba="probar">
+  <fieldset class="campo">
+    <legend class="campo__etiqueta">Probar con</legend>
+    <div class="ia-segmentos">
+      <label class="ia-segmento"><input type="radio" name="ia-probar-estado" [checked]="estado() === 'borrador'" (change)="cambiarEstado('borrador')" data-estado="borrador" /><span>El borrador</span></label>
+      <label class="ia-segmento"><input type="radio" name="ia-probar-estado" [checked]="estado() === 'publicada'" (change)="cambiarEstado('publicada')" data-estado="publicada" /><span>Lo publicado</span></label>
+    </div>
+    <p class="campo__pista">Máximo 30 mensajes cada 10 minutos.</p>
+  </fieldset>
+
+  <div class="ia-dos-columnas ia-dos-columnas--iguales">
+    <section class="crm-tarjeta ia-tarjeta" aria-label="Conversación de prueba">
+      <div class="chat" aria-live="polite" data-chat>
+        @for (i of intercambios(); track i.id) {
+          <p class="chat__burbuja chat__burbuja--cliente" data-mensaje-cliente>{{ i.mensaje }}</p>
+          @for (r of i.respuestas; track $index) {
+            <button type="button" class="chat__burbuja chat__burbuja--agente" [class.chat__burbuja--elegida]="trazaVisible() === i.traza" (click)="elegir(i.id)" data-respuesta-agente>{{ r }}</button>
+          }
+          @if (i.traza && i.respuestas.length === 0) {
+            <button type="button" class="chat__burbuja chat__burbuja--agente" (click)="elegir(i.id)">(No respondió)</button>
+          }
+          @if (i.error) {
+            <p class="ia-banda ia-banda--error" role="alert" data-error-prueba><app-icono nombre="error" [tamanoIcono]="16" /><span>{{ i.error }}</span></p>
+          }
+        } @empty {
+          <p class="ia-suave">Escribe el primer mensaje, como lo haría un cliente.</p>
+        }
+        @if (enviando()) {
+          <p class="ia-suave" data-escribiendo>La IA está escribiendo…</p>
+        }
+      </div>
+      <div class="chat__escribir">
+        <div class="campo">
+          <div class="campo__fila">
+            <label class="campo__etiqueta" for="ia-probar-mensaje">Mensaje como cliente</label>
+            <span class="campo__contador" [class.campo__contador--pasado]="mensaje().length > maximo">Quedan {{ maximo - mensaje().length }}</span>
+          </div>
+          <div class="campo__caja campo__caja--area">
+            <textarea id="ia-probar-mensaje" class="campo__input" rows="2" data-alto-corto [value]="mensaje()" (input)="escribir($event)" (keydown)="alPulsarTecla($event)" data-mensaje></textarea>
+          </div>
+        </div>
+        <button type="button" class="ia-boton ia-boton--primario" data-enviar [disabled]="!valido() || enviando()" (click)="enviar()">Enviar</button>
+      </div>
+    </section>
+
+    <section aria-label="Detalle de la respuesta" data-traza-lado>
+      @if (trazaVisible(); as t) {
+        <app-traza-ia [traza]="t" />
+      } @else {
+        <div class="crm-tarjeta ia-tarjeta"><p class="ia-suave">Pulsa una respuesta para ver qué recibió la IA, qué consultó, qué decidió y por qué.</p></div>
+      }
+    </section>
+  </div>
+</div>

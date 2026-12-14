@@ -1,0 +1,102 @@
+// El saldo y su aviso, en dos columnas que fluyen: las cifras y el formulario; en angosto, uno debajo del otro.
+@use '../formulario-conector';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.saldo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e4);
+  align-items: flex-start;
+  padding: var(--crm-e3) 0;
+  min-width: 0;
+}
+
+.saldo__cifras,
+.saldo__aviso {
+  flex: 1 1 18rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+}
+
+.saldo__aviso {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+
+  > .campo {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+}
+
+.saldo__valor {
+  margin: 0;
+  font-size: 1.125rem;
+
+  strong {
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.saldo__valor--bajo strong {
+  color: var(--crm-error);
+}
+
+.saldo__etiqueta,
+.saldo__detalle,
+.saldo__nota {
+  color: var(--crm-texto-tenue);
+}
+
+.saldo__detalle,
+.saldo__nota,
+.saldo__alerta {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.saldo__guardado {
+  color: var(--crm-exito, var(--crm-texto-suave));
+}
+
+.saldo__alerta {
+  color: var(--crm-error);
+  font-weight: 600;
+}
+
+.saldo__barra {
+  height: 0.5rem;
+  width: 100%;
+  border-radius: 999rem;
+  background: var(--crm-superficie-tenue);
+  overflow: hidden;
+}
+
+.saldo__relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--crm-acento);
+}
+
+.saldo__caja {
+  display: flex;
+  align-items: center;
+}
+
+.saldo__unidad {
+  padding-inline: var(--crm-e2);
+  color: var(--crm-texto-tenue);
+  white-space: nowrap;
+}
+
+.saldo__enlace {
+  align-self: flex-start;
+}

@@ -1,0 +1,215 @@
+// Desplegable del panel (`app-selector`). Tokens de `styles/settings/_crm.scss`: mismo alto, borde, radio y halo
+// de foco que el resto de campos. Solo, lleva su propia caja; dentro de una `.campo__caja` la caja es la del campo.
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  // Las pantallas traían clases pensadas para el <select> nativo (borde, relleno, fondo, alto). En el elemento
+  // solo valen las de colocación (ancho, flex, márgenes): la caja la pinta siempre el botón, así nunca sale doble.
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+// ── El campo (botón) ─────────────────────────────────────────────
+
+.selector__disparador {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--crm-campo-alto);
+  margin: 0;
+  padding: 0 0.875rem;
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+  background-color: var(--crm-superficie);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:hover:not(:disabled) {
+    border-color: var(--crm-borde-fuerte);
+  }
+
+  // El foco lo marca el halo del campo, no el contorno genérico del panel.
+  &:focus-visible {
+    outline: none;
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--crm-texto-suave);
+    background-color: var(--crm-superficie-tenue);
+  }
+}
+
+:host(.selector--abierto) .selector__disparador {
+  border-color: var(--crm-acento);
+  box-shadow: var(--crm-campo-halo);
+}
+
+:host(.selector--error) .selector__disparador {
+  border-color: var(--crm-error);
+}
+
+.selector__valor {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.selector__valor--vacio {
+  color: var(--crm-campo-icono);
+}
+
+.selector__flecha {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--crm-texto-suave);
+  transition: transform var(--crm-transicion);
+}
+
+:host(.selector--abierto) .selector__flecha {
+  transform: rotate(180deg);
+}
+
+// Compacto: el alto de los botones compactos (barras, celdas de tabla, tarjetas del tablero).
+:host(.selector--compacto) .selector__disparador {
+  height: var(--crm-control-alto-compacto);
+  padding: 0 var(--crm-e2);
+  border-radius: var(--crm-radio-m);
+  font-size: 0.8125rem;
+}
+
+// Dentro de una caja: sin borde ni fondo propios, ocupa el alto de la caja; el foco lo pinta la caja (:focus-within).
+:host(.selector--en-caja) {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+}
+
+:host(.selector--en-caja) .selector__disparador {
+  flex: 1;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+
+  &:focus-visible {
+    box-shadow: none;
+  }
+
+  &:disabled {
+    background: transparent;
+  }
+}
+
+// ── La lista ─────────────────────────────────────────────────────
+
+// Va en la capa superior del navegador (popover): ni `overflow` ni `transform` de los padres la cortan. La posición
+// (top/left/bottom, ancho mínimo y alto máximo) la pone `posicionar()` al abrir.
+.selector__capa {
+  position: fixed;
+  inset: auto;
+  z-index: var(--crm-capa-desplegable); // solo cuenta sin popover; por encima de los diálogos
+  display: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: max-content;
+  margin: 0;
+  padding: var(--crm-e1);
+  overflow: hidden;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background-color: var(--crm-superficie);
+  box-shadow: var(--crm-sombra-l);
+  color: var(--crm-texto);
+}
+
+// Reglas separadas: un navegador sin `:popover-open` descartaría la regla entera si fueran juntas.
+.selector__capa:popover-open {
+  display: flex;
+}
+
+.selector__capa.selector__capa--abierta {
+  display: flex;
+}
+
+.selector__buscar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e1);
+  padding: 0 var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde-suave);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.selector__lupa {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--crm-campo-icono);
+}
+
+.selector__buscar-campo {
+  flex: 1;
+  min-width: 0;
+  height: var(--crm-control-alto);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--crm-texto-titulo);
+
+  &::placeholder {
+    color: var(--crm-campo-icono);
+    opacity: 1;
+  }
+}
+
+.selector__lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.selector__aviso {
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selector__flecha {
+    transition: none;
+  }
+}

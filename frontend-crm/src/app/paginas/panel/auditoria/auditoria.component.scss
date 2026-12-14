@@ -1,0 +1,237 @@
+// Campo de formulario del CRM (estándar). Se toma el de Leads
+// en vez de copiarlo, como Servicios: es un solo archivo hasta que exista
+// la clase global de campo (TABLERO F4-T02).
+@use '../leads/campo';
+
+// Auditoría (rediseño).
+//
+// - Todo se acomoda al ancho del contenido, no al de la ventana (container
+//   query): con el sidebar abierto, un 1366 deja ~1030px útiles.
+// - Filtros a lo ancho: buscar (doble), recurso, desde y hasta, y un hueco fijo
+//   a la derecha para «Quitar filtros».
+
+.auditoria {
+  container: auditoria / inline-size;
+}
+
+// Contenido de un botón con icono y texto. `matButton` mete lo que recibe en
+// su propia etiqueta y el icono en línea quedaría por encima del texto: mismo
+// patrón que `.boton` de Leads y Servicios.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Filtros ──────────────────────────────────────────────────────────────
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e4);
+  margin-bottom: var(--crm-e5);
+}
+
+// La rejilla es la compartida (`crm-form-rejilla--filtros`, `styles/settings/_formularios.scss`): con poco sitio
+// los campos bajan a otra fila y, aunque una etiqueta salte de línea, las cajas siguen a la misma altura (F7).
+.filtros__campos {
+  flex: 1 1 32rem;
+  gap: var(--crm-e4);
+}
+
+// Ningún campo es más ancho que su columna: sin esto, el buscador y las fechas se montaban sobre el campo de al lado.
+.filtros__campos > .campo,
+.filtros__campos .campo__caja,
+.filtros__campos .campo__control {
+  min-width: 0;
+}
+
+// Ancho mediano: dos por fila, sin un campo solo en la última.
+@container auditoria (min-width: 30rem) and (max-width: 51.99rem) {
+  .filtros__campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Con sitio, los cuatro filtros en una sola fila y el buscador, el que más se usa, el doble de ancho. Con `span 2`
+// sobre la rejilla común, «Hasta» bajaba sola a una segunda fila.
+@container auditoria (min-width: 52rem) {
+  .filtros__campos {
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  }
+}
+
+// «Accesos» tiene seis filtros: tres por fila (dos filas parejas) en vez de cuatro y dos.
+@container auditoria (min-width: 30rem) {
+  .filtros__campos--seis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+// Hueco de «Quitar filtros»: ancho y alto fijos (los de la caja del campo)
+// aunque el botón no esté, para que nada salte al aparecer. En una columna
+// angosta va en su propia fila: vacío no se reserva (dejaba ~100 px en blanco
+// entre los filtros y la lista).
+@container auditoria (max-width: 40rem) {
+  .filtros__acciones:empty {
+    display: none;
+  }
+}
+
+.filtros__acciones {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 9.5rem;
+  height: var(--crm-campo-alto);
+  margin-left: auto;
+}
+
+// Un filtro con valor se distingue sin abrirlo: borde y fondo del acento.
+.campo--activo .campo__caja {
+  border-color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+}
+
+.campo--activo .campo__etiqueta,
+.campo--activo .campo__icono {
+  color: var(--crm-acento-fuerte);
+}
+
+// «Hasta» antes que «Desde»: el error manda sobre el resaltado de activo.
+.campo--error.campo--activo .campo__caja {
+  border-color: var(--crm-error);
+  background-color: #fff;
+}
+
+// Las fechas no se escriben: el campo entero abre el calendario.
+.campo__control[readonly] {
+  cursor: pointer;
+}
+
+// El calendario se abre también desde el icono del campo: mismo sitio y color
+// que el icono de los demás campos, pero es un botón.
+.campo__abrir {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+// ── Tabla ────────────────────────────────────────────────────────────────
+
+.celda-sobre {
+  overflow-wrap: anywhere;
+}
+
+.ver-detalle {
+  display: inline-flex;
+  color: var(--crm-texto-tenue);
+}
+
+// Celular y columnas angostas: cada evento es un bloque (cuándo y la flecha arriba; quién, la acción y sobre qué
+// debajo), sin desplazar la tabla a lo ancho para leer «Sobre qué».
+@container auditoria (max-width: 40rem) {
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabla,
+  .tabla tbody {
+    display: block;
+  }
+
+  .tabla tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--crm-e1) var(--crm-e3);
+    padding: var(--crm-e3) var(--crm-e4);
+    border-bottom: 1px solid var(--crm-borde-suave);
+  }
+
+  .tabla tbody tr > th,
+  .tabla tbody tr > td {
+    grid-column: 1;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .tabla tbody tr > .tabla__acciones {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: center;
+  }
+
+  .tabla tbody tr > td[data-quien] {
+    color: var(--crm-texto);
+    overflow-wrap: anywhere;
+  }
+}
+
+// «Cambios / Consultas / Todo»: las mismas píldoras que «Eventos / Accesos».
+.tipos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e4);
+}
+
+// ── Pestañas «Eventos» / «Accesos» ──────────────────────────────
+// La misma píldora que los otros filtros.
+
+.vistas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e4);
+}
+
+.vista {
+  padding: 0.4375rem var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+  transition: background-color var(--crm-transicion), border-color var(--crm-transicion);
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.vista--activa {
+  color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+  border-color: var(--crm-acento);
+}

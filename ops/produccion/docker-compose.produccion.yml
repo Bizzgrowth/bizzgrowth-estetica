@@ -1,0 +1,69 @@
+# Capa de producción sobre el docker-compose.yml de la raíz: proxy con TLS automático (Caddy), ningún puerto
+# de la plataforma publicado al exterior y límites de memoria. Se usa SIEMPRE junto al archivo base:
+#
+#   docker compose -f docker-compose.yml -f ops/produccion/docker-compose.produccion.yml \
+#     --profile completo --profile produccion up -d --build
+#
+# (o fija COMPOSE_FILE=docker-compose.yml:ops/produccion/docker-compose.produccion.yml y
+#  COMPOSE_PROFILES=completo,produccion en .env, y usa «docker compose up -d» a secas).
+# Variables nuevas en .env: DOMINIO_PANEL, DOMINIO_CHATWOOT y CORREO_TLS. README en esta carpeta.
+
+x-limite: &registro
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  proxy:
+    image: caddy:2.11-alpine
+    profiles: [produccion]
+    environment:
+      DOMINIO_PANEL: ${DOMINIO_PANEL:?falta DOMINIO_PANEL en .env}
+      DOMINIO_CHATWOOT: ${DOMINIO_CHATWOOT:?falta DOMINIO_CHATWOOT en .env}
+      CORREO_TLS: ${CORREO_TLS:?falta CORREO_TLS en .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./ops/produccion/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy_datos:/data
+      - proxy_config:/config
+    depends_on:
+      web: { condition: service_healthy }
+    logging: *registro
+    restart: unless-stopped
+
+  # Los puertos de la plataforma dejan de publicarse: todo entra por el proxy.
+  web:
+    ports: !reset []
+    deploy: { resources: { limits: { memory: 256M } } }
+  api:
+    ports: !reset []
+    deploy: { resources: { limits: { memory: 1G } } }
+  worker:
+    deploy: { resources: { limits: { memory: 768M } } }
+  agente:
+    ports: !reset []
+    deploy: { resources: { limits: { memory: 1536M } } }
+  chatwoot:
+    ports: !reset []
+    deploy: { resources: { limits: { memory: 1536M } } }
+  chatwoot-sidekiq:
+    deploy: { resources: { limits: { memory: 1G } } }
+  evolution-api:
+    ports: !reset []
+    deploy: { resources: { limits: { memory: 1G } } }
+  postgres:
+    deploy: { resources: { limits: { memory: 1G } } }
+  chatwoot-postgres:
+    deploy: { resources: { limits: { memory: 768M } } }
+  redis:
+    deploy: { resources: { limits: { memory: 512M } } }
+  llm:
+    deploy: { resources: { limits: { memory: 1G } } }
+  meta-simulador:
+    ports: !reset []
+
+volumes:
+  proxy_datos:
+  proxy_config:

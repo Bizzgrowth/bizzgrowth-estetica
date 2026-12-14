@@ -1,0 +1,158 @@
+// QA (#21): con el 68 % del alto que el panel da a todo diálogo, a 1440×900 el campo «Mensaje» y su ayuda
+// quedaban cortados abajo. Este diálogo usa casi todo el alto de la ventana (título y botones siempre a la vista) y solo
+// desplaza el cuerpo cuando de verdad no cabe (una lista cargada con su resumen).
+.mat-mdc-dialog-content.cuerpo-campana {
+  max-height: calc(94vh - 10rem);
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e4);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+}
+
+.formulario mat-form-field {
+  width: 100%;
+}
+
+//**** CIERRE público y plantilla ****//
+
+.publico {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin-bottom: var(--crm-e2);
+}
+
+.opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+}
+
+.guardado {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--crm-e2);
+  flex-wrap: wrap;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+  min-width: 14rem;
+}
+
+// El desplegable ocupa lo que queda de la fila y «Nuevo segmento» queda a su lado, a la altura de la caja (F7).
+.guardado .campo {
+  flex: 1 1 14rem;
+}
+
+.alcance {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.75rem;
+  color: var(--crm-info);
+}
+
+//**** lista del negocio (Excel o CSV) ****//
+
+.publico__titulo {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.campo {
+  // En el celular el diálogo mide menos que 14rem + márgenes: el campo no empuja el ancho.
+  max-width: 100%;
+  min-width: 0;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  min-width: 0;
+}
+
+.lista__ayuda,
+.lista__nota {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.lista__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-error);
+  overflow-wrap: anywhere;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--crm-e2);
+  margin: 0;
+}
+
+.resumen__dato {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: var(--crm-e2);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+
+  dt {
+    font-size: 0.75rem;
+    color: var(--crm-texto-suave);
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--crm-texto);
+  }
+}
+
+.resumen__dato--bien dd {
+  color: var(--crm-exito);
+}
+
+.resumen__dato--mal dd {
+  color: var(--crm-error);
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "RB-001",
+    "titulo": "Saludar y preguntar qué necesita",
+    "aplica": {
+      "tratamientos": [
+        "*"
+      ],
+      "perfiles": [
+        "*"
+      ],
+      "momentos": [
+        "saludo"
+      ]
+    },
+    "hacer": [
+      "Saludar con calidez",
+      "Preguntar en qué se le puede ayudar"
+    ],
+    "decir": "¡Hola! Gracias por escribirnos. ¿En qué te puedo ayudar?",
+    "no_hacer": [
+      "Pedir datos personales en el primer mensaje"
+    ],
+    "material": [],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "frecuencia": {
+      "conversaciones": 0
+    },
+    "estado": "VIGENTE",
+    "confirma": "gerencia"
+  },
+  {
+    "id": "RB-002",
+    "titulo": "Precios: usar solo los valores publicados",
+    "aplica": {
+      "tratamientos": [
+        "*"
+      ],
+      "perfiles": [
+        "*"
+      ],
+      "momentos": [
+        "*"
+      ]
+    },
+    "hacer": [
+      "Dar solo precios que estén en el catálogo del negocio",
+      "Si no hay valor publicado, decir que el equipo lo confirma"
+    ],
+    "decir": "El valor lo confirma el equipo al agendar.",
+    "no_hacer": [
+      "Inventar o estimar precios"
+    ],
+    "material": [],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "frecuencia": {
+      "conversaciones": 0
+    },
+    "estado": "VIGENTE",
+    "confirma": "gerencia"
+  },
+  {
+    "id": "RB-003",
+    "titulo": "Retomar sin presionar",
+    "aplica": {
+      "tratamientos": [
+        "*"
+      ],
+      "perfiles": [
+        "*"
+      ],
+      "momentos": [
+        "reactivacion"
+      ]
+    },
+    "hacer": [
+      "Un solo mensaje breve",
+      "Ofrecer ayuda sin insistir"
+    ],
+    "decir": "¡Hola de nuevo! Si quieres, retomamos donde lo dejamos.",
+    "no_hacer": [
+      "Enviar más de un recordatorio"
+    ],
+    "material": [],
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "frecuencia": {
+      "conversaciones": 0
+    },
+    "estado": "VIGENTE",
+    "confirma": "gerencia"
+  }
+]

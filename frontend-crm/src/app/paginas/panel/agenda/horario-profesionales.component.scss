@@ -1,0 +1,446 @@
+/* «Agenda › Horario de los profesionales». Rejilla fluida: la lista al lado del editor en pantallas anchas,
+   una columna en las angostas. Sin anchos fijos. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+/* la frase y «Agregar profesional» en una fila; en pantallas angostas, uno debajo del otro. */
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e4);
+  min-width: 0;
+}
+
+.intro__texto {
+  flex: 1 1 20rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+/* el color del profesional, la cabecera con «Editar · Desactivar · Borrar» y el grupo de desactivados. */
+.horario__color {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--crm-e2);
+  align-self: center;
+  border-radius: 50%;
+}
+
+.horario__profesional--inactivo {
+  color: var(--crm-texto-suave);
+}
+
+.horario__grupo {
+  margin: var(--crm-e3) 0 var(--crm-e1);
+  padding: 0 var(--crm-e3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.horario__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e4);
+  min-width: 0;
+}
+
+.horario__gestion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+}
+
+.horario__resumen {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+/* quien no tiene horario se ve en la lista. */
+.horario__sin {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-aviso);
+}
+
+.horario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--crm-e4);
+  align-items: start;
+
+  @media (min-width: 64em) {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr);
+  }
+}
+
+.horario__lista {
+  padding: var(--crm-e3);
+  min-width: 0;
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--crm-e1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.horario__profesional {
+  display: flex;
+  width: 100%;
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 1px solid transparent;
+  border-radius: var(--crm-radio-m);
+  background: none;
+  color: var(--crm-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--crm-fondo-claro);
+  }
+
+  &--activo {
+    border-color: var(--crm-acento);
+    font-weight: 600;
+  }
+}
+
+.horario__nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.horario__editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  min-width: 0;
+}
+
+.horario__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.horario__aviso {
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background-color: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Un día por renglón: el nombre a la izquierda y sus franjas a la derecha, todas en el mismo renglón si caben. */
+.horario__dias {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  container: dias / inline-size;
+}
+
+.horario__dias .horario__dia {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--crm-e2) var(--crm-e3);
+  padding: var(--crm-e2) 0;
+  border-top: 1px solid var(--crm-borde-suave, var(--crm-borde));
+
+  &:first-of-type {
+    border-top: 0;
+  }
+
+  .horario__casilla {
+    min-height: 2.25rem;
+  }
+}
+
+.horario__franjas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e4);
+  min-width: 0;
+}
+
+/* «8:00 a 13:00 ×»: una franja nunca se parte en dos renglones. */
+.horario__franja {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  flex-wrap: nowrap;
+  min-width: 0;
+
+  .horario__hora {
+    flex: 0 1 7.5rem;
+    min-width: 6.5rem;
+  }
+}
+
+.horario__quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+    color: var(--crm-texto);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+}
+
+.horario__otra {
+  padding: var(--crm-e1) var(--crm-e2);
+  border: 0;
+  border-radius: var(--crm-radio-m);
+  background: transparent;
+  color: var(--crm-acento);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+}
+
+.horario__no-atiende {
+  align-self: center;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+/* Angosto: el día arriba y sus franjas debajo, cada una en su renglón. */
+@container dias (max-width: 26rem) {
+  .horario__dias .horario__dia {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--crm-e1);
+  }
+
+  .horario__franjas {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  // Desde, «a», hasta y quitar en una rejilla que reparte el ancho: nada se sale por la derecha.
+  .horario__franja {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 2rem;
+    width: 100%;
+  }
+
+  .horario__franja .horario__hora {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    box-sizing: border-box;
+    padding-inline: var(--crm-e1);
+    font-size: 0.8125rem;
+
+    // En angosto la hora entera cabe sin el reloj; al tocar el campo se abre el selector de hora del teléfono igual.
+    &::-webkit-calendar-picker-indicator {
+      display: none;
+    }
+  }
+
+  .horario__otra {
+    align-self: flex-start;
+  }
+}
+
+.horario__leyenda {
+  padding: 0;
+  margin-bottom: var(--crm-e2);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+/* Flex que envuelve: en angosto, el día en su fila y las dos horas debajo (nunca recortadas). */
+.horario__dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.horario__casilla {
+  flex: 1 1 6.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  font-size: 0.875rem;
+
+  input {
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+  }
+}
+
+.horario__hora {
+  flex: 1 1 7.5rem;
+  min-width: 7.5rem;
+  max-width: 10rem;
+  padding: var(--crm-e1) var(--crm-e2);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  font: inherit;
+  font-size: 0.875rem;
+  background-color: var(--crm-superficie);
+  color: var(--crm-texto);
+}
+
+.horario__a {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.horario__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-error);
+}
+
+.horario__acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* «Llenar el día desde»: su hora y la nota debajo, a todo el ancho del editor. */
+.horario__llenar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.horario__nota {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+/* «Bloqueos de su agenda»: debajo del horario, separada por una línea. Cada bloqueo es una fila que envuelve. */
+.bloqueos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e2);
+  padding-top: var(--crm-e3);
+  border-top: 0.0625rem solid var(--crm-borde);
+  min-width: 0;
+}
+
+.bloqueos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e4);
+  min-width: 0;
+}
+
+.bloqueos__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.bloqueos__vacio {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.bloqueos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bloqueos__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e3);
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 0.0625rem solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.bloqueos__tipo {
+  font-weight: 600;
+}
+
+.bloqueos__cuando {
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.bloqueos__motivo {
+  flex: 1 1 10rem;
+  min-width: 0;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.bloqueos__quitar {
+  margin-left: auto;
+}

@@ -1,0 +1,172 @@
+{
+  "que_es": "Plantillas propias del negocio tal como se enviaron a Meta al crearlas (cuerpo del POST a message_templates) y la respuesta de Meta. El nombre del ejemplo es inventado; la dirección es la del negocio.",
+  "corridas": [
+    {
+      "modo": "--crear",
+      "utc": "2026-10-31T04:17:35Z",
+      "intentos": [
+        {
+          "nombre": "autorizacion_novedades_v1",
+          "enviado": {
+            "name": "autorizacion_novedades_v1",
+            "language": "es",
+            "category": "UTILITY",
+            "parameter_format": "POSITIONAL",
+            "components": [
+              {
+                "type": "BODY",
+                "text": "Hola {{1}}, te escribimos de Negocio Ejemplo.\n\n¿Nos autorizas a enviarte por este WhatsApp novedades y promociones del negocio? Es voluntario: si no aceptas, tu atención sigue igual.\n\nSi aceptas y luego cambias de opinión, responde BAJA cuando quieras y dejamos de enviártelas.",
+                "example": {
+                  "body_text": [
+                    [
+                      "Ana"
+                    ]
+                  ]
+                }
+              },
+              {
+                "type": "BUTTONS",
+                "buttons": [
+                  {
+                    "type": "QUICK_REPLY",
+                    "text": "Sí, acepto"
+                  },
+                  {
+                    "type": "QUICK_REPLY",
+                    "text": "No, gracias"
+                  }
+                ]
+              }
+            ]
+          },
+          "respuesta": {
+            "id": "100000000000041",
+            "status": "PENDING",
+            "category": "UTILITY"
+          }
+        },
+        {
+          "nombre": "recordatorio_cita_v1",
+          "enviado": {
+            "name": "recordatorio_cita_v1",
+            "language": "es",
+            "category": "UTILITY",
+            "parameter_format": "POSITIONAL",
+            "components": [
+              {
+                "type": "BODY",
+                "text": "Hola {{1}}, te recordamos tu cita de asesoría en Negocio Ejemplo el {{2}} a las {{3}}.\n\n¿Nos confirmas que vienes? Si necesitas cambiarla, avísanos y te ayudamos a buscar otro horario.",
+                "example": {
+                  "body_text": [
+                    [
+                      "Ana",
+                      "jueves 5 de noviembre",
+                      "10:00 a. m."
+                    ]
+                  ]
+                }
+              },
+              {
+                "type": "BUTTONS",
+                "buttons": [
+                  {
+                    "type": "QUICK_REPLY",
+                    "text": "Confirmo"
+                  },
+                  {
+                    "type": "QUICK_REPLY",
+                    "text": "Necesito cambiarla"
+                  }
+                ]
+              }
+            ]
+          },
+          "respuesta": {
+            "id": "100000000000042",
+            "status": "PENDING",
+            "category": "UTILITY"
+          }
+        },
+        {
+          "nombre": "confirmacion_cita_v1",
+          "enviado": {
+            "name": "confirmacion_cita_v1",
+            "language": "es",
+            "category": "UTILITY",
+            "parameter_format": "POSITIONAL",
+            "components": [
+              {
+                "type": "BODY",
+                "text": "Hola {{1}}, tu cita de asesoría en Negocio Ejemplo quedó agendada para el {{2}} a las {{3}}.\n\nTe esperamos en {{4}}.\n\nSi necesitas cambiar el día o la hora, escríbenos por este mismo chat y te ayudamos.",
+                "example": {
+                  "body_text": [
+                    [
+                      "Ana",
+                      "jueves 5 de noviembre",
+                      "10:00 a. m.",
+                      "Cl. 1 # 2-3, Barrio Centro, zona del negocio"
+                    ]
+                  ]
+                }
+              }
+            ]
+          },
+          "respuesta": {
+            "id": "100000000000043",
+            "status": "PENDING",
+            "category": "UTILITY"
+          }
+        },
+        {
+          "nombre": "asesoria_revision_v2",
+          "enviado": {
+            "name": "asesoria_revision_v2",
+            "language": "es",
+            "category": "MARKETING",
+            "parameter_format": "POSITIONAL",
+            "components": [
+              {
+                "type": "HEADER",
+                "format": "TEXT",
+                "text": "Negocio Ejemplo"
+              },
+              {
+                "type": "BODY",
+                "text": "Hola {{1}}, sabemos que decidir un tratamiento facial merece su tiempo.\n\nSi quieres revisar tu plan con nuestro equipo y resolver tus dudas antes de dar el paso, te apartamos un espacio para tu asesoría.\n\n¿Quieres que te agendemos?",
+                "example": {
+                  "body_text": [
+                    [
+                      "Ana"
+                    ]
+                  ]
+                }
+              },
+              {
+                "type": "FOOTER",
+                "text": "Si no quieres recibir más mensajes, responde BAJA."
+              },
+              {
+                "type": "BUTTONS",
+                "buttons": [
+                  {
+                    "type": "QUICK_REPLY",
+                    "text": "Sí, agendar"
+                  },
+                  {
+                    "type": "QUICK_REPLY",
+                    "text": "Más información"
+                  }
+                ]
+              }
+            ]
+          },
+          "respuesta": {
+            "id": "100000000000044",
+            "status": "PENDING",
+            "category": "MARKETING"
+          }
+        }
+      ]
+    }
+  ]
+}

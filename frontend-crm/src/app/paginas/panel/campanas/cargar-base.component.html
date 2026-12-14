@@ -1,0 +1,226 @@
+<section class="carga" aria-labelledby="titulo-carga">
+  <h2 id="titulo-carga" class="carga__titulo">Cargar base a Chatwoot</h2>
+  <p class="carga__ayuda">
+    Sube tu lista (Excel o CSV) y cada persona queda en Chatwoot con su conversación en la línea, sin escribirle a nadie por WhatsApp.
+  </p>
+  <!-- «¿Cómo funciona?», en corto y plegado. -->
+  <details class="ayuda" data-prueba="como-funciona">
+    <summary class="ayuda__resumen">¿Cómo funciona?</summary>
+    <ol class="ayuda__pasos">
+      @for (paso of pasos; track paso) {
+        <li>{{ paso }}</li>
+      }
+    </ol>
+  </details>
+  <p class="carga__destacado" data-prueba="nota-externa">
+    <strong>¿Enviaste una campaña por fuera del CRM?</strong> Sube la misma lista y el texto: le dejamos la nota en cada conversación.
+    Así, cuando la persona responda, la asesora y la IA saben qué le llegó.
+  </p>
+
+  @if (opciones(); as o) {
+    @if (!o.configurada) {
+      @if (esTecnico(o.motivo)) {
+        <!-- Los nombres de los ajustes del servidor no se enseñan: qué pasa y qué hacer, en una línea. -->
+        <p class="carga__aviso" role="status" data-prueba="apagada">
+          La carga a Chatwoot está apagada. La enciendes arriba, en «Cargar bases a Chatwoot».
+        </p>
+      } @else {
+        <p class="carga__aviso" role="status" data-prueba="apagada">{{ o.motivo }}</p>
+      }
+    }
+
+    @if (enMarcha(); as c) {
+      <p class="carga__aviso" role="status" data-prueba="hay-una-en-marcha">
+        Hay una carga {{ c.estado === 'pausada' ? 'pausada' : 'en marcha' }} («{{ c.nombre }}»): termínala o cancélala antes de subir otra.
+      </p>
+    }
+
+    <!-- el formulario es de quien administra las campañas; quien solo ve Campañas ve las cargas. -->
+    @if (puedeCargar) {
+      <ol class="pasos">
+        <li class="paso">
+          <h3 class="paso__titulo">1. La lista</h3>
+          <p class="paso__ayuda">
+            Una columna con el teléfono (celular, con o sin +57) y otra con el nombre. Si quieres, también «etiqueta» y «nota»
+            (con encabezado). Hasta {{ o.maximoFilas.toLocaleString('es-CO') }} filas.
+          </p>
+          <app-archivo class="archivo" texto="Elegir la lista">
+            <input
+              type="file"
+              data-prueba="archivo-base"
+              accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              (change)="elegirArchivo($event)"
+            />
+          </app-archivo>
+          <label class="campo">
+            <span>Nombre de la base</span>
+            <input type="text" maxlength="120" data-prueba="nombre" [(ngModel)]="nombre" placeholder="Gran Venta noviembre" />
+            <small>Da la etiqueta de las conversaciones en Chatwoot (p. ej. «base-gran-venta-noviembre»).</small>
+          </label>
+        </li>
+
+        <li class="paso">
+          <h3 class="paso__titulo">2. La línea</h3>
+          <label class="campo">
+            <span>Línea de WhatsApp</span>
+            <app-selector data-prueba="linea" [(ngModel)]="bandeja" (ngModelChange)="revisar()">
+              @for (l of o.lineas; track l.bandeja) {
+                <app-opcion [value]="l.bandeja">{{ l.nombre }}{{ l.porDefecto ? ' (la de campañas)' : '' }}</app-opcion>
+              }
+            </app-selector>
+          </label>
+        </li>
+
+        <li class="paso">
+          <h3 class="paso__titulo">3. Mensaje que se les envió (opcional)</h3>
+          <label class="campo">
+            <span>Texto de la campaña</span>
+            <textarea rows="4" [maxlength]="o.maximoTextoCampana" data-prueba="texto-campana" [(ngModel)]="textoCampana"
+              placeholder="Pega aquí el mensaje tal como les llegó"></textarea>
+            <small>Queda como nota privada en cada conversación (la persona no la ve). La IA la usa para entender a qué responde, pero los precios y descuentos solo salen de «Promociones».</small>
+          </label>
+          <div class="fila crm-form-rejilla">
+            <label class="campo">
+              <span>Nombre de la campaña</span>
+              <input type="text" maxlength="120" data-prueba="nombre-campana" [(ngModel)]="nombreCampana" placeholder="El de la base, si lo dejas vacío" />
+            </label>
+            <label class="campo">
+              <span>Fecha de envío</span>
+              <input type="date" data-prueba="fecha-campana" [(ngModel)]="fechaCampana" />
+            </label>
+          </div>
+        </li>
+
+        <li class="paso">
+          <h3 class="paso__titulo">4. Cómo quedan las conversaciones</h3>
+          <label class="opcion">
+            <input type="radio" name="modo" value="cerradas" data-prueba="modo-cerradas" [(ngModel)]="modo" />
+            <span><strong>Solo cargar (recomendado).</strong> Nadie las recibe asignadas y la IA no hace nada. Cuando la persona responde, la conversación sigue como siempre, con la IA, y ya trae la nota.</span>
+          </label>
+          <label class="opcion">
+            <input type="radio" name="modo" value="abiertas" data-prueba="modo-abiertas" [(ngModel)]="modo" />
+            <span><strong>Abiertas para las asesoras.</strong> Quedan abiertas y en el equipo de la línea: les llegan a las asesoras.</span>
+          </label>
+          <p class="carga__nota">Las conversaciones que ya estaban abiertas (con una asesora o con la IA) no cambian: solo reciben la nota y la etiqueta.</p>
+        </li>
+      </ol>
+
+      @if (revisando()) {
+        <p class="carga__nota" aria-busy="true">Revisando la lista…</p>
+      }
+      @if (error(); as mensaje) {
+        <p class="carga__error" role="alert" data-prueba="error">{{ mensaje }}</p>
+      }
+
+      @if (resumen(); as r) {
+        <dl class="resumen" data-prueba="resumen" aria-live="polite">
+          <div class="resumen__dato resumen__dato--bien">
+            <dt>Números válidos</dt>
+            <dd class="crm-tabular" data-prueba="validas">{{ r.lista.validas }}</dd>
+          </div>
+          <div class="resumen__dato" [class.resumen__dato--mal]="r.lista.invalidas.total > 0">
+            <dt>No válidos</dt>
+            <dd class="crm-tabular" data-prueba="invalidas">{{ r.lista.invalidas.total }}</dd>
+          </div>
+          <div class="resumen__dato">
+            <dt>Repetidos</dt>
+            <dd class="crm-tabular" data-prueba="duplicadas">{{ r.lista.duplicadas.total }}</dd>
+          </div>
+          <div class="resumen__dato">
+            <dt>Ya con conversación abierta en la línea</dt>
+            <dd class="crm-tabular" data-prueba="con-chat">{{ r.chatwoot.conDato ? r.chatwoot.conChatAbierto : '—' }}</dd>
+          </div>
+          <div class="resumen__dato">
+            <dt>Conversaciones nuevas</dt>
+            <dd class="crm-tabular" data-prueba="chats-nuevos">{{ r.chatsNuevos ?? '—' }}</dd>
+          </div>
+          <div class="resumen__dato">
+            <dt>Nuevos en el CRM</dt>
+            <dd class="crm-tabular" data-prueba="nuevos-crm">{{ r.lista.nuevos }}</dd>
+          </div>
+        </dl>
+        @if (r.lista.invalidas.total > 0) {
+          <p class="carga__nota" data-prueba="lineas-invalidas">
+            @for (m of r.lista.invalidas.porMotivo; track m.motivo; let ultimo = $last) {
+              {{ m.texto }}: {{ m.total }}{{ ultimo ? '.' : ' · ' }}
+            }
+            Líneas: {{ lineas(r.lista.invalidas.lineas, r.lista.invalidas.total) }}. No se cargan.
+          </p>
+        }
+        @if (r.lista.duplicadas.total > 0) {
+          <p class="carga__nota">Repetidos (cuentan una vez), líneas: {{ lineas(r.lista.duplicadas.lineas, r.lista.duplicadas.total) }}.</p>
+        }
+        @if (!r.chatwoot.conDato) {
+          <p class="carga__nota" data-prueba="sin-foto">Sin conexión con Chatwoot para esta línea: no sabemos cuántos ya tienen conversación. Se revisa al cargar, persona por persona.</p>
+        } @else if (r.chatwoot.conAsesora > 0) {
+          <p class="carga__nota">{{ r.chatwoot.conAsesora }} ya están con una asesora: no se les cambia nada, solo reciben la nota y la etiqueta.</p>
+        }
+        @if (r.etiquetas.length > 0) {
+          <p class="carga__nota" data-prueba="etiquetas">Etiquetas de la columna «etiqueta»: {{ r.etiquetas.join(', ') }}.</p>
+        }
+        @if (modo === 'abiertas') {
+          <p class="carga__alerta" role="alert" data-prueba="aviso-asesoras">
+            Ojo: {{ chatsParaAsesoras(r) }} conversaciones nuevas quedarán abiertas y llegarán a las asesoras de la línea «{{ nombreLinea(bandeja) }}».
+          </p>
+        }
+
+        @if (puedeCargar) {
+          @if (!confirmando()) {
+            <button matButton="filled" type="button" data-prueba="revisar-confirmar" [disabled]="!puedeConfirmar()" (click)="confirmando.set(true)">
+              Cargar {{ r.lista.validas }} personas a Chatwoot
+            </button>
+          } @else {
+            <div class="confirmar" data-prueba="confirmacion">
+              <p>
+                Vas a cargar <strong>{{ r.lista.validas }}</strong> personas a «{{ nombreLinea(bandeja) }}»,
+                {{ modo === 'abiertas' ? 'con las conversaciones nuevas abiertas para las asesoras' : 'sin asignar a nadie' }},
+                {{ textoCampana.trim() ? 'con la nota de la campaña en cada conversación' : 'sin nota de campaña' }}.
+                No se le envía nada a nadie por WhatsApp. Sigue sola, poco a poco, y puedes pausarla cuando quieras.
+              </p>
+              <div class="crm-form-acciones">
+                <button matButton type="button" (click)="confirmando.set(false)">Volver</button>
+                <button matButton="filled" type="button" data-prueba="confirmar" [disabled]="iniciando()" (click)="confirmar()">Confirmar carga</button>
+              </div>
+            </div>
+          }
+        }
+      }
+    } @else {
+      <p class="carga__nota" data-prueba="solo-quien-administra">Solo Gestión del negocio o Supervisión pueden cargar una base.</p>
+    }
+  }
+
+  @if (cargas().length > 0) {
+    <h3 class="paso__titulo">Cargas</h3>
+    <ul class="cargas" data-prueba="cargas">
+      @for (c of cargas(); track c.id) {
+        <li class="cargas__item" [attr.data-prueba]="'carga-' + c.id">
+          <p class="cargas__cabecera">
+            <strong>{{ c.nombre }}</strong> · {{ nombreLinea(c.bandeja) }} · {{ c.modo === 'abiertas' ? 'abiertas' : 'solo cargar' }} ·
+            <span data-prueba="estado">{{ nombreEstado[c.estado] }}</span>
+          </p>
+          <p class="carga__nota crm-tabular" data-prueba="avance">
+            {{ c.cifras.hechas }} de {{ c.cifras.total }} ({{ avance(c) }} %) · {{ c.cifras.chatsCreados }} conversaciones nuevas ·
+            {{ c.cifras.chatsExistentes }} ya existían · {{ c.cifras.notas }} notas{{ c.cifras.notasRepetidas ? ' (' + c.cifras.notasRepetidas + ' ya estaban)' : '' }}
+            @if (c.cifras.fallidas) { · {{ c.cifras.fallidas }} con error }
+
+          </p>
+          @if (c.espera) {
+            <p class="carga__nota" data-prueba="espera">{{ c.espera }}</p>
+          }
+          <div class="cargas__acciones">
+            @if (c.estado === 'en_curso' && puedePausar) {
+              <button matButton type="button" data-prueba="pausar" (click)="accion(c, 'pausar')">Pausar</button>
+            }
+            @if (c.estado === 'pausada' && puedeCargar) {
+              <button matButton type="button" data-prueba="reanudar" (click)="accion(c, 'reanudar')">Reanudar</button>
+            }
+            @if ((c.estado === 'en_curso' || c.estado === 'pausada') && puedeCargar) {
+              <button matButton type="button" data-prueba="cancelar" (click)="accion(c, 'cancelar')">Cancelar lo que falta</button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

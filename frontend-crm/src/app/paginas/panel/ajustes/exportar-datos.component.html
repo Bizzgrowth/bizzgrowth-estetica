@@ -1,0 +1,73 @@
+<!-- «Exportar datos»: su propio módulo (`exportar:gestionar`); la ruta y la API exigen lo mismo. -->
+<app-cabecera-pagina titulo="Exportar datos" descripcion="Descarga los datos del negocio en un archivo. Cada exportación queda en la auditoría." />
+
+<section class="crm-tarjeta exportar" data-exportar aria-label="Exportar datos">
+  <div class="tarjeta__cuerpo">
+    <div class="campo">
+      <label class="campo__etiqueta" for="exportar-entidad">Qué exportar</label>
+      <div class="campo__caja">
+        <app-icono class="campo__icono" nombre="documento" [tamanoIcono]="18" />
+        <app-selector
+          id="exportar-entidad"
+          class="campo__input campo__input--select"
+          [ngModel]="entidad()"
+          (ngModelChange)="elegirEntidad($event)"
+          data-entidad
+        >
+          @for (opcion of opciones; track opcion.valor) {
+            <app-opcion [value]="opcion.valor">{{ opcion.etiqueta }}</app-opcion>
+          }
+        </app-selector>
+      </div>
+    </div>
+
+    <div class="fila crm-form-rejilla">
+      <div class="campo">
+        <label class="campo__etiqueta" for="exportar-desde">Desde <span class="campo__opcional">(opcional)</span></label>
+        <div class="campo__caja">
+          <input
+            id="exportar-desde"
+            class="campo__input"
+            type="date"
+            [ngModel]="desde()"
+            (ngModelChange)="desde.set($event)"
+            data-desde
+          />
+        </div>
+      </div>
+      <div class="campo">
+        <label class="campo__etiqueta" for="exportar-hasta">Hasta <span class="campo__opcional">(opcional)</span></label>
+        <div class="campo__caja">
+          <input
+            id="exportar-hasta"
+            class="campo__input"
+            type="date"
+            [ngModel]="hasta()"
+            (ngModelChange)="hasta.set($event)"
+            data-hasta
+          />
+        </div>
+      </div>
+    </div>
+
+    @for (aviso of avisos(); track aviso) {
+      <p class="aviso aviso--alerta" role="status" data-aviso>
+        <app-icono nombre="informacion" [tamanoIcono]="18" />
+        <span>{{ aviso }}</span>
+      </p>
+    }
+  </div>
+
+  <div class="tarjeta__pie">
+    <button matButton="filled" type="button" [disabled]="exportando()" (click)="exportar()" data-descargar>
+      <span class="boton">
+        @if (exportando()) {
+          <mat-spinner diameter="18" />
+        } @else {
+          <app-icono nombre="descargar" [tamanoIcono]="18" />
+        }
+        <span>Descargar</span>
+      </span>
+    </button>
+  </div>
+</section>

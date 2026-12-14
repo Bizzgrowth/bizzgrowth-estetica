@@ -1,0 +1,184 @@
+@use 'colors' as *;
+
+// Tema de Angular Material alineado con el CRM.
+//
+// angular.json carga el tema prediseñado `azure-blue.css`, que trae dos cosas
+// que no son del CRM:
+//   - su azul primario (#b0577a), distinto del acento del CRM (#93405f): los
+//     botones rellenos no hacían juego con el resto de la plataforma;
+//   - la fuente Roboto, que nunca se carga: sin respaldo, el navegador pintaba
+//     botones, campos y toggles en su fuente por defecto (Times).
+//
+// Aquí se redefinen esas variables de sistema (`--mat-sys-*`) con la paleta del
+// CRM. Mismo selector que el tema (`html`) y declarado después en el orden de
+// estilos de angular.json, así que gana sin `!important`.
+// Superficies, contornos y error quedan como están hasta que se cierre la
+// paleta reducida.
+
+$fuente-crm: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+$escala-tipografica: (
+  display-large, display-medium, display-small,
+  headline-large, headline-medium, headline-small,
+  title-large, title-medium, title-small,
+  body-large, body-medium, body-small,
+  label-large, label-medium, label-small
+);
+
+html {
+  // Primario: el acento del CRM y sus tonos.
+  --mat-sys-primary: #{$core-primary-primary40};
+  --mat-sys-on-primary: #{$core-primary-primary100};
+  --mat-sys-primary-container: #{$core-primary-primary95};
+  --mat-sys-on-primary-container: #{$core-primary-primary20};
+  --mat-sys-primary-fixed: #{$core-primary-primary95};
+  --mat-sys-primary-fixed-dim: #{$core-primary-primary87};
+  --mat-sys-on-primary-fixed: #{$core-primary-primary10};
+  --mat-sys-on-primary-fixed-variant: #{$core-primary-primary30};
+  --mat-sys-inverse-primary: #{$core-primary-primary80};
+  --mat-sys-surface-tint: #{$core-primary-primary40};
+
+  // Secundario: el azul petróleo del CRM (chips, toggles y selecciones).
+  --mat-sys-secondary: #{$core-secondary-secondary50};
+  --mat-sys-on-secondary: #{$core-secondary-secondary100};
+  --mat-sys-secondary-container: #{$core-secondary-secondary95};
+  --mat-sys-on-secondary-container: #{$core-secondary-secondary30};
+  --mat-sys-secondary-fixed: #{$core-secondary-secondary95};
+  --mat-sys-secondary-fixed-dim: #{$core-secondary-secondary90};
+  --mat-sys-on-secondary-fixed: #{$core-secondary-secondary10};
+  --mat-sys-on-secondary-fixed-variant: #{$core-secondary-secondary30};
+
+  // Tipografía: Inter en toda la escala de Material.
+  @each $rol in $escala-tipografica {
+    --mat-sys-#{$rol}-font: #{$fuente-crm};
+  }
+}
+
+// ── Botones ─────────────────────────────────────────
+//
+// «botones muy grandes, textos en botones que se bajan o suben y que no encajan en la
+// misma línea». Dos causas, arregladas aquí una sola vez para todo el panel:
+//   - Tamaño: Material trae 40px de alto y 24px de relleno a cada lado en los botones rellenos y de contorno, y
+//     cada pantalla le ponía encima su `min-height`. Ahora el alto y el relleno salen de la escala del CRM
+//     (`--crm-control-alto`, `--crm-boton-relleno` en `_crm.scss`): 2,5rem y 1rem; 2,75rem en el celular.
+//   - Alineación: el rótulo de Material (`.mdc-button__label`) es un `span` en línea. El icono del CRM
+//     (`app-icono`, un SVG) va dentro del rótulo junto al texto, así que se apoyaba en la línea base del texto
+//     y quedaba 1–3px más arriba o más abajo según el botón (medido: el texto de «Nuevo lead», 2,3px por encima
+//     del centro). El rótulo pasa a ser una fila flexible centrada, con el hueco del CRM entre icono y texto: el
+//     icono y el texto comparten el mismo centro y ese centro es el del botón.
+$variantes-boton: (filled, outlined, text, protected, tonal);
+
+html {
+  @each $v in $variantes-boton {
+    --mat-button-#{$v}-container-height: var(--crm-control-alto);
+    --mat-button-#{$v}-horizontal-padding: var(--crm-boton-relleno);
+    --mat-button-#{$v}-icon-spacing: var(--crm-boton-hueco);
+    --mat-button-#{$v}-icon-offset: -0.25rem;
+    --mat-button-#{$v}-label-text-size: var(--crm-boton-texto);
+  }
+  --mat-button-text-with-icon-horizontal-padding: var(--crm-boton-relleno);
+  // Botones de solo icono: el mismo alto que los demás controles de la fila.
+  --mat-icon-button-state-layer-size: var(--crm-control-alto);
+
+  // Campos de Material (`mat-form-field`, contorno): la caja mide lo mismo que los botones y los campos propios del
+  // CRM (antes 56px junto a botones de 40px: «Buscar» quedaba más bajo que su campo en «Ya gestionados»). Con
+  // contorno, la etiqueta sigue flotando sobre el borde a cualquier alto.
+  --mat-form-field-container-height: var(--crm-control-alto);
+  --mat-form-field-container-vertical-padding: calc((var(--crm-control-alto) - 1.5rem) / 2);
+}
+
+.mat-mdc-button-base {
+  // El alto viene del token; el relleno vertical no hace falta (y descentraba el texto si alguien lo ponía).
+  padding-block: 0;
+  line-height: 1;
+  // Ningún botón es más ancho que su tarjeta.
+  max-inline-size: 100%;
+  vertical-align: middle;
+
+  .mdc-button__label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--crm-boton-hueco);
+    min-inline-size: 0;
+    line-height: 1.25;
+  }
+
+  // Varias pantallas envuelven icono y texto en un `span` propio (`<span class="boton">`) dentro del rótulo: esa
+  // envoltura también es una fila centrada, aunque la pantalla no la declare.
+  .mdc-button__label > span:has(> app-icono) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--crm-boton-hueco);
+    min-inline-size: 0;
+  }
+
+  // El icono del CRM, del tamaño de su caja y sin hueco de línea base por debajo.
+  .mdc-button__label > app-icono,
+  > app-icono {
+    display: inline-flex;
+    flex: none;
+    line-height: 0;
+  }
+}
+
+// Variante compacta, para botones dentro de tarjetas, filas y tablas: `class="crm-boton-compacto"`.
+.mat-mdc-button-base.crm-boton-compacto,
+.crm-compacto .mat-mdc-button-base {
+  @each $v in $variantes-boton {
+    --mat-button-#{$v}-container-height: var(--crm-control-alto-compacto);
+    --mat-button-#{$v}-horizontal-padding: var(--crm-boton-relleno-compacto);
+    --mat-button-#{$v}-label-text-size: var(--crm-boton-texto-compacto);
+  }
+  --mat-button-text-with-icon-horizontal-padding: var(--crm-boton-relleno-compacto);
+}
+
+.mat-mdc-icon-button.crm-boton-compacto,
+.crm-compacto .mat-mdc-icon-button {
+  --mat-icon-button-state-layer-size: var(--crm-control-alto-compacto);
+  padding: 0;
+}
+
+// ── Tooltip (`matTooltip` y la ayuda `<app-ayuda>`) ───────────────────────
+//
+// Un solo aspecto para todos los tooltips del panel (sidebar plegado, botones
+// de icono, ayuda contextual): fondo azul profundo, texto blanco a 12px, radio
+// de 6px, hasta 220px de ancho y sombra suave. Compacto a pedido del usuario
+// el de 13px y 280px se veía muy grande junto a los campos.
+// Las variables de Material cubren color, forma y fuente.
+html {
+  --mat-tooltip-container-color: #{$crm-azul-profundo};
+  --mat-tooltip-container-shape: 0.375rem;
+  --mat-tooltip-supporting-text-color: #fff;
+  --mat-tooltip-supporting-text-font: #{$fuente-crm};
+  --mat-tooltip-supporting-text-size: 0.75rem;
+  --mat-tooltip-supporting-text-line-height: 1rem;
+  --mat-tooltip-supporting-text-weight: 400;
+  --mat-tooltip-supporting-text-tracking: normal;
+}
+
+// Ancho, relleno y sombra no tienen variable. `_overrride.scss` ya fija 12px y
+// 16px de interlineado con `!important` en `.mat-mdc-tooltip-surface`, que
+// coinciden con este tamaño; aquí se repiten para que el bloque no dependa de
+// ese archivo.
+.mat-mdc-tooltip .mat-mdc-tooltip-surface {
+  max-width: 13.75rem; // 220px
+  padding: 0.375rem 0.625rem; // 6 × 10px
+  font-size: 0.75rem !important;
+  line-height: 1rem !important;
+  box-shadow: 0 2px 8px rgba(59, 31, 43, 0.16);
+}
+
+// La ayuda es un párrafo, no un rótulo: se lee mejor alineada a la izquierda.
+.crm-tooltip-ayuda .mat-mdc-tooltip-surface {
+  text-align: left;
+}
+
+// Sin animación de entrada y salida para quien pide menos movimiento. Se deja
+// en 1ms y no en `none` porque Material espera el fin de la animación para
+// quitar el tooltip.
+@media (prefers-reduced-motion: reduce) {
+  .mat-mdc-tooltip-panel .mat-mdc-tooltip {
+    animation-duration: 1ms !important;
+  }
+}

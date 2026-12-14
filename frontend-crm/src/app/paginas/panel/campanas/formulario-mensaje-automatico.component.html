@@ -1,0 +1,81 @@
+<h2 mat-dialog-title class="titulo">{{ corrigiendo ? 'Corregir el mensaje automático' : 'Nuevo mensaje automático' }}</h2>
+
+<mat-dialog-content class="ma">
+  <p class="aviso">
+    <app-icono nombre="informacion" [tamanoIcono]="18" />
+    <span>
+      Es el texto del WhatsApp que mandan las reglas del pipeline: le llega a cada persona que cumpla la regla, una sola vez.
+      No tiene lista ni botón «Enviar». Cuándo se manda lo decide la regla, en Pipeline › Reglas automáticas, con «Mandarle un WhatsApp».
+    </span>
+  </p>
+
+  <label class="campo">
+    <span class="campo__etiqueta">Nombre (solo lo ve el equipo)</span>
+    <input type="text" data-prueba="nombre-mensaje" maxlength="160" placeholder="Recordatorio de la asesoría" [value]="nombre()" (input)="escribir(nombre, $event)" />
+  </label>
+
+  @if (!corrigiendo && plantillas().length > 0) {
+    <div class="modos" role="radiogroup" aria-label="De dónde sale el texto">
+      <label class="opcion">
+        <input type="radio" name="modo-mensaje" data-prueba="modo-escribir" [checked]="modo() === 'escribir'" (change)="modo.set('escribir')" />
+        Escribir el texto
+      </label>
+      <label class="opcion">
+        <input type="radio" name="modo-mensaje" data-prueba="modo-existente" [checked]="modo() === 'existente'" (change)="modo.set('existente')" />
+        Usar una plantilla que ya está en Meta
+      </label>
+    </div>
+  }
+
+  @if (modo() === 'escribir') {
+    <label class="campo">
+      <span class="campo__etiqueta">Texto del mensaje</span>
+      <textarea data-prueba="cuerpo-mensaje" rows="5" maxlength="1000" [value]="cuerpo()" (input)="escribir(cuerpo, $event)"></textarea>
+      <span class="campo__pista">Escribe <span ngNonBindable>{{1}}</span> donde va el primer nombre de la persona.</span>
+    </label>
+    <fieldset class="grupo" role="radiogroup">
+      <legend class="campo__etiqueta">¿Qué es para Meta?</legend>
+      <label class="opcion">
+        <input type="radio" name="categoria-mensaje" data-prueba="categoria-utility" [checked]="categoria() === 'utility'" (change)="categoria.set('utility')" />
+        Un recordatorio o aviso (confirmar una cita, retomar una conversación)
+      </label>
+      <label class="opcion">
+        <input type="radio" name="categoria-mensaje" data-prueba="categoria-marketing" [checked]="categoria() === 'marketing'" (change)="categoria.set('marketing')" />
+        Una invitación o promoción
+      </label>
+    </fieldset>
+  } @else {
+    <label class="campo">
+      <span class="campo__etiqueta">Plantilla</span>
+      <app-selector data-prueba="plantilla-mensaje" [valor]="plantillaId()" (cambio)="plantillaId.set($event)">
+        <app-opcion value="">Elige la plantilla</app-opcion>
+        @for (p of plantillas(); track p.id) {
+          <app-opcion [value]="p.id">{{ p.nombre }} · {{ estadoMeta(p.estado) }}</app-opcion>
+        }
+      </app-selector>
+    </label>
+  }
+
+  @if (vistaPrevia(); as previa) {
+    <div class="previa" data-prueba="vista-previa">
+      <span class="previa__titulo">Así le llega a {{ ejemplo }}:</span>
+      <p class="previa__texto">{{ previa }}</p>
+    </div>
+  }
+
+  <p class="nota" data-prueba="espera-meta">
+    <app-icono nombre="reloj" [tamanoIcono]="16" />
+    <span>{{ esperaMeta }} Después, otra persona lo aprueba aquí en Campañas y ya se puede elegir en una regla.</span>
+  </p>
+
+  @if (intento() && falta(); as motivo) {
+    <p class="error" role="alert" data-prueba="falta-mensaje">{{ motivo }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">Cancelar</button>
+  <button matButton="filled" type="button" data-prueba="guardar-mensaje" [disabled]="guardando()" (click)="guardar()">
+    {{ guardando() ? 'Guardando…' : modo() === 'escribir' ? 'Guardar y mandar a Meta' : 'Guardar' }}
+  </button>
+</mat-dialog-actions>

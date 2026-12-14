@@ -1,0 +1,105 @@
+// Formularios del panel: rejilla de campos y barra de acciones.
+//
+// El equipo rechazó los formularios «en escalera»: en una fila, una etiqueta de dos líneas o un campo con
+// «?» bajaba su caja y las demás quedaban más arriba; los botones quedaban sueltos entre los campos. Esto lo
+// resuelve una sola vez para todas las pantallas:
+//
+// - `crm-form-rejilla`: columnas fluidas (`auto-fit` de 14rem; una sola en el celular) y cada campo usa las filas
+//   de la rejilla con `subgrid` (etiqueta, caja, ayuda, error y 1rem de aire debajo), así en una misma fila las etiquetas, las cajas y las ayudas quedan a la misma
+//   altura aunque una etiqueta salte de línea o un campo no tenga ayuda. Vale para `.campo` (el campo del panel,
+//   `panel/leads/_campo.scss`) y `.crm-campo`. Un hijo que no deba seguir las filas lleva `crm-form-rejilla__libre`;
+//   uno que ocupe todo el ancho (un área de texto, un aviso), `crm-form-rejilla__completo`.
+// - `crm-form-acciones`: los botones juntos al final del formulario, el principal a la derecha (va el último en el
+//   HTML). Lo que se aparta (Eliminar, Cancelar a la izquierda) lleva `crm-form-acciones__aparte`. En el celular
+//   se apilan a lo ancho con el principal arriba.
+//
+// Sin px: rem y la escala `--crm-e*` de `_crm.scss`.
+
+.crm-form-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  // Sin hueco entre filas: cada campo ocupa varias filas de la rejilla (etiqueta, caja, ayuda,
+  // error) y el `gap` se sumaba también entre las filas vacías de un campo sin ayuda ni error: quedaban unos 3rem
+  // en blanco debajo de cada caja. Ahora el espacio entre filas lo pone cada hijo (abajo), una sola vez, y mide
+  // `--crm-form-aire` (1rem). Va con `!important` porque muchas pantallas declaran `gap` en su propia clase de la
+  // misma rejilla y volverían a abrir el hueco; para cambiar el aire entre filas, cambian `--crm-form-aire`.
+  --crm-form-aire: var(--crm-e4);
+  column-gap: var(--crm-e4);
+  row-gap: 0 !important;
+  align-items: start;
+  min-width: 0;
+
+  > * {
+    min-width: 0;
+  }
+
+  // Lo que no es un campo de filas compartidas (un aviso, un campo libre, las acciones): su espacio debajo, salvo
+  // el último.
+  > :not(:is(.campo, .crm-campo):not(.crm-form-rejilla__libre)):not(:last-child) {
+    margin-block-end: var(--crm-form-aire);
+  }
+
+  // Etiqueta, caja, ayuda, error y el espacio de abajo: cinco filas compartidas. El hueco entre etiqueta, caja y
+  // ayuda va como margen del hijo (no como `row-gap`), así una fila vacía (un campo sin ayuda) no deja espacio; la
+  // quinta fila es solo el espacio hasta la fila siguiente (1rem), igual para todos los campos de la fila. La
+  // especificidad gana a la `.campo` de cada pantalla, que la declara como columna flex.
+  > :is(.campo, .crm-campo):not(.crm-form-rejilla__libre) {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    align-content: start;
+
+    > * + * {
+      margin-top: var(--crm-e2);
+    }
+
+    &::after {
+      content: '';
+      grid-row: 5;
+      block-size: var(--crm-form-aire);
+    }
+  }
+}
+
+.crm-form-rejilla__completo {
+  grid-column: 1 / -1;
+}
+
+// Variante para filtros sobre una lista: columnas algo más estrechas.
+.crm-form-rejilla--filtros {
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  --crm-form-aire: var(--crm-e3);
+  column-gap: var(--crm-e3);
+}
+
+.crm-form-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding-top: var(--crm-e2);
+}
+
+.crm-form-acciones__aparte {
+  margin-inline-end: auto;
+}
+
+@media (max-width: 29.99rem) {
+  .crm-form-acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    > * {
+      width: 100%;
+    }
+  }
+
+  .crm-form-acciones__aparte {
+    margin-inline-end: 0;
+  }
+}

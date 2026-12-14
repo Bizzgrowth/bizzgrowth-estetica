@@ -1,0 +1,169 @@
+<header class="de-cabecera">
+  <div class="de-cabecera__texto">
+    <h2 class="de-cabecera__titulo" mat-dialog-title>Al llegar a esta etapa</h2>
+    <p class="de-cabecera__etapa" data-prueba="etapa">
+      <span class="de-color" aria-hidden="true" [style.background-color]="datos.etapa.color"></span>
+      <span class="de-cabecera__nombre">{{ datos.pipeline.nombre }} › {{ datos.etapa.nombre }}</span>
+    </p>
+  </div>
+  <button matIconButton type="button" class="accion" aria-label="Cerrar" data-prueba="cerrar" (click)="cerrar()">
+    <app-icono nombre="cerrar" [tamanoIcono]="20" />
+  </button>
+</header>
+
+<mat-dialog-content class="crm-scroll">
+  <div class="de">
+    <p class="de-ayuda">
+      Lo que pasa cuando alguien entra en esta etapa: poner una etiqueta en su conversación, avisar a otro sistema o avisar a Meta que agendó asesoría. El aviso a otro sistema no lleva nombres ni teléfonos.
+    </p>
+
+    @if (estado(); as e) {
+      @if (e.encendidas) {
+        <p class="eq-aviso eq-aviso--encendidas" role="status" data-prueba="estado-acciones">
+          <app-icono nombre="exito" [tamanoIcono]="18" />
+          <span>Acciones al llegar <strong>encendidas</strong>: al mover a alguien a esta etapa, se hacen las activas.</span>
+        </p>
+      } @else {
+        <p class="eq-aviso" role="status" data-prueba="estado-acciones">
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>Acciones al llegar <strong>apagadas</strong>: puedes prepararlas aquí; se hacen cuando las enciendas en Pipeline › Automatizaciones › Encendido.</span>
+        </p>
+      }
+    }
+
+    @if (fallo(); as mensaje) {
+      <p class="eq-aviso eq-aviso--error" role="alert" data-prueba="fallo">
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>{{ mensaje }}</span>
+        <button matButton type="button" class="eq-aviso__accion" (click)="cargar()">Reintentar</button>
+      </p>
+    } @else if (cargando()) {
+      <p class="de-nota" role="status">Cargando…</p>
+    } @else {
+      <ul class="eq-acciones" data-prueba="acciones">
+        @for (accion of acciones(); track accion.id) {
+          <li class="eq-accion de-accion" data-prueba="accion" [attr.data-accion]="accion.id" [class.eq-accion--inactiva]="!accion.activa">
+            @if (renombrando() === accion.id) {
+              <form class="de-renombrar" data-prueba="form-renombrar" (submit)="renombrar(accion, $event)">
+                <div class="campo de-renombrar__campo">
+                  <label class="visualmente-oculto" [for]="'de-nombre-' + accion.id">Nombre de la acción</label>
+                  <div class="campo__caja de-caja">
+                    <input [id]="'de-nombre-' + accion.id" class="campo__control" name="nombre" maxlength="80" required autocomplete="off" [value]="accion.nombre" />
+                  </div>
+                </div>
+                <div class="de-botones">
+                  <button matButton type="button" (click)="cancelarRenombrar(accion)">Cancelar</button>
+                  <button matButton="filled" type="submit" data-prueba="guardar-nombre">Guardar</button>
+                </div>
+              </form>
+            } @else {
+              <div class="eq-accion__texto">
+                <span class="eq-accion__nombre">
+                  {{ accion.nombre }}
+                  @if (!accion.activa) {
+                    <span class="crm-badge">Inactivo</span>
+                  }
+                </span>
+                <span class="eq-accion__detalle">
+                  @if (soloNombre(accion.tipo)) {
+                    {{ nombreTipoAccion[accion.tipo] }}
+                  } @else {
+                    {{ nombreTipoAccion[accion.tipo] }}: <code>{{ accion.tipo === 'webhook' ? accion.url : accion.etiqueta }}</code>
+                  }
+                </span>
+              </div>
+              <div class="eq-accion__botones de-botones">
+                <button matButton type="button" data-prueba="alternar-accion" (click)="alternar(accion)">
+                  {{ accion.activa ? 'Desactivar' : 'Activar' }}
+                </button>
+                <button
+                  matIconButton
+                  type="button"
+                  class="accion"
+                  data-prueba="renombrar-accion"
+                  matTooltip="Editar el nombre"
+                  [id]="'de-renombrar-' + accion.id"
+                  [attr.aria-label]="'Editar el nombre de ' + accion.nombre"
+                  (click)="empezarRenombrar(accion)"
+                >
+                  <app-icono nombre="editar" [tamanoIcono]="18" />
+                </button>
+                <button
+                  matIconButton
+                  type="button"
+                  class="accion accion--eliminar"
+                  data-prueba="borrar-accion"
+                  matTooltip="Borrar la acción"
+                  [id]="'de-borrar-' + accion.id"
+                  [attr.aria-label]="'Borrar ' + accion.nombre"
+                  (click)="pedirBorrar(accion)"
+                >
+                  <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="eq-vacia" data-prueba="sin-acciones">Al llegar a esta etapa no pasa nada. Agrega una acción abajo.</li>
+        }
+      </ul>
+
+      <form class="de-nuevo" data-prueba="nueva-accion" (submit)="crear($event)">
+        <h3 class="de-nuevo__titulo">Nueva acción al llegar</h3>
+        <div class="crm-form-rejilla">
+        <div class="campo">
+          <label class="campo__etiqueta" for="de-tipo">Qué hace</label>
+          <div class="campo__caja">
+            <app-selector [valor]="tipoNuevo()" id="de-tipo" class="campo__control campo__control--select" name="tipo" (cambio)="elegirTipo($event)">
+              @for (tipo of tiposAccion; track tipo) {
+                <app-opcion [value]="tipo">{{ nombreTipoAccion[tipo] }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+        <div class="campo">
+          <label class="campo__etiqueta" for="de-accion-nombre">Nombre</label>
+          <div class="campo__caja">
+            <input id="de-accion-nombre" class="campo__control" name="nombre" maxlength="80" required autocomplete="off" />
+          </div>
+        </div>
+        @if (tipoNuevo() === 'meta_pagina') {
+          <p class="campo__pista crm-form-rejilla__completo" data-prueba="ayuda-meta-pagina">{{ ayudaMetaPagina }}</p>
+        } @else if (tipoNuevo() === 'marcar_cliente') {
+          <p class="campo__pista crm-form-rejilla__completo" data-prueba="ayuda-marcar-cliente">{{ ayudaMarcarCliente }}</p>
+        } @else {
+          <div class="campo">
+            <label class="campo__etiqueta" for="de-accion-valor">{{ tipoNuevo() === 'webhook' ? 'Dirección web (https)' : 'Etiqueta de Chatwoot' }}</label>
+            <div class="campo__caja">
+              <input
+                id="de-accion-valor"
+                class="campo__control"
+                name="valor"
+                required
+                autocomplete="off"
+                aria-describedby="de-accion-pista"
+                [attr.type]="tipoNuevo() === 'webhook' ? 'url' : 'text'"
+                [attr.maxlength]="tipoNuevo() === 'webhook' ? 500 : 50"
+                [attr.placeholder]="tipoNuevo() === 'webhook' ? 'https://…' : null"
+              />
+            </div>
+            <p class="campo__pista" id="de-accion-pista">
+              {{ tipoNuevo() === 'webhook' ? 'Empieza por https:// y debe ser pública.' : 'Minúsculas, sin espacios.' }}
+            </p>
+          </div>
+        }
+        </div>
+        <p class="de-nota">Hasta {{ maximo }} activas por etapa. Para cambiar lo que hace una, bórrala y crea otra.</p>
+        <div class="crm-form-acciones">
+          <button matButton="filled" type="submit" data-prueba="crear-accion" [disabled]="guardando()">
+            <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Añadir acción</span>
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions class="de-pie">
+  <button matButton="filled" type="button" data-prueba="listo" (click)="cerrar()">Listo</button>
+</mat-dialog-actions>

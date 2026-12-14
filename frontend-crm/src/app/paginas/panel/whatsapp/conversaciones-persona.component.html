@@ -1,0 +1,147 @@
+@if (lectura.primeraCarga()) {
+  <app-cargando-marca variante="linea" texto="Cargando las conversaciones…" />
+} @else if (lectura.error() && !lectura.tieneDatos()) {
+  <app-estado-vacio
+    icono="error"
+    variante="error"
+    titulo="No se pudieron leer las conversaciones"
+    descripcion="El resto de la ficha sigue disponible. Vuelve a intentarlo en un momento."
+    textoAccion="Reintentar"
+    (accion)="lectura.recargar()"
+  />
+} @else if (datos(); as d) {
+  <div appAparecer>
+  @if (!d.sincronizacion.configurado) {
+    <p class="aviso">
+      <app-icono nombre="informacion" [tamanoIcono]="16" />
+      WhatsApp no está conectado a este CRM: no hay conversaciones que mostrar.
+    </p>
+  } @else if (d.conversaciones.length === 0) {
+    <app-estado-vacio
+      icono="conversaciones"
+      titulo="Sin conversaciones de WhatsApp"
+      descripcion="Cuando esta persona escriba a la línea del negocio, su conversación aparecerá aquí."
+    />
+  } @else {
+    @if (d.sincronizacion.error) {
+      <p class="aviso aviso--error" data-aviso-sincronizacion>
+        <app-icono nombre="alerta" [tamanoIcono]="16" />
+        Chatwoot no responde ahora: se muestra lo último leído ({{ hace(d.sincronizacion.ultimaSincronizacion) }}).
+      </p>
+    }
+    <!-- QA #15: por cada línea, la conversación más reciente; las anteriores del mismo número, plegadas
+         (antes la misma tarjeta «WhatsApp 3001110002» salía repetida una debajo de otra). -->
+    <ul class="conversaciones">
+      @for (c of grupos().actuales; track c.id) {
+        <li class="conv crm-tarjeta" data-conversacion>
+          <ng-container [ngTemplateOutlet]="tarjetaConversacion" [ngTemplateOutletContext]="{ $implicit: c }" />
+        </li>
+      }
+    </ul>
+    @if (grupos().anteriores.length > 0) {
+      <details class="anteriores" data-conversaciones-anteriores>
+        <summary class="anteriores__resumen">
+          Conversaciones anteriores ({{ grupos().anteriores.length }})
+        </summary>
+        <ul class="conversaciones">
+          @for (c of grupos().anteriores; track c.id) {
+            <li class="conv crm-tarjeta" data-conversacion>
+              <ng-container [ngTemplateOutlet]="tarjetaConversacion" [ngTemplateOutletContext]="{ $implicit: c }" />
+            </li>
+          }
+        </ul>
+      </details>
+    }
+    <p class="pie">Actualizado {{ hace(d.sincronizacion.ultimaSincronizacion) }}.</p>
+  }
+  </div>
+}
+
+<ng-template #tarjetaConversacion let-c>
+  <div class="conv__cabecera">
+    <div class="conv__titulo">
+      <span class="conv__bandeja">{{ c.bandeja }}</span>
+      <span class="conv__meta">
+        {{ estadoConversacion(c.estado) }} · última actividad {{ hace(c.ultimaActividad) }}
+      </span>
+    </div>
+    @if (enlace(c); as url) {
+      <a class="conv__enlace" [href]="url" target="_blank" rel="noopener" data-enlace-chatwoot>
+        Abrir en Chatwoot <app-icono nombre="externo" [tamanoIcono]="14" />
+      </a>
+    } @else {
+      <span class="conv__id crm-cifra">Conversación #{{ c.id }}</span>
+    }
+  </div>
+
+  <!-- Embudo: saludo → información → agendar → pago → cita. -->
+  <ol class="embudo" [attr.aria-label]="'Etapa del embudo: ' + etiquetaEtapa(c.etapa)">
+    @for (etapa of etapas; track etapa) {
+      <li
+        class="embudo__paso"
+        [class.embudo__paso--alcanzado]="alcanzada(c, etapa)"
+        [class.embudo__paso--actual]="c.etapa === etapa"
+        [attr.aria-current]="c.etapa === etapa ? 'step' : null"
+      >
+        {{ etiquetaEtapa(etapa) }}
+      </li>
+    }
+  </ol>
+
+  <dl class="datos">
+    <div class="dato">
+      <dt>Servicio de interés</dt>
+      <dd data-tratamiento>{{ tratamiento(c.tratamiento) }}</dd>
+    </div>
+    <div class="dato">
+      <dt>Mensajes de la persona</dt>
+      <dd class="crm-cifra">{{ c.mensajesCliente }}</dd>
+    </div>
+    <div class="dato">
+      <dt>Quién respondió</dt>
+      <dd data-respondieron>
+        @if (c.respondieron.length === 0) {
+          <span class="vacio">Nadie todavía</span>
+        } @else {
+          @for (r of c.respondieron; track r.nombre) {
+            <span class="quien" [class.quien--agente]="r.quien === 'agente'">
+              <app-icono [nombre]="r.quien === 'agente' ? 'bot' : 'persona'" [tamanoIcono]="14" />
+              {{ r.nombre }} <span class="crm-cifra">· {{ r.mensajes }}</span>
+            </span>
+          }
+        }
+      </dd>
+    </div>
+    <div class="dato">
+      <dt>Primera respuesta</dt>
+      <dd>
+        <span matTooltip="Desde el primer mensaje de la persona">
+          IA: <span class="crm-cifra">{{ duracion(c.primeraRespuestaAgenteSeg) }}</span> ·
+          Asesora: <span class="crm-cifra">{{ duracion(c.primeraRespuestaAsesoraSeg) }}</span>
+        </span>
+      </dd>
+    </div>
+  </dl>
+
+  @if (c.etiquetas.length > 0) {
+    <div class="etiquetas" aria-label="Etiquetas en Chatwoot">
+      @for (e of c.etiquetas; track e) {
+        <span class="etiqueta">{{ e }}</span>
+      }
+    </div>
+  }
+
+  @if (c.notas.length > 0) {
+    <section class="notas">
+      <h4 class="notas__titulo">Notas para el equipo</h4>
+      <ul class="notas__lista">
+        @for (n of c.notas; track $index) {
+          <li class="nota" [class.nota--agente]="n.tipo === 'agente'" data-nota>
+            <span class="nota__autor">{{ n.autor }} · {{ fecha(n.en) }}</span>
+            <p class="nota__texto">{{ n.texto }}</p>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</ng-template>

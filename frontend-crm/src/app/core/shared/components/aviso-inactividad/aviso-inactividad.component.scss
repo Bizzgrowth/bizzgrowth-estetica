@@ -1,0 +1,52 @@
+// Mismo formato que el diálogo de confirmar (icono redondo, título, texto y
+// acciones a la derecha), en los colores de aviso: no es un error, es una
+// cuenta atrás que la persona puede parar.
+
+.aviso-inactividad {
+  padding: var(--crm-e4);
+}
+
+.aviso-inactividad__icono {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: var(--crm-e3);
+  border-radius: 50%;
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+}
+
+.aviso-inactividad__titulo {
+  margin: 0 0 var(--crm-e2);
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.aviso-inactividad__texto {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--crm-texto-suave);
+}
+
+// La cifra que cambia, en el color de los títulos para que se vea de lejos.
+// Ancho mínimo para que el texto no baile al pasar de dos cifras a una.
+.aviso-inactividad__cuenta {
+  display: inline-block;
+  min-width: 3ch;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+mat-dialog-content {
+  padding: 0 !important;
+}
+
+mat-dialog-actions {
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  padding: var(--crm-e4) 0 0 !important;
+}

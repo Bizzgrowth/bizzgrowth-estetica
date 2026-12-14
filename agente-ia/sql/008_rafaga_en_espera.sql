@@ -1,0 +1,11 @@
+-- AGN (26-oct-2026): la ráfaga que espera respuesta (AGENTE_RAFAGA_ESPERA_S > 0).
+--
+-- El responsable del CRM, el 26-oct: «que responda una sola vez como las asesoras». Con la espera encendida,
+-- cada mensaje del cliente se apunta aquí y el agente responde una vez a todos cuando pasan los segundos de
+-- silencio (o el tope). Una sola columna en la fila de la conversación, que el turno ya bloquea (FOR UPDATE):
+-- varias réplicas y los reintentos de la cola se ordenan en ese candado.
+--
+-- Solo ids de Chatwoot, horas en milisegundos y la persona asignada al llegar; NADA del texto del cliente
+-- (ese vive en el Redis sin persistencia, con caducidad: src/turnos/rafaga.ts). NULL: no hay ninguna ráfaga
+-- esperando, que es lo que hay siempre con la espera en 0. Aditiva: el código anterior no la lee.
+ALTER TABLE conversaciones ADD COLUMN IF NOT EXISTS rafaga_en_espera jsonb;

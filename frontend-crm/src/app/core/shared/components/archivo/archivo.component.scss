@@ -1,0 +1,74 @@
+// Botón para elegir archivo (`app-archivo`), con los tokens del panel. El input nativo va oculto dentro (ver el .ts).
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.archivo {
+  position: relative; // ancla del input oculto
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.archivo__boton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--crm-boton-hueco);
+  box-sizing: border-box;
+  min-height: var(--crm-control-alto);
+  padding: 0 var(--crm-boton-relleno);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-pildora);
+  background-color: var(--crm-superficie);
+  font-size: var(--crm-boton-texto);
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+}
+
+.archivo:hover .archivo__boton {
+  background-color: var(--crm-superficie-hover);
+  border-color: var(--crm-acento);
+}
+
+// El foco está en el input oculto: se ve en el botón.
+.archivo:focus-within .archivo__boton {
+  border-color: var(--crm-acento);
+  box-shadow: var(--crm-campo-halo);
+}
+
+.archivo__icono {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.archivo__nombre {
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+}
+
+.archivo__nombre--vacio {
+  color: var(--crm-texto-suave);
+}
+
+:host(:has(input:disabled)) .archivo {
+  cursor: default;
+}
+
+:host(:has(input:disabled)) .archivo__boton {
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie-tenue);
+  border-color: var(--crm-borde);
+}

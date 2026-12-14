@@ -1,0 +1,257 @@
+// la lista de lo «ocupado» de cada canal (líneas de WhatsApp, páginas y bandejas de Facebook e
+// Instagram), igual en todas las tarjetas de «Conexiones». Cada fila: los datos (nombre, número y chips) y, a la
+// derecha en una tarjeta ancha o debajo en una angosta, «La atiende la IA» y las acciones. Todo en rem con los tokens
+// del panel (`styles/settings/_crm.scss`); sin anchos fijos; los textos se parten. Se trae con `@use '../lista-conexiones'`.
+
+.lc-lista {
+  display: grid;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.lc-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e4);
+  min-width: 0;
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+}
+
+.lc-datos {
+  display: grid;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.lc-nombre {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.lc-numero {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.lc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+}
+
+.lc-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--crm-radio-pildora);
+  border: 1px solid var(--crm-borde-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: var(--crm-neutro-fondo);
+  color: var(--crm-neutro);
+}
+
+.lc-chip--ok {
+  background: var(--crm-exito-fondo);
+  color: var(--crm-exito);
+}
+
+.lc-chip--aviso {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+
+// La columna de la derecha: la IA arriba, las acciones debajo.
+.lc-lado {
+  display: grid;
+  gap: var(--crm-e2);
+  justify-items: start;
+  min-width: 0;
+}
+
+.lc-ia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.lc-ia__texto {
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.lc-ia__nota {
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+.lc-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+}
+
+// Un botón de texto de la fila (Editar, Cambiar la clave, Quitar…).
+.lc-accion {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--crm-neutro-fondo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.lc-accion--peligro {
+  color: var(--crm-error);
+}
+
+// Lo que se abre en una fila (editar, quitar): ocupa la fila entera, debajo.
+.lc-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie-tenue);
+}
+
+.lc-panel--peligro {
+  border: 1px solid var(--crm-error);
+  background: var(--crm-error-fondo);
+}
+
+.lc-panel__titulo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.lc-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+.lc-nota {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.lc-nota--aviso {
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+
+// El interruptor (el mismo de siempre del módulo).
+.lc-switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-superficie);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--crm-acento);
+
+    .lc-switch__perilla {
+      background: var(--crm-acento);
+
+      &::after {
+        transform: translateX(1rem);
+      }
+    }
+  }
+}
+
+.lc-switch__perilla {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-borde);
+  transition: background 0.15s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--crm-superficie);
+    transition: transform 0.15s ease;
+  }
+}
+
+// En una fila ancha (la fila declara `container-name: fila`), datos a la izquierda y lado a la derecha.
+@container fila (min-width: 40rem) {
+  .lc-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lc-lado {
+    justify-items: end;
+  }
+
+  .lc-acciones {
+    justify-content: flex-end;
+  }
+}

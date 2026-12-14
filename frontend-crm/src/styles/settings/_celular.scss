@@ -1,0 +1,40 @@
+// Tocables de 2,75rem (44 px) en el celular y en pantallas táctiles.
+//
+// la escala de controles del CRM (`--crm-control-alto*`, `_crm.scss`) sube entera a 2,75rem en el
+// celular (menos de 48rem de ancho) y con puntero grueso (una tableta o un portátil táctil a cualquier ancho):
+// botones de Material, campos y selectores miden lo mismo entre sí y ninguno queda por debajo del tocable mínimo.
+// Lo que no usa la escala (botones propios de una pantalla, pestañas, enlaces con forma de botón) recibe el
+// mínimo de abajo, que solo sube lo que medía menos: lo que ya medía más no cambia.
+//
+// Fuera de la regla:
+// - el «?» de la ayuda (`app-ayuda`), que va en línea con el rótulo; igual que en `_ia-celular.scss`;
+// - el `input` del campo de Material: lo que se toca es la caja del campo, que ya sigue la escala;
+// - las capas que no son diálogos (menús, calendario emergente, listas de un select): sus celdas y opciones
+//   tienen su propia medida. Los diálogos (las fichas y los formularios de «Nuevo …») sí entran:
+//   `.mat-mdc-dialog-container`.
+//
+// El corte de ancho es el de `_ia-celular.scss` (47.99rem).
+
+@media (max-width: 47.99rem), (pointer: coarse) {
+  :root {
+    --crm-control-alto: var(--crm-control-alto-tactil);
+    --crm-control-alto-compacto: var(--crm-control-alto-tactil);
+  }
+
+  :is(.disposicion, .mat-mdc-dialog-container)
+    :is(
+      button,
+      select,
+      a[role='button'],
+      a[class*='boton'],
+      [role='tab'],
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden'])
+    ):not(.ayuda__boton):not(.mat-mdc-input-element) {
+    min-block-size: var(--crm-control-alto-tactil);
+  }
+
+  // Los botones de solo icono (flechas, papelera, plegar el menú) también de ancho.
+  :is(.disposicion, .mat-mdc-dialog-container) button:not(.ayuda__boton) {
+    min-inline-size: var(--crm-control-alto-tactil);
+  }
+}

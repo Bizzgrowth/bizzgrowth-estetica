@@ -1,0 +1,559 @@
+@use 'colors' as *;
+
+//*********************************************//
+//**** SISTEMA VISUAL DEL CRM (tema claro) ****//
+//*********************************************//
+// Una sola fuente de verdad para superficies, radios, sombras, espaciado y
+// estados. Se apoya en la paleta MD3 ya existente (_colors.scss): aquí no se
+// inventan colores, se les da nombre según su función en el panel.
+
+:root {
+  // Superficies: blanco y grises muy claros. Nada de paneles oscuros.
+  --crm-fondo: #{$core-neutral-variant-neutral-variant99};
+  --crm-superficie: #{$core-neutral-neutral100};
+  --crm-superficie-tenue: #{$core-primary-primary98};
+  --crm-superficie-hover: #{$core-primary-primary96};
+  --crm-fondo-claro: #{$crm-fondo-claro};
+
+  // Texto: casi negro con jerarquía descendente.
+  --crm-texto: #{$core-neutral-neutral30};
+  --crm-texto-titulo: #{$crm-texto-titulo};
+
+  // Campos de formulario (especificación; ver el login).
+  --crm-campo-etiqueta: #{$crm-campo-etiqueta};
+  --crm-campo-borde: #{$crm-campo-borde};
+  --crm-campo-icono: #{$crm-campo-icono};
+  --crm-campo-accion: #{$crm-campo-accion};
+  // los campos miden lo mismo que los botones (antes 50px frente a 40px: en cada barra de filtros los
+  // botones quedaban más bajos que los campos de al lado). El login fija su propio alto.
+  --crm-campo-alto: var(--crm-control-alto);
+  --crm-campo-radio: 0.75rem; // 12px
+  --crm-campo-halo: 0 0 0 4px rgba(176, 87, 122, 0.16);
+  --crm-acento-presionado: #{$crm-acento-presionado};
+  --crm-aviso-error-fondo: #{$crm-aviso-error-fondo};
+  --crm-aviso-error-borde: #{$crm-aviso-error-borde};
+  --crm-aviso-error-texto: #{$crm-aviso-error-texto};
+  --crm-texto-suave: #{$core-neutral-neutral60};
+  --crm-texto-tenue: #{$core-neutral-neutral80};
+  --crm-texto-inverso: #{$core-neutral-neutral100};
+
+  // Acento único: el azul de la marca.
+  --crm-acento: #{$core-primary-primary40};
+  --crm-acento-fuerte: #{$core-primary-primary30};
+  --crm-acento-suave: #{$core-primary-primary95};
+  --crm-acento-tenue: #{$core-primary-primary98};
+  // Celeste claro para texto sobre el azul de marca: sobre fondos claros no se lee.
+  --crm-acento-claro: #{$crm-acento-claro};
+  // Azul profundo del sidebar (decidido).
+  --crm-azul-profundo: #{$crm-azul-profundo};
+
+  // Bordes.
+  --crm-borde: #{$core-neutral-variant-neutral-variant90};
+  --crm-borde-suave: #{$core-neutral-variant-neutral-variant95};
+  --crm-borde-fuerte: #{$core-neutral-variant-neutral-variant80};
+
+  // Estados: solo donde comunican algo. Fondo tenue + texto del color, nunca
+  // relleno saturado.
+  --crm-exito: #{$core-success-success30};
+  --crm-exito-fondo: #{$core-success-success95};
+  --crm-aviso: #{$core-warning-warning30};
+  --crm-aviso-fondo: #{$core-warning-warning95};
+  --crm-error: #{$core-error-error30};
+  --crm-error-fondo: #{$core-error-error99};
+  --crm-neutro: #{$core-neutral-neutral60};
+  --crm-neutro-fondo: #{$core-neutral-neutral99};
+  --crm-info: #{$core-primary-primary30};
+  --crm-info-fondo: #{$core-primary-primary95};
+
+  // Radios.
+  --crm-radio-s: 6px;
+  --crm-radio-m: 10px;
+  --crm-radio-l: 14px;
+  --crm-radio-pildora: 999px;
+
+  // Sombras muy sutiles: la jerarquía la da el borde, no la sombra.
+  --crm-sombra-s: 0 1px 2px rgba(43, 26, 33, 0.04);
+  --crm-sombra-m: 0 2px 8px rgba(43, 26, 33, 0.06);
+  --crm-sombra-l: 0 8px 24px rgba(43, 26, 33, 0.1);
+
+  // Espaciado (múltiplos de 4).
+  --crm-e1: 0.25rem;
+  --crm-e2: 0.5rem;
+  --crm-e3: 0.75rem;
+  --crm-e4: 1rem;
+  --crm-e5: 1.5rem;
+  --crm-e6: 2rem;
+  --crm-e7: 3rem;
+
+  // Controles («botones muy grandes, textos en botones que se bajan
+  // o suben»). Una sola escala para botones, campos y selectores de todo el panel: el normal (2,5rem) en barras de
+  // herramientas, cabeceras y formularios; el compacto (2rem) dentro de tarjetas, filas y tablas. En el celular y
+  // con puntero grueso (pantallas táctiles) los dos suben a 2,75rem, el tocable mínimo (ver `_celular.scss`).
+  --crm-control-alto: 2.5rem;
+  --crm-control-alto-compacto: 2rem;
+  --crm-control-alto-tactil: 2.75rem;
+  --crm-boton-relleno: 1rem; // a cada lado del texto
+  --crm-boton-relleno-compacto: 0.75rem;
+  --crm-boton-texto: 0.875rem;
+  --crm-boton-texto-compacto: 0.8125rem;
+  --crm-boton-hueco: var(--crm-e2); // entre el icono y el texto
+
+  // Anchos de lectura: el contenido (tarjetas, tablas, tableros) llena el ancho; solo el texto corrido se
+  // limita a una medida cómoda de leer, y la página entera a un tope generoso para pantallas de 2560 px.
+  --crm-ancho-lectura: 70ch;
+  --crm-ancho-pagina: 120rem;
+
+  // Transiciones: perceptibles pero discretas.
+  --crm-transicion: 180ms cubic-bezier(0.2, 0, 0.2, 1);
+  --crm-transicion-lenta: 240ms cubic-bezier(0.2, 0, 0.2, 1);
+
+  // 18.5rem desde (antes 17, y antes 15.5): enlaces a 14 px y
+  // rótulos de grupo a 11 px, pedido del usuario. A 1366 px quedan unos
+  // 1070 px para el contenido.
+  --crm-sidebar-ancho: 18.5rem;
+  // Plegada: cabe el icono de 20px con su zona de clic, sin el rótulo.
+  --crm-sidebar-ancho-plegado: 4rem;
+  --crm-header-alto: 3.75rem;
+
+  // Calendario de la agenda (vistas Día y Semana). Colores que
+  // dio el usuario: cada tipo de cita con fondo claro y franja izquierda.
+  --crm-cita-asesoria-fondo: #f6e4ea;
+  --crm-cita-asesoria-franja: #f6e4ea;
+  --crm-cita-servicio-fondo: #faf0f3;
+  --crm-cita-servicio-franja: #faf0f3;
+  --crm-cita-control-fondo: #f8efe1;
+  --crm-cita-control-franja: #f8efe1;
+  // Rejilla: bordes, fondo, texto y la línea de la hora actual.
+  --crm-agenda-borde: #efe4e4;
+  --crm-agenda-fondo: #fdfaf7;
+  --crm-agenda-texto: #2b1a21;
+  --crm-agenda-texto-suave: #66535a;
+  --crm-agenda-ahora: #a8854c;
+  --crm-agenda-activo-fondo: #f6e4ea;
+  // Estados de la cita. Los tres leen sobre blanco con contraste ≥ 4,5:1
+  // (rojo 6,6; verde 5,3; naranja 4,6), porque también colorean texto. El
+  // naranja de «por confirmar» es más oscuro y amarillento que el de la línea
+  // de la hora actual para no confundirse con ella.
+  --crm-agenda-sin-llegar: #7a5a22;
+  --crm-agenda-por-confirmar: #8c6a32;
+  --crm-agenda-en-atencion: #93405f;
+
+  // Escala de capas: lo único que decide qué se pinta encima de qué. Ningún
+  // componente pone un z-index propio por encima de `--crm-capa-fija`; usa
+  // estas variables. Dentro del contenido (calendario, tablas, barras pegadas)
+  // se usan valores locales de 0 a 9.
+  //
+  // Los diálogos, paneles laterales, menús, listas y globos de Material, y el
+  // aviso emergente, van además a la capa superior del navegador (popover):
+  // ahí el último que se abre queda encima de todo lo anterior. Esta escala
+  // ordena el resto y es la que manda en un navegador sin popover.
+  --crm-capa-contenido: 1;
+  --crm-capa-fija: 10; // barras pegadas dentro del contenido
+  --crm-capa-carga-seccion: 20; // tarjeta de carga al cambiar de sección
+  --crm-capa-cabecera: 100;
+  --crm-capa-menu-lateral: 200; // el menú plegable en pantalla estrecha (su velo, una menos)
+  --crm-capa-panel-lateral: 900; // paneles propios de una pantalla (su velo, una menos)
+  --crm-capa-carga: 1000; // velo de «Cargando…» de toda la aplicación
+  --crm-capa-overlays: 1100; // contenedor de overlays de Material (diálogos, paneles laterales, menús, globos)
+  --crm-capa-desplegable: 1200; // lista del selector del panel
+  --crm-capa-aviso: 1300; // avisos emergentes
+  --crm-capa-bienvenida: 1400; // transición de entrada y salida de la sesión
+  --crm-capa-bloqueo: 1500; // «¿Sigues ahí?»: por encima de todo
+}
+
+// Cifras siempre en tipografía tabular: las columnas de números se alinean y
+// no "bailan" al actualizarse un contador.
+.crm-cifra {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+//*********************************//
+//**** BADGES DE ESTADO / SLA ****//
+//*********************************//
+
+.crm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  padding: 0.125rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  background-color: var(--crm-neutro-fondo);
+  color: var(--crm-neutro);
+
+  &--exito {
+    background-color: var(--crm-exito-fondo);
+    color: var(--crm-exito);
+  }
+  &--aviso {
+    background-color: var(--crm-aviso-fondo);
+    color: var(--crm-aviso);
+  }
+  &--error {
+    background-color: var(--crm-error-fondo);
+    color: var(--crm-error);
+  }
+  &--info {
+    background-color: var(--crm-info-fondo);
+    color: var(--crm-info);
+  }
+
+  &__punto {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background-color: currentColor;
+    flex: none;
+  }
+}
+
+//**********************//
+//**** TARJETAS     ****//
+//**********************//
+
+.crm-tarjeta {
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-l);
+  box-shadow: var(--crm-sombra-s);
+}
+
+//**********************//
+//**** SKELETONS    ****//
+//**********************//
+// Carga con "vida": el esqueleto ocupa el sitio del dato para que la pantalla
+// no salte cuando llega la respuesta.
+
+.crm-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--crm-borde-suave);
+  border-radius: var(--crm-radio-s);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.65),
+      transparent
+    );
+    animation: crm-brillo 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes crm-brillo {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-skeleton::after {
+    animation: none;
+  }
+}
+
+//**********************//
+//**** TABLAS       ****//
+//**********************//
+// Densidad profesional: cabecera fija al desplazar, filas que responden al
+// puntero y números alineados. Sin scroll horizontal salvo que no quepa.
+
+.tabla-caja {
+  overflow: hidden;
+}
+
+.tabla-desplazable {
+  overflow-x: auto;
+  max-height: calc(100vh - 20rem);
+  overflow-y: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: var(--crm-e3) var(--crm-e4);
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--crm-texto-tenue);
+    background-color: var(--crm-superficie-tenue);
+    border-bottom: 1px solid var(--crm-borde);
+    white-space: nowrap;
+  }
+
+  tbody td,
+  tbody th {
+    padding: var(--crm-e3) var(--crm-e4);
+    border-bottom: 1px solid var(--crm-borde-suave);
+    color: var(--crm-texto-suave);
+    text-align: left;
+    font-weight: 400;
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td,
+  tbody tr:last-child th {
+    border-bottom: none;
+  }
+}
+
+.tabla__fila {
+  cursor: pointer;
+  transition: background-color var(--crm-transicion);
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+.tabla__nombre {
+  color: var(--crm-texto) !important;
+  font-weight: 600 !important;
+}
+
+.tabla__acciones {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.tabla__acciones-columna {
+  width: 1%;
+  text-align: right !important;
+}
+
+.tabla-caja__pie {
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+  border-top: 1px solid var(--crm-borde-suave);
+  background-color: var(--crm-superficie-tenue);
+}
+
+.esqueletos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e4);
+}
+
+.esqueletos__fila {
+  height: 2.75rem;
+  width: 100%;
+  border-radius: var(--crm-radio-m);
+}
+
+//*****************************//
+//**** DIÁLOGOS Y OVERLAYS ****//
+//*****************************//
+
+// Superficie de todo diálogo del CRM. Va aquí, en un solo sitio, porque antes
+// cada formulario heredaba `transparent` de la plantilla base y se veía el
+// contenido de la pantalla a través del formulario.
+.mat-mdc-dialog-surface {
+  background-color: var(--crm-superficie) !important;
+  border-radius: var(--crm-radio-l) !important;
+  box-shadow: var(--crm-sombra-l) !important;
+  // El contenido largo scrollea dentro del diálogo, no en la página.
+  overflow: hidden;
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-content {
+  max-height: 68vh;
+  padding: 0 var(--crm-e5) var(--crm-e2);
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-title {
+  padding: var(--crm-e5) var(--crm-e5) var(--crm-e3);
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-actions {
+  padding: var(--crm-e3) var(--crm-e5) var(--crm-e5);
+  border-top: 1px solid var(--crm-borde-suave);
+  gap: var(--crm-e2);
+}
+
+// El velo de los diálogos: oscurece lo de detrás sin llegar a esconderlo.
+.cdk-overlay-dark-backdrop {
+  background: rgba(59, 31, 43, 0.42);
+  backdrop-filter: blur(1.5px);
+}
+
+// El contenedor de overlays de Material va por encima de los paneles propios
+// de una pantalla y del velo de carga: un diálogo abierto desde cualquiera de
+// ellos queda encima. Con el mismo z-index ganaba el último del DOM y el
+// formulario quedaba tapado de forma intermitente. Dentro del contenedor, el
+// último overlay abierto va al final y queda encima de los anteriores.
+.cdk-overlay-container {
+  z-index: var(--crm-capa-overlays) !important;
+}
+
+// Mientras pregunta «¿Sigues ahí?», el contenedor entero sube por encima de
+// los avisos emergentes (solo cuenta en un navegador sin popover).
+.cdk-overlay-container:has(.crm-capa-bloqueo) {
+  z-index: var(--crm-capa-bloqueo) !important;
+}
+
+// Separador y rótulo dentro de un menú.
+//
+// Se usan para apartar las acciones que deshacen algo de las que hacen avanzar
+// el trabajo. Van aquí y no en el componente porque los menús de Material se
+// pintan en el overlay, fuera del árbol del componente que los abre.
+.menu__separador {
+  height: 1px;
+  margin: var(--crm-e1) 0;
+  background-color: var(--crm-borde-suave);
+}
+
+.menu__rotulo {
+  margin: 0;
+  padding: var(--crm-e1) var(--crm-e4);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+}
+
+// El calendario se cerraba con un parpadeo.
+//
+// Medido en Chrome, fotograma a fotograma: al cerrar, la opacidad del panel
+// saltaba de 1,00 a 0,50 en un solo fotograma y desaparecía en cuatro pasos.
+// Un `mat-menu`, en la misma prueba, recorría ocho pasos (0,92 · 0,75 · 0,58 ·
+// 0,42 · 0,25 · 0,08) y no parpadea.
+//
+// La causa es la animación de Material: `_mat-datepicker-content-exit 100ms
+// linear`. Cien milisegundos lineales bastan para un menú pequeño, pero el
+// calendario es un bloque opaco de 296×354 px; a ese tamaño el ojo no lee un
+// desvanecido, lee un corte de luz.
+//
+// Se alarga a 160 ms y se le da una curva de salida, igualando el ritmo de los
+// menús. No se toca la animación de entrada, que nunca dio problema.
+.mat-datepicker-content-exit.mat-datepicker-content-animations-enabled {
+  animation: _mat-datepicker-content-exit 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+// Con movimiento reducido no se anima: se cierra de inmediato.
+@media (prefers-reduced-motion: reduce) {
+  .mat-datepicker-content-exit.mat-datepicker-content-animations-enabled {
+    animation-duration: 1ms;
+  }
+}
+
+// Panel lateral (ficha 360): entra desde la derecha sin tapar del todo la lista.
+.crm-panel-lateral {
+  .mat-mdc-dialog-surface {
+    border-radius: 0 !important;
+  }
+}
+
+//*****************************//
+//**** BARRAS DE DESPLAZ.  ****//
+//*****************************//
+
+// Barra de desplazamiento propia, discreta y consistente en todo el panel.
+// La nativa de Windows es ancha, gris y rompe el tono del producto; además
+// cambia de aspecto según el sistema, así que la misma pantalla se veía
+// distinta en cada equipo del negocio.
+//
+// Se aplica con la clase `crm-scroll` a cualquier contenedor desplazable.
+// Firefox solo admite `scrollbar-width`/`scrollbar-color`, así que se declaran
+// ambos juegos de propiedades: donde no haya soporte, se degrada a la nativa
+// pero con los colores del CRM.
+.crm-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--crm-borde-fuerte) transparent;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--crm-borde-fuerte);
+    border-radius: var(--crm-radio-pildora);
+    // El borde transparente deja aire alrededor del pulgar: se ve más fino
+    // sin reducir el área real donde se puede agarrar con el ratón.
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--crm-texto-tenue);
+    background-clip: content-box;
+  }
+
+  // Sin flechas: ocupan sitio y nadie las usa.
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+// Variante fina para barras laterales y listas estrechas.
+.crm-scroll--fina {
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-width: 2px;
+  }
+}
+
+//*****************************//
+//**** ACCESIBILIDAD       ****//
+//*****************************//
+
+// Texto solo para lectores de pantalla.
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+// Foco siempre visible: el panel se opera entero con teclado.
+
+.crm-foco-visible:focus-visible,
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--crm-acento);
+  outline-offset: 2px;
+  border-radius: var(--crm-radio-s);
+}

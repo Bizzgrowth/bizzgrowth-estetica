@@ -1,0 +1,248 @@
+<div class="ficha">
+  <header class="ficha__cabecera">
+    @if (!lecturaCliente.primeraCarga()) {
+      @if (cliente(); as p) {
+      <span class="ficha__avatar" aria-hidden="true">{{ avatar() }}</span>
+      <div class="ficha__titulos">
+        <h2 class="ficha__nombre" tabindex="-1">{{ nombre() }}</h2>
+        <div class="ficha__meta">
+          <app-badge-estado [estado]="p.estado" [etiqueta]="etiquetaEstado(p.estado)" />
+          <span class="ficha__meta-dato">{{ documentoCompleto() }}</span>
+          @if (citasSinAsistir() >= umbralReincidencia) {
+            <span class="crm-badge crm-badge--aviso" data-reincide>No asistió a {{ citasSinAsistir() }} citas</span>
+          }
+        </div>
+      </div>
+      }
+    }
+
+    <button
+      matIconButton
+      class="ficha__cerrar"
+      type="button"
+      [attr.aria-label]="'CLIENTES.FICHA.CERRAR' | translate"
+      (click)="cerrar()"
+    >
+      <app-icono nombre="cerrar" [tamanoIcono]="20" />
+    </button>
+  </header>
+
+  @if (lecturaCliente.primeraCarga()) {
+    <!-- Solo la primera vez: reabrir la ficha la enseña al instante desde la caché. -->
+    <app-cargando-marca texto="Cargando la ficha…" />
+  } @else if (noDisponible()) {
+    <app-estado-vacio
+      icono="buscar"
+      [titulo]="'APP.FICHA_NO_DISPONIBLE.TITULO' | translate"
+      [descripcion]="'APP.FICHA_NO_DISPONIBLE.TEXTO' | translate"
+      [textoAccion]="'APP.CERRAR' | translate"
+      (accion)="cerrar()"
+      data-ficha-no-disponible
+    />
+  } @else if (fallo()) {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+      [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+      [textoAccion]="'APP.REINTENTAR' | translate"
+      (accion)="lecturaCliente.recargar()"
+    />
+  } @else {
+    @if (cliente(); as p) {
+    <div class="ficha__contenido" appAparecer>
+    @if (anonimizacion(); as an) {
+      <!-- Anonimizada: qué quedó y, si algo falta en Chatwoot, cómo terminarlo. -->
+      <div class="ficha__anonimizada" data-prueba="ficha-anonimizada">
+        <p class="ficha__anonimizada-texto">
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>
+            Sus datos se anonimizaron el {{ fecha(an.en) }}. Se conservan sus pagos, órdenes y citas, sin datos personales.
+            Su ficha del cliente no se guarda en el CRM.
+          </span>
+        </p>
+        @if (an.chatwootPendientes.length) {
+          <p class="ficha__anonimizada-texto ficha__anonimizada-texto--falta" data-prueba="chatwoot-pendiente">
+            <app-icono nombre="alerta" [tamanoIcono]="18" />
+            <span>
+              Falta borrar en Chatwoot {{ an.chatwootPendientes.length === 1 ? 'su contacto' : 'sus ' + an.chatwootPendientes.length + ' contactos' }}
+              (n.º {{ an.chatwootPendientes.join(', ') }}), con sus conversaciones. Pulsa «Reintentar»; si sigue sin poder, en
+              Chatwoot abre Contactos, busca «Cliente anonimizada» y bórralo.
+            </span>
+          </p>
+          @if (puedeAnonimizar) {
+            <button matButton="outlined" type="button" data-prueba="reintentar-chatwoot" [disabled]="reintentando()" (click)="reintentarChatwoot()">
+              {{ reintentando() ? 'Reintentando…' : 'Reintentar' }}
+            </button>
+          }
+        }
+      </div>
+    } @else {
+    <!-- Acciones rápidas: lo que se hace de verdad desde una ficha. -->
+    <div class="ficha__acciones">
+      @if (puedeEditar) {
+        <button matButton="outlined" type="button" (click)="editar()">
+          <span class="accion"><app-icono nombre="editar" [tamanoIcono]="18" /> {{ 'CLIENTES.EDITAR_FICHA' | translate }}</span>
+        </button>
+      }
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="!puedeAgendar"
+        [matTooltip]="puedeAgendar ? '' : ('CLIENTES.FICHA.SIN_DOCUMENTO_TOOLTIP' | translate)"
+        [matTooltipDisabled]="puedeAgendar"
+        (click)="irAAgenda()"
+      >
+        <span class="accion"><app-icono nombre="agenda" [tamanoIcono]="18" /> {{ 'CLIENTES.FICHA.AGENDAR' | translate }}</span>
+      </button>
+      @if (puedeAnonimizar) {
+        <button matButton type="button" class="ficha__anonimizar" data-prueba="anonimizar" (click)="anonimizar()">
+          Anonimizar
+        </button>
+      }
+    </div>
+    }
+
+    <mat-tab-group class="ficha__pestanas" animationDuration="160ms">
+      <mat-tab [label]="'CLIENTES.FICHA.TAB_DATOS' | translate">
+        <dl class="datos">
+          <div class="datos__fila">
+            <dt>{{ 'COMUN.CELULAR' | translate }}</dt>
+            <dd class="crm-cifra">{{ telefono(p.telefono) }}</dd>
+          </div>
+          <div class="datos__fila">
+            <dt>{{ 'COMUN.DOCUMENTO' | translate }}</dt>
+            <dd class="crm-cifra">{{ documentoCompleto() }}</dd>
+          </div>
+          <div class="datos__fila">
+            <dt>{{ 'COMUN.CORREO' | translate }}</dt>
+            <dd>{{ p.email || ('CLIENTES.FICHA.SIN_CORREO' | translate) }}</dd>
+          </div>
+          <div class="datos__fila">
+            <dt>{{ 'CLIENTES.FORM.NACIMIENTO' | translate }}</dt>
+            <dd>{{ p.fechaNacimiento || ('CLIENTES.FICHA.SIN_REGISTRAR' | translate) }}</dd>
+          </div>
+          <div class="datos__fila">
+            <dt>{{ 'CLIENTES.FORM.DIRECCION' | translate }}</dt>
+            <dd>{{ p.direccion || ('CLIENTES.FICHA.SIN_REGISTRAR' | translate) }}</dd>
+          </div>
+          <div class="datos__fila">
+            <dt>{{ 'CLIENTES.FORM.CANAL_ORIGEN' | translate }}</dt>
+            <dd>{{ etiquetaCanal(p.canalOrigen) }}</dd>
+          </div>
+          <div class="datos__fila">
+            <dt>{{ 'CLIENTES.FORM.MODO_COMUNICACION' | translate }}</dt>
+            <dd>{{ etiquetaModo(p.modoComunicacion) }}</dd>
+          </div>
+          <div class="datos__fila datos__fila--bloque">
+            <dt>{{ 'CLIENTES.FORM.NOTAS_COMERCIALES' | translate }}</dt>
+            <dd>{{ p.notasComerciales || ('CLIENTES.FICHA.SIN_NOTAS' | translate) }}</dd>
+          </div>
+        </dl>
+
+        <p class="ficha__nota">
+          <app-icono nombre="informacion" [tamanoIcono]="16" />
+          <span>{{ 'CLIENTES.FICHA.NOTA_HISTORIA' | translate }}</span>
+        </p>
+      </mat-tab>
+
+      <mat-tab [label]="'CLIENTES.FICHA.TAB_CITAS' | translate: { n: citas().length }">
+        @if (citas().length === 0) {
+          <app-estado-vacio
+            icono="agenda"
+            [titulo]="'CLIENTES.FICHA.SIN_CITAS_TITULO' | translate"
+            [descripcion]="'CLIENTES.FICHA.SIN_CITAS_TEXTO' | translate"
+          />
+        } @else {
+          <ul class="lista">
+            @for (cita of citas(); track cita.id) {
+              <li class="lista__fila">
+                <div class="lista__principal">
+                  <span class="lista__titulo">{{ etiquetaTipoCita(cita.tipo) }}</span>
+                  <span class="lista__detalle">{{ cita.motivo }}</span>
+                  @if (cita.llamadasSinRespuesta > 0) {
+                    <span class="lista__detalle" data-llamadas>
+                      {{ 'GESTIONES.LLAMADAS_SIN_RESPUESTA' | translate: { n: cita.llamadasSinRespuesta } }}
+                    </span>
+                  }
+                </div>
+                <span class="lista__fecha crm-cifra">{{ fechaHora(cita.inicio) }}</span>
+                <app-badge-estado
+                  [estado]="cita.estado"
+                  [etiqueta]="etiquetaEstadoCita(cita.estado)"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </mat-tab>
+
+      <!-- Lo que debe: sus órdenes con lo pagado y el saldo, sin ir a Pagos u Órdenes. Con el módulo Pagos. -->
+      @if (verSaldo) {
+        <mat-tab [label]="'Saldo' + (saldoTotal() > 0 ? ' · ' + pesos(saldoTotal()) : '')">
+          <div class="ficha__saldo" data-prueba="saldo-cliente">
+            @if (lecturaOrdenes.primeraCarga()) {
+              <app-cargando-marca texto="Cargando sus órdenes…" />
+            } @else if (ordenes().length === 0) {
+              <app-estado-vacio
+                icono="orden"
+                titulo="No tiene órdenes emitidas"
+                descripcion="Cuando se le emita una orden de servicio, aquí verás lo pagado y lo que falta."
+              />
+            } @else {
+              <p class="saldo__total" data-prueba="saldo-total">
+                <span>Por cobrar</span>
+                <strong class="crm-cifra">{{ pesos(saldoTotal()) }}</strong>
+              </p>
+              <ul class="lista">
+                @for (orden of ordenes(); track orden.id) {
+                  <li class="lista__fila" [attr.data-orden]="orden.numero">
+                    <div class="lista__principal">
+                      <span class="lista__titulo">Orden N.º {{ orden.numero }}</span>
+                      <span class="lista__detalle crm-cifra">
+                        Total {{ pesos(orden.totalCop) }} · pagado {{ pesos(orden.pagadoCop) }}
+                        @if (orden.porValidarCop > 0) {
+                          · {{ pesos(orden.porValidarCop) }} por validar
+                        }
+                      </span>
+                    </div>
+                    <span class="lista__fecha crm-cifra" [class.saldo__pendiente]="orden.saldoCop > 0">
+                      {{ orden.saldoCop > 0 ? 'Debe ' + pesos(orden.saldoCop) : 'Al día' }}
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+            <button matButton type="button" class="saldo__ir" data-accion="ir-pagos" (click)="irAPagos()">
+              <span class="boton">Registrar un pago en «Pagos»<app-icono nombre="adelante" [tamanoIcono]="16" /></span>
+            </button>
+          </div>
+        </mat-tab>
+      }
+
+      @if (verConversaciones && !anonimizacion()) {
+        <mat-tab label="WhatsApp">
+          <div class="ficha__whatsapp">
+            <app-conversaciones-persona tipo="cliente" [personaId]="p.id" />
+          </div>
+        </mat-tab>
+      }
+
+      @if (verGestiones && !anonimizacion()) {
+        <mat-tab [label]="'GESTIONES.TAB' | translate">
+          <div class="ficha__seguimiento">
+            <app-tareas-contacto #tareas sujeto="clientes" [personaId]="p.id" />
+            <app-gestiones sujeto="clientes" [personaId]="p.id" [citas]="citasAbiertas()" (registrada)="tareas.cargar()" />
+            @if (verPipeline) {
+              <!-- Por qué está en su etapa del pipeline y lo que le hicieron las automatizaciones. -->
+              <app-historial-automatizaciones tipo="cliente" [personaId]="p.id" />
+            }
+          </div>
+        </mat-tab>
+      }
+
+    </mat-tab-group>
+    </div>
+    }
+  }
+</div>

@@ -1,0 +1,67 @@
+:host {
+  display: block;
+  container: por-confirmar / inline-size;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+// Lo de hoy se distingue: es lo que recepción atiende ahora mismo.
+.fila-hoy {
+  background-color: var(--crm-acento-tenue);
+}
+
+.tabla__nombre {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  white-space: nowrap;
+}
+
+// Angosto: cada cita es una tarjeta (cuándo, motivo, avisos y los botones debajo), sin desplazar de lado.
+@container por-confirmar (max-width: 40rem) {
+  .tabla {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+
+    tr {
+      display: flex;
+      flex-direction: column;
+      gap: var(--crm-e1);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    th,
+    td {
+      padding: 0;
+      border: 0;
+      white-space: normal;
+    }
+
+    .tabla__nombre {
+      white-space: normal;
+      flex-wrap: wrap;
+    }
+
+    .tabla__acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--crm-e2);
+      padding-top: var(--crm-e2);
+    }
+  }
+}

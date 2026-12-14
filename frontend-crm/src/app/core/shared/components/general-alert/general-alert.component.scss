@@ -1,0 +1,45 @@
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e4);
+  border: 1px solid currentColor;
+  border-radius: var(--crm-radio-m);
+  background-color: var(--crm-neutro-fondo);
+  color: var(--crm-neutro);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  &--info {
+    background-color: var(--crm-info-fondo);
+    color: var(--crm-info);
+  }
+  &--success {
+    background-color: var(--crm-exito-fondo);
+    color: var(--crm-exito);
+  }
+  &--warning {
+    background-color: var(--crm-aviso-fondo);
+    color: var(--crm-aviso);
+  }
+  &--error {
+    background-color: var(--crm-error-fondo);
+    color: var(--crm-error);
+  }
+}
+
+.aviso__texto {
+  margin: 0;
+  flex: 1;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+}
+
+.aviso__accion {
+  flex: none;
+  align-self: center;
+}

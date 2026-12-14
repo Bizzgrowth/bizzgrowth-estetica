@@ -1,0 +1,169 @@
+<main class="cp">
+  @switch (estado()) {
+    @case ('esperando') {
+      <app-cargando-marca texto="Esperando la conversación de Chatwoot…" />
+    }
+    @case ('cargando') {
+      <app-cargando-marca data-prueba="cargando" texto="Cargando el pipeline…" />
+    }
+
+    @case ('fuera_de_chatwoot') {
+      <section class="cp__aviso" data-prueba="fuera">
+        <app-icono nombre="conversaciones" [tamanoIcono]="28" />
+        <h1>Abre esta pestaña desde una conversación de Chatwoot</h1>
+        <p>Aquí verás su pipeline cuando abras una conversación.</p>
+      </section>
+    }
+
+    @case ('sin_sesion') {
+      <section class="cp__aviso" data-prueba="sin-sesion">
+        <app-icono nombre="persona" [tamanoIcono]="28" />
+        <h1>Inicia sesión en el CRM para ver el pipeline</h1>
+        <p>Se abre en una pestaña nueva. Cuando entres, esta pestaña se carga sola.</p>
+        <div class="cp__acciones">
+          <button type="button" class="cp__boton cp__boton--primario" (click)="entrar()">
+            Iniciar sesión en el CRM <app-icono nombre="externo" [tamanoIcono]="16" />
+          </button>
+          <button type="button" class="cp__boton" (click)="recargar()">Ya inicié sesión</button>
+        </div>
+      </section>
+    }
+
+    @case ('error') {
+      <section class="cp__aviso cp__aviso--error" role="alert">
+        <app-icono nombre="alerta" [tamanoIcono]="28" />
+        <h1>No pudimos cargar el pipeline</h1>
+        <p>{{ mensajeError() }}</p>
+        <div class="cp__acciones">
+          <button type="button" class="cp__boton cp__boton--primario" (click)="recargar()">
+            <app-icono nombre="refrescar" [tamanoIcono]="16" /> Reintentar
+          </button>
+          @if (faltaCuenta()) {
+            <a class="cp__boton" href="/panel" target="_blank" rel="noopener">Abrir el CRM</a>
+          }
+        </div>
+      </section>
+    }
+
+    @case ('lista') {
+      @if (vista(); as v) {
+        <!-- Fundido al llegar los datos; el refresco de fondo no lo repite. -->
+        <div class="cp__contenido" appAparecer>
+        @if (sinActualizarDesde()) {
+          <p class="cp__nota" role="status" data-prueba="sin-actualizar">
+            No pudimos actualizar el pipeline. Lo que ves es de {{ fecha(sinActualizarDesde()) }}.
+          </p>
+        }
+        @if (v.persona; as persona) {
+          <header class="cp__cabecera">
+            <div class="cp__quien">
+              <span class="cp__tipo">{{ persona.tipo === 'cliente' ? 'Cliente' : 'Lead' }}</span>
+              <h1 class="cp__nombre" data-prueba="nombre">{{ persona.nombre || 'Sin nombre' }}</h1>
+            </div>
+            <a class="cp__boton" [href]="persona.rutaCrm" target="_blank" rel="noopener">
+              Ficha en el CRM <app-icono nombre="externo" [tamanoIcono]="16" />
+            </a>
+          </header>
+
+          @if (avisoMovimiento()) {
+            <p class="cp__nota" role="status" data-prueba="aviso">{{ avisoMovimiento() }}</p>
+          }
+
+          @if (v.actual; as actual) {
+            <section class="cp__bloque" data-prueba="pipeline" [attr.data-pipeline]="actual.pipeline.id">
+              <h2>
+                {{ actual.pipeline.nombre }}
+                <span class="cp__equipo">{{ nombreEquipo[actual.pipeline.equipo] }}</span>
+              </h2>
+
+              <p class="cp__actual">
+                @if (etapaActual(actual); as etapa) {
+                  Está en <strong data-prueba="etapa-actual">{{ etapa.nombre }}</strong>
+                  @if (etapa.provisional) {
+                    <span class="cp__provisional" data-prueba="provisional" title="Etapa provisional: se puede ajustar en la configuración del pipeline">provisional</span>
+                  }
+                  <span class="cp__desde">desde {{ fecha(actual.desde) }}</span>
+                }
+              </p>
+              @if (!actual.pipeline.activo) {
+                <p class="cp__nota" data-prueba="desactivado">Este pipeline está desactivado: sigue aquí hasta que la lleves a otro.</p>
+              }
+
+              <ol class="cp__etapas" [attr.aria-label]="'Etapas de ' + actual.pipeline.nombre">
+                @for (etapa of actual.pipeline.etapas; track etapa.id) {
+                  <li
+                    class="cp__etapa"
+                    [class.cp__etapa--actual]="etapa.id === actual.etapaId"
+                    [attr.aria-current]="etapa.id === actual.etapaId ? 'step' : null"
+                  >
+                    <span class="cp__punto" aria-hidden="true" [style.background-color]="etapa.color"></span>
+                    {{ etapa.nombre }}@if (etapa.provisional) {<span class="cp__asterisco" title="provisional">*</span>}
+                  </li>
+                }
+              </ol>
+
+              <a class="cp__enlace" data-prueba="tablero" [href]="enlaceTablero(actual.pipeline.id)" target="_blank" rel="noopener">
+                Ver el tablero completo <app-icono nombre="externo" [tamanoIcono]="14" />
+              </a>
+            </section>
+          } @else if (v.pipelineDeOtroEquipo) {
+            <!-- CIERRE está en un pipeline de un equipo que no es el de quien mira. -->
+            <section class="cp__bloque" data-prueba="otro-equipo">
+              <h2>En un pipeline de otro equipo</h2>
+              <p class="cp__actual">Esta persona está en un pipeline que no es de tus equipos: no puedes verlo ni moverla. Pídeselo a su equipo o a administración.</p>
+            </section>
+          } @else {
+            <section class="cp__bloque" data-prueba="sin-pipeline">
+              <h2>Sin pipeline</h2>
+              <p class="cp__actual">No está en ningún pipeline.</p>
+            </section>
+          }
+
+          @if (v.puedeMover && destinos(v).length > 0) {
+            <form class="cp__mover" data-prueba="mover" (submit)="mover(v, $event)">
+              <label class="cp__campo">
+                <span>{{ v.actual ? 'Mover a' : 'Poner en' }}</span>
+                <app-selector name="etapa" required>
+                  <app-opcion value="">Elige la etapa…</app-opcion>
+                  @for (destino of destinos(v); track destino.pipeline.id) {
+                    <app-grupo-opciones [label]="destino.pipeline.nombre" [attr.data-pipeline]="destino.pipeline.id">
+                      @for (etapa of destino.etapas; track etapa.id) {
+                        <app-opcion [value]="etapa.id">{{ etapa.nombre }}</app-opcion>
+                      }
+                    </app-grupo-opciones>
+                  }
+                </app-selector>
+              </label>
+              <button type="submit" class="cp__boton cp__boton--primario" [disabled]="moviendo()">
+                {{ moviendo() ? 'Moviendo…' : 'Mover' }}
+              </button>
+            </form>
+            @if (hayOtrosPipelines(v)) {
+              <p class="cp__nota" data-prueba="aviso-traslado">
+                Una persona está en un solo pipeline: llevarla a otro la saca de {{ v.actual?.pipeline.nombre }}.
+              </p>
+            }
+          }
+
+          @if (v.pipelines.length === 0) {
+            <p class="cp__vacio" data-prueba="sin-destinos">
+              No hay pipelines activos de {{ persona.tipo === 'cliente' ? 'clientes' : 'leads' }} para tus equipos. Los crea y los asigna quien administra el CRM.
+            </p>
+          }
+          @if (hayProvisionales(v)) {
+            <p class="cp__nota">* Etapas provisionales: se pueden ajustar desde la configuración del pipeline.</p>
+          }
+        } @else {
+          <header class="cp__cabecera">
+            <div class="cp__quien">
+              <span class="cp__tipo">Sin ficha</span>
+              <h1 class="cp__nombre">Este contacto no está en el CRM</h1>
+            </div>
+          </header>
+          <p class="cp__vacio">Cuando la IA la atienda, el CRM le abrirá un lead y aquí verás su pipeline.</p>
+        }
+        </div>
+      }
+    }
+  }
+</main>

@@ -1,0 +1,33 @@
+<!-- las tres capas del envío a Meta, en orden, y «¿Cómo se activa?». -->
+<section class="em" aria-labelledby="em-titulo" data-prueba="em-estado">
+  <p class="em__titulo" id="em-titulo">Estado real del envío a Meta</p>
+  <ol class="em__capas">
+    @for (c of capas(); track c.clave) {
+      <li class="em__capa" [class.em__capa--activa]="c.activa" [attr.data-capa]="c.clave" [attr.data-activa]="c.activa">
+        <span class="em__marca" aria-hidden="true"><app-icono [nombre]="c.activa ? 'exito' : 'cerrar'" [tamanoIcono]="14" /></span>
+        <span class="em__textos">
+          <span class="em__fila">
+            <span class="em__nombre">{{ c.nombre }}</span>
+            <span class="em__estado" [attr.data-prueba]="'em-' + c.clave">{{ c.estado }}</span>
+            @if (c.enlace; as e) {
+              <a class="em__enlace" [routerLink]="e.ruta" [attr.data-prueba]="'em-enlace-' + c.clave">{{ e.texto }}</a>
+            }
+          </span>
+          <span class="em__nota">{{ c.quien }}</span>
+          @if (c.nota) {
+            <span class="em__nota" [attr.data-prueba]="'em-nota-' + c.clave">{{ c.nota }}</span>
+          }
+        </span>
+      </li>
+    }
+  </ol>
+  <details class="em__guia" data-prueba="em-guia">
+    <summary>¿Cómo se activa?</summary>
+    <ol class="em__pasos">
+      @for (p of PASOS; track $index) {
+        <li>{{ p }}</li>
+      }
+    </ol>
+    <p class="em__detener">{{ DETENER }}</p>
+  </details>
+</section>

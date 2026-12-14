@@ -1,0 +1,215 @@
+// Detalle de una etapa: dos bloques del mismo peso, «Cómo llega alguien aquí» y «Qué pasa cuando llega». En rem y %.
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.dt-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5) 0;
+
+  &__pipeline {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--crm-texto-suave);
+  }
+
+  &__titulo {
+    display: flex;
+    align-items: center;
+    gap: var(--crm-e2);
+    margin: 0;
+    padding: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--crm-texto-titulo);
+    overflow-wrap: anywhere;
+  }
+
+  &__personas {
+    margin: var(--crm-e1) 0 0;
+    font-size: 0.875rem;
+    color: var(--crm-texto);
+  }
+}
+
+.dt-color {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: var(--crm-radio-pildora);
+  background-color: var(--dt-color, var(--crm-acento));
+}
+
+.dt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding-top: var(--crm-e4);
+}
+
+.dt-nota {
+  margin: 0;
+  color: var(--crm-texto-suave);
+}
+
+.dt-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+
+  &__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--crm-e2);
+  }
+
+  &__titulo {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--crm-texto-titulo);
+  }
+
+  &__botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--crm-e2);
+  }
+}
+
+.dt-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dt-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e1);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background-color: var(--crm-superficie-tenue);
+
+  &__tipo {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--crm-acento-fuerte);
+  }
+
+  &__frase {
+    font-size: 0.9375rem;
+    color: var(--crm-texto);
+    overflow-wrap: anywhere;
+  }
+
+  &__aviso {
+    font-size: 0.8125rem;
+    color: var(--crm-aviso);
+  }
+
+  &__editar {
+    justify-self: start;
+  }
+
+  &--pausada {
+    opacity: 0.7;
+  }
+
+  &--siempre,
+  &--vacio {
+    background-color: transparent;
+    border: 1px solid var(--crm-borde);
+
+    .dt-item__frase {
+      color: var(--crm-texto-suave);
+      font-size: 0.875rem;
+    }
+  }
+}
+
+.dt-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: var(--crm-control-alto);
+  padding: var(--crm-e1) var(--crm-e2);
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  text-align: start;
+  cursor: pointer;
+
+  > app-icono {
+    flex: none;
+  }
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.dt-etiqueta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+
+  &__botones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--crm-e2);
+  }
+}
+
+.dt-aviso {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-aviso);
+}
+
+.dt-pie {
+  justify-content: flex-end;
+  padding: var(--crm-e3) var(--crm-e5);
+}
+
+@container (min-width: 36rem) {
+  .dt-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    &__tipo,
+    &__frase,
+    &__aviso {
+      grid-column: 1;
+    }
+
+    &__editar {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+  }
+}

@@ -1,0 +1,75 @@
+<div class="restablecer">
+  <div class="tarjeta">
+    <a class="marca" routerLink="/entrar">
+      <img src="assets/marca-aura.svg" alt="" width="34" height="34" /> <span class="marca__nombre-aura">Aura Clínica Estética</span>
+    </a>
+
+    @if (comprobando()) {
+      <p class="estado">{{ 'RESTABLECER.COMPROBANDO' | translate }}</p>
+    } @else if (listo()) {
+      <!-- Se confirma antes de llevar al login: cambiar de pantalla de golpe
+           deja la duda de si el cambio se guardó. -->
+      <div class="resultado resultado--ok">
+        <app-icono nombre="exito" [tamanoIcono]="32" />
+        <h1 class="resultado__titulo">{{ 'RESTABLECER.LISTO_TITULO' | translate }}</h1>
+        <p class="resultado__texto">{{ 'RESTABLECER.LISTO_TEXTO' | translate }}</p>
+      </div>
+    } @else if (!valido()) {
+      <div class="resultado resultado--error">
+        <app-icono nombre="alerta" [tamanoIcono]="32" />
+        <h1 class="resultado__titulo">{{ 'RESTABLECER.CADUCADO_TITULO' | translate }}</h1>
+        <p class="resultado__texto">{{ 'RESTABLECER.CADUCADO_TEXTO' | translate }}</p>
+        <a matButton="filled" routerLink="/entrar">{{ 'RESTABLECER.VOLVER' | translate }}</a>
+      </div>
+    } @else {
+      <h1 class="titulo">{{ 'RESTABLECER.TITULO' | translate }}</h1>
+      @if (usuario()) {
+        <p class="subtitulo">{{ 'RESTABLECER.PARA' | translate: { persona: usuario() } }}</p>
+      }
+
+      <form [formGroup]="formulario" class="formulario" (ngSubmit)="enviar()">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'RESTABLECER.NUEVA' | translate }}</mat-label>
+          <input
+            matInput
+            [type]="verContrasena() ? 'text' : 'password'"
+            formControlName="contrasena"
+            autocomplete="new-password"
+          />
+          <button
+            matIconButton
+            matSuffix
+            type="button"
+            [attr.aria-label]="'RESTABLECER.VER' | translate"
+            (click)="alternarVer()"
+          >
+            <app-icono [nombre]="verContrasena() ? 'cerrar' : 'buscar'" [tamanoIcono]="18" />
+          </button>
+          <mat-hint>{{ 'RESTABLECER.MINIMO' | translate }}</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'RESTABLECER.REPETIR' | translate }}</mat-label>
+          <input
+            matInput
+            [type]="verContrasena() ? 'text' : 'password'"
+            formControlName="repetir"
+            autocomplete="new-password"
+          />
+          @if (formulario.controls.repetir.touched && !coinciden()) {
+            <mat-error>{{ 'RESTABLECER.NO_COINCIDEN' | translate }}</mat-error>
+          }
+        </mat-form-field>
+
+        <button matButton="filled" type="submit" [disabled]="enviando()" class="boton">
+          {{ 'RESTABLECER.GUARDAR' | translate }}
+        </button>
+      </form>
+
+      <p class="aviso">
+        <app-icono nombre="informacion" [tamanoIcono]="16" />
+        {{ 'RESTABLECER.AVISO_SESIONES' | translate }}
+      </p>
+    }
+  </div>
+</div>

@@ -1,0 +1,880 @@
+// Campo de formulario del CRM (estándar): el de Leads, hasta
+// que exista la clase global de campo (TABLERO F4-T02).
+@use '../../panel/leads/campo';
+
+// Configuración del Pipeline (CIERRE). Rediseño del
+// con el lenguaje de Equipo, Servicios y Negocios:
+//
+// - Cada bloque es una tarjeta con su título, una ayuda corta y, si filtra,
+//   el selector a la derecha. Lo comparten las vistas «Equipos» y
+//   «Automatizaciones» del Pipeline, `AccionesEtiquetaComponent` y el diálogo
+//   «Disparadores» de una etapa (mismo `styleUrl`).
+// - Campos con el estándar del CRM (`leads/_campo.scss`): etiqueta arriba y
+//   caja de 50px.
+// - Todo se acomoda al ancho de su tarjeta (container query), no al de la
+//   ventana: el sidebar abierto o plegado cambia más el espacio útil.
+// - Los registros son tablas de anchos fijos que caben a 1366×768 sin scroll
+//   horizontal; en pantallas estrechas cada fila es una tarjeta.
+
+:host {
+  display: block;
+}
+
+// QA #12: en 768 y 375 el desplegable «Qué hace» y los del disparador se salían de la tarjeta. Cada campo de
+// la rejilla es una rejilla de una columna `auto`, que crece hasta el texto más largo de la opción elegida; con
+// `minmax(0, 1fr)` la columna es la de la rejilla y el texto del desplegable se recorta con «…».
+.crm-form-rejilla > .campo,
+.campo__caja {
+  min-width: 0;
+}
+
+.crm-form-rejilla > .campo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.eq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+}
+
+// Contenido de un botón con icono y texto. `matButton` mete lo que recibe en
+// su propia etiqueta interna y el icono en línea quedaba apoyado en la línea
+// base: esta envoltura lo centra. Mismo patrón que `.boton` de Equipo.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Avisos (estado del interruptor, fallo del registro) ──────────────────
+
+.eq-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--crm-e2) var(--crm-e3);
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  background-color: var(--crm-aviso-fondo);
+  border-radius: var(--crm-radio-m);
+
+  > app-icono {
+    flex: none;
+    margin-top: 1px;
+    color: var(--crm-aviso);
+  }
+
+  > span {
+    flex: 1 1 20rem;
+    min-width: 0;
+  }
+}
+
+.eq-aviso--encendidas {
+  background-color: var(--crm-exito-fondo);
+
+  > app-icono {
+    color: var(--crm-exito);
+  }
+}
+
+.eq-aviso--error {
+  align-items: center;
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border: 1px solid var(--crm-aviso-error-borde);
+
+  > app-icono {
+    color: var(--crm-error);
+  }
+}
+
+.eq-aviso__accion {
+  margin-left: auto;
+}
+
+// ── Secciones ────────────────────────────────────────────────────────────
+
+.eq-seccion {
+  container: seccion / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e5);
+
+  code {
+    padding: 0 0.3125rem;
+    font-size: 0.8125rem;
+    color: var(--crm-texto);
+    background-color: var(--crm-neutro-fondo);
+    border: 1px solid var(--crm-borde-suave);
+    border-radius: var(--crm-radio-s);
+    overflow-wrap: anywhere;
+  }
+}
+
+// Título y ayuda a la izquierda; el filtro (si hay) a la derecha, alineado
+// con la última línea de la ayuda. Si no cabe, el filtro baja.
+.eq-seccion__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--crm-e3) var(--crm-e5);
+}
+
+.eq-seccion__texto {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.eq-seccion__titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+}
+
+.eq-seccion__ayuda {
+  margin: var(--crm-e1) 0 0;
+  max-width: 52rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.eq-seccion__filtro {
+  flex: 0 1 16rem;
+  min-width: min(12rem, 100%);
+}
+
+.eq-subtitulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+// Un filtro con valor se distingue sin abrirlo (como en Equipo).
+.campo--activo .campo__caja {
+  border-color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+}
+
+.campo--activo .campo__etiqueta,
+.campo--activo .campo__icono {
+  color: var(--crm-acento-fuerte);
+}
+
+.eq-nota {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// Nota suelta que ocupa el sitio de una lista vacía.
+.eq-nota--caja {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  padding: var(--crm-e3) var(--crm-e4);
+  background-color: var(--crm-superficie-tenue);
+  border-radius: var(--crm-radio-m);
+  list-style: none;
+
+  app-icono {
+    flex: none;
+    margin-top: 2px;
+    color: var(--crm-info);
+  }
+}
+
+// ── Casillas (personas de un equipo, equipos de un pipeline) ─────────────
+// Cada opción es una píldora: se ve de un golpe quién está marcado y la zona
+// de clic es la píldora entera, no solo el cuadrito.
+
+.eq-casillas {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.eq-casillas__titulo {
+  margin-bottom: var(--crm-e2);
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-campo-etiqueta);
+}
+
+.eq-casillas__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.eq-casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+  transition:
+    border-color var(--crm-transicion),
+    background-color var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-acento);
+  }
+
+  &:has(input:checked) {
+    color: var(--crm-acento-fuerte);
+    background-color: var(--crm-acento-suave);
+    border-color: var(--crm-acento);
+  }
+
+  &:focus-within {
+    box-shadow: var(--crm-campo-halo);
+  }
+}
+
+.eq-casilla input,
+.eq-check input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--crm-acento);
+  cursor: pointer;
+}
+
+// Casilla suelta («Activo»): a la altura de la caja de los campos vecinos.
+.eq-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: var(--crm-campo-alto);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  cursor: pointer;
+}
+
+// ── Equipos ──────────────────────────────────────────────────────────────
+
+.eq-equipos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+}
+
+.eq-equipo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-l);
+}
+
+.eq-equipo--inactivo {
+  background-color: var(--crm-superficie-tenue);
+}
+
+// Nombre y área en la rejilla de formularios (`crm-form-rejilla`, global); «Activo» y el único «Guardar» juntos al
+// final en `crm-form-acciones` (QA #10: antes había dos formularios y dos botones de guardar por equipo).
+.eq-equipo__datos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+}
+
+// QA #10: la rejilla global reparte su `gap` también entre las cuatro filas compartidas de cada campo
+// (etiqueta, caja, ayuda, error); aquí no hay ayudas, así que sin hueco vertical la tarjeta queda compacta.
+.eq-equipo__campos,
+.eq-nuevo__campos {
+  row-gap: var(--crm-e1);
+}
+
+// El área no se cambia: se enseña como dato, a la altura de la caja.
+.eq-area {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--crm-campo-alto);
+  padding: 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+  background-color: var(--crm-neutro-fondo);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+}
+
+.eq-equipo__personas {
+  padding-top: var(--crm-e3);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+// ── Formularios de alta (equipo, acción, regla) ──────────────────────────
+
+.eq-nuevo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  background-color: var(--crm-fondo-claro);
+  border: 1px solid var(--crm-borde-fuerte);
+  border-radius: var(--crm-radio-l);
+}
+
+.eq-nuevo__titulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+// Los campos de alta van en la rejilla de formularios (`crm-form-rejilla`, global: etiquetas, cajas y ayudas a la
+// misma altura) y el botón en `crm-form-acciones`, al final del formulario. F7: antes el botón iba
+// en la fila de las cajas, bajado a mano con un margen calculado, y quedaba suelto cuando la fila saltaba.
+
+// ── Acciones (disparadores de etapa y reglas por etiqueta) ──────────────
+
+.eq-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Texto y botones en una fila si caben; si no, los botones bajan (
+// error visto en producción: con los botones `flex: none` y el texto con
+// `overflow-wrap: anywhere`, el nombre quedaba en una columna de una letra y la
+// tarjeta medía ~1000 px de alto). El texto pide al menos 14rem antes de que
+// los botones se le pongan al lado.
+.eq-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) var(--crm-e2) var(--crm-e2) var(--crm-e3);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.eq-accion--inactiva {
+  background-color: var(--crm-neutro-fondo);
+
+  .eq-accion__nombre {
+    color: var(--crm-texto-suave);
+  }
+}
+
+.eq-accion__texto {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.eq-accion__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--crm-texto);
+  // `break-word` y no `anywhere`: solo parte una palabra que no cabe en la línea,
+  // sin dejar que el texto se encoja a una letra de ancho.
+  overflow-wrap: break-word;
+}
+
+.eq-accion__detalle {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+  overflow-wrap: break-word;
+}
+
+// El WhatsApp de una regla que hoy no saldría (Meta rechazó el texto, falta aprobarlo…).
+.eq-accion__aviso {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--crm-e1);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-aviso);
+  overflow-wrap: anywhere;
+}
+
+.eq-accion__botones {
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+// La etiqueta de Chatwoot de una regla, en su píldora.
+.eq-seccion .eq-etiqueta {
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  background-color: var(--crm-acento-suave);
+  border-color: transparent;
+}
+
+.eq-vacia {
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  text-align: center;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+// Botón de icono: centrado en su círculo (Material lo apoya en la línea base).
+.accion {
+  --mdc-icon-button-state-layer-size: 2.25rem;
+  --mat-icon-button-state-layer-size: 2.25rem;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
+// Destructivo: gris en reposo y rojo solo al apuntarlo.
+.accion--eliminar {
+  color: var(--crm-texto-suave);
+
+  &:hover {
+    color: var(--crm-error);
+  }
+}
+
+// ── Acciones por etiqueta: el receptor ───────────────────────────────────
+
+.eq-receptor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  list-style: none;
+  background-color: var(--crm-superficie-tenue);
+  border-radius: var(--crm-radio-m);
+}
+
+.eq-receptor__dato {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--crm-e3);
+}
+
+.eq-receptor__nombre {
+  font-weight: 600;
+  color: var(--crm-campo-etiqueta);
+}
+
+.eq-receptor__falta {
+  color: var(--crm-error);
+}
+
+@container seccion (max-width: 36rem) {
+  .eq-receptor__dato {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+.eq-registro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding-top: var(--crm-e4);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+// ── Registros (tablas) ───────────────────────────────────────────────────
+
+.eq-tabla-caja {
+  overflow: hidden;
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+// `fixed`: los anchos salen de las columnas, no del texto más largo. Las
+// cortas tienen ancho fijo y las de texto se reparten el resto. Con el menú
+// abierto a 1366 la tarjeta deja unos 980px: las de texto quedan en ~10rem.
+.eq-tabla {
+  table-layout: fixed;
+  width: 100%;
+
+  thead th,
+  tbody td {
+    padding-right: var(--crm-e3);
+    padding-left: var(--crm-e3);
+  }
+
+  tbody td {
+    overflow: hidden;
+    vertical-align: top;
+  }
+
+  // Fecha y hora: en dos líneas si no cabe.
+  .col-fecha {
+    width: 8.5rem;
+  }
+
+  .col-estado {
+    width: 7.5rem; // insignia «Pendiente»
+  }
+
+  .col-intentos {
+    width: 6.5rem;
+  }
+
+  .col-conversacion {
+    width: 8.25rem; // cabecera «CONVERSACIÓN»
+  }
+}
+
+.eq-tabla__fuerte {
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.eq-tabla__suave {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+// El error puede ser largo: hasta tres líneas en la tabla.
+.eq-tabla__error {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+// Texto que no cabe: una línea con «…»; el completo, en el `title`.
+.recorte {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+code.recorte {
+  display: inline-block;
+  box-sizing: border-box;
+  margin-top: 0.125rem;
+}
+
+// ── Pantallas estrechas: cada fila del registro es una tarjeta ───────────
+// Por debajo de 46rem las columnas de texto quedarían en menos de 6rem. Cada
+// fila pasa a tarjeta: acción y estado arriba, dónde y destino debajo, y al
+// pie la fecha, los intentos y el error con su nombre delante.
+@container seccion (max-width: 46rem) {
+  .eq-tabla-caja .tabla-desplazable {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .eq-tabla {
+    table-layout: auto;
+
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'accion estado'
+        'donde donde'
+        'conversacion conversacion'
+        'fecha intentos'
+        'error error';
+      align-items: center;
+      gap: var(--crm-e1) var(--crm-e3);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      border-bottom: none;
+    }
+
+    .celda-accion {
+      grid-area: accion;
+    }
+
+    .celda-estado {
+      grid-area: estado;
+      justify-self: end;
+    }
+
+    .celda-donde {
+      grid-area: donde;
+    }
+
+    .celda-conversacion {
+      grid-area: conversacion;
+    }
+
+    .celda-fecha {
+      grid-area: fecha;
+      font-size: 0.8125rem;
+    }
+
+    .celda-intentos {
+      grid-area: intentos;
+      justify-self: end;
+      font-size: 0.8125rem;
+    }
+
+    .celda-error {
+      grid-area: error;
+      font-size: 0.8125rem;
+    }
+
+    // Sin cabecera, los datos sueltos llevan su nombre delante.
+    [data-etiqueta]::before {
+      content: attr(data-etiqueta) ': ';
+      font-weight: 600;
+      color: var(--crm-texto-suave);
+    }
+
+    .eq-tabla__suave {
+      display: inline;
+      margin-left: var(--crm-e1);
+    }
+  }
+}
+
+// ── Disparadores por mensaje o por condición ─────────────────────
+
+// El nombre del campo con su ayuda (?) al lado.
+.eq-etiqueta-ayuda {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.eq-texto-largo {
+  min-height: 5.5rem;
+  padding-block: var(--crm-e2);
+  resize: vertical;
+}
+
+.eq-prueba {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-l);
+}
+
+.eq-prueba__resultado {
+  margin: 0;
+  padding-left: var(--crm-e4);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+}
+
+/* Plazo de «en una etapa»: la cantidad y la unidad lado a lado; en pantallas angostas, una sobre otra. */
+.eq-plazo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+@media (max-width: 30rem) {
+  .eq-plazo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Disparadores: bloques «Y además», «Entonces» y «Si no se cumple», cada uno con sus filas numeradas. */
+.eq-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin-top: var(--crm-e4);
+}
+
+.eq-bloque__combinar {
+  max-width: 20rem;
+}
+
+.eq-filas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eq-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e3);
+  border: 0.0625rem solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie);
+}
+
+/* Sin número de orden (condiciones): el formulario ocupa el primer hueco. */
+.eq-fila > .eq-form:first-child {
+  grid-column: 1 / 3;
+}
+
+.eq-fila__orden {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 1.5rem;
+  border-radius: 50%;
+  background: var(--crm-acento-suave);
+  color: var(--crm-acento-fuerte);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.eq-fila__quitar {
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 40rem) {
+  .eq-fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eq-fila > .eq-form:first-child {
+    grid-column: auto;
+  }
+
+  .eq-fila__orden,
+  .eq-fila__quitar {
+    margin-top: 0;
+  }
+
+  .eq-fila__quitar {
+    justify-self: start;
+  }
+}
+
+/* La condición en una frase, mientras se llena el formulario. */
+.eq-frase {
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-left: 0; /* Aura: sin franja lateral de color */
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+/* guía de «Automatizaciones» y registro plegado al final. */
+.eq-guia { margin: 0.375rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.375rem; line-height: 1.45; }
+
+// Automatizaciones en dos pestañas: «Reglas» y «Lo que pasó».
+.eq-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--crm-e1);
+  min-width: 0;
+  border-bottom: 0.0625rem solid var(--crm-borde);
+}
+
+.eq-pestana {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: var(--crm-control-alto);
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 0;
+  border-bottom: 0.125rem solid transparent;
+  background: none;
+  color: var(--crm-texto-suave);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.eq-pestana--activa {
+  border-bottom-color: var(--crm-info);
+  color: var(--crm-texto);
+  font-weight: 600;
+}
+
+// «Borrar» de una regla: rojo, distinto de «Pausar».
+.eq-boton--peligro {
+  color: var(--crm-error);
+}

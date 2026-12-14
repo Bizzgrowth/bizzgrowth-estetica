@@ -1,0 +1,140 @@
+<section class="crm-tarjeta bnd" aria-labelledby="bnd-titulo" data-prueba="bandeja">
+  <header class="bnd-cabecera">
+    <h2 id="bnd-titulo" class="bnd-titulo">Listas de las asesoras en Chatwoot</h2>
+    <p class="bnd-nota">
+      Las listas que ven todas las asesoras debajo de los filtros de Chatwoot, con cuántas conversaciones tiene cada una.
+      Nada cambia en Chatwoot hasta que guardes.
+    </p>
+  </header>
+
+  @if (cargando()) {
+    <app-cargando-marca variante="linea" texto="Cargando las listas…" />
+  } @else if (fallo(); as mensaje) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar las listas" [descripcion]="mensaje" textoAccion="Reintentar" data-prueba="bnd-fallo" (accion)="cargar()" />
+  } @else if (estado(); as e) {
+    <div class="bnd-generales">
+      <div class="campo">
+        <div class="bnd-etiqueta">
+          <label class="campo__etiqueta" for="bnd-orden">Orden de la lista al entrar</label>
+          <app-ayuda tema="el orden de la lista" texto="Cómo aparece la lista cuando una asesora abre Chatwoot. Cada una puede cambiarlo después; se vuelve a poner al recargar." />
+        </div>
+        <div class="campo__caja">
+          <app-selector id="bnd-orden" class="campo__control campo__control--select" data-prueba="bnd-orden" [valor]="orden()" (cambio)="elegirOrden($event)">
+            @for (o of ORDENES; track o.valor) {
+              <app-opcion [value]="o.valor">{{ o.nombre }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+      <label class="bnd-casilla" data-prueba="bnd-ficha">
+        <input type="checkbox" [checked]="fichaAbierta()" (change)="alternarFicha($event)" />
+        <span>Abrir los datos del cliente al abrir cada conversación</span>
+        <app-ayuda tema="los datos del cliente" texto="El panel de la derecha con la ficha del cliente se abre solo en cada conversación (en pantallas medianas o grandes). Si la asesora lo cierra, se queda cerrado en esa conversación." />
+      </label>
+    </div>
+
+    <ol class="bnd-lista" data-prueba="bnd-lista">
+      @for (v of vistas(); track v.clave; let i = $index, primero = $first, ultimo = $last) {
+        <li class="bnd-vista" [class.bnd-vista--oculta]="!v.visible" [attr.data-clave]="v.clave">
+          <div class="bnd-vista__fila">
+            <label class="bnd-casilla">
+              <input type="checkbox" [checked]="v.visible" [attr.aria-label]="'Se ve «' + v.nombre + '»'" data-prueba="bnd-visible" (change)="alternar(i, $event)" />
+              <span>Se ve</span>
+            </label>
+            <div class="campo bnd-vista__nombre" [class.campo--error]="error(i, 'nombre')">
+              <div class="bnd-etiqueta">
+                <label class="campo__etiqueta" [for]="'bnd-nombre-' + i">Nombre</label>
+                <app-ayuda tema="el nombre de la lista" texto="Lo que lee la asesora en el botón. Corto: cabe mejor." />
+              </div>
+              <div class="campo__caja">
+                <input class="campo__control" [id]="'bnd-nombre-' + i" data-prueba="bnd-nombre" [maxLength]="NOMBRE_MAX" autocomplete="off" [value]="v.nombre" (input)="escribirNombre(i, $event)" />
+              </div>
+              @if (error(i, 'nombre'); as m) {
+                <p class="campo__error">{{ m }}</p>
+              }
+            </div>
+            @if (v.tipo === 'espera') {
+              <div class="campo bnd-vista__minutos" [class.campo--error]="error(i, 'minutos')">
+                <div class="bnd-etiqueta">
+                  <label class="campo__etiqueta" [for]="'bnd-minutos-' + i">Minutos</label>
+                  <app-ayuda tema="los minutos sin respuesta" texto="Desde cuántos minutos sin contestarle al cliente se cuenta la conversación." />
+                </div>
+                <div class="campo__caja">
+                  <input class="campo__control" type="number" [id]="'bnd-minutos-' + i" data-prueba="bnd-minutos" [min]="MIN" [max]="MAX" step="1" [value]="v.minutos" (input)="escribirMinutos(i, $event)" />
+                </div>
+                @if (error(i, 'minutos'); as m) {
+                  <p class="campo__error">{{ m }}</p>
+                }
+              </div>
+            }
+            <div class="bnd-vista__acciones">
+              <button matButton type="button" [disabled]="primero" [attr.aria-label]="'Subir «' + v.nombre + '»'" data-prueba="bnd-subir" (click)="mover(i, -1)">Subir</button>
+              <button matButton type="button" [disabled]="ultimo" [attr.aria-label]="'Bajar «' + v.nombre + '»'" data-prueba="bnd-bajar" (click)="mover(i, 1)">Bajar</button>
+              @if (v.propuesta) {
+                <button matButton type="button" data-prueba="bnd-propuesto" (click)="propuesto(i)">Volver a lo sugerido</button>
+              } @else {
+                <button matButton type="button" data-prueba="bnd-quitar" (click)="quitar(i)">Quitar</button>
+              }
+            </div>
+          </div>
+          <div class="campo" [class.campo--error]="error(i, 'ayuda')">
+            <div class="bnd-etiqueta">
+              <label class="campo__etiqueta" [for]="'bnd-ayuda-' + i">Qué significa</label>
+              <app-ayuda tema="qué significa la lista" texto="La explicación que ve la asesora en el «?» al final de la fila de botones de Chatwoot." />
+            </div>
+            <div class="campo__caja">
+              <textarea class="campo__control bnd-ayuda" rows="2" [id]="'bnd-ayuda-' + i" data-prueba="bnd-ayuda" [maxLength]="AYUDA_MAX" [value]="v.ayuda" (input)="escribirAyuda(i, $event)"></textarea>
+            </div>
+            @if (error(i, 'ayuda'); as m) {
+              <p class="campo__error">{{ m }}</p>
+            }
+          </div>
+          <p class="bnd-que" data-prueba="bnd-que"><strong>Qué cuenta:</strong> {{ v.queFiltra }} {{ COMO[v.tipo] }}</p>
+          @if (noSeVe(v); as m) {
+            <p class="bnd-aviso" data-prueba="bnd-no-se-ve">{{ m }}</p>
+          }
+          @if (error(i, 'clave'); as m) {
+            <p class="campo__error">{{ m }}</p>
+          }
+        </li>
+      }
+    </ol>
+
+    <div class="bnd-anadir">
+      <div class="campo">
+        <div class="bnd-etiqueta">
+          <label class="campo__etiqueta" for="bnd-nueva">Añadir una lista por etiqueta</label>
+          <app-ayuda tema="añadir una lista" texto="Una lista más con cualquier etiqueta del catálogo (por ejemplo, una de una campaña). Se cuentan las conversaciones abiertas o con la IA que la llevan." />
+        </div>
+        <div class="campo__caja">
+          <app-selector id="bnd-nueva" class="campo__control campo__control--select" data-prueba="bnd-nueva" [valor]="nuevaEtiqueta()" (cambio)="elegirEtiqueta($event)">
+            <app-opcion value="">Elige una etiqueta…</app-opcion>
+            @for (t of etiquetasLibres(); track t) {
+              <app-opcion [value]="t">{{ t }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+      <button matButton="outlined" type="button" data-prueba="bnd-anadir" [disabled]="!nuevaEtiqueta()" (click)="anadir()">Añadir</button>
+    </div>
+
+    @if (e.avisoMinutos !== null) {
+      <p class="bnd-nota" data-prueba="bnd-aviso-minutos">
+        El aviso a supervisión se pone cuando nadie responde {{ e.avisoMinutos }} minutos después de que la IA pasa la conversación a una asesora.
+      </p>
+    }
+    @if (errores()['vistas']; as m) {
+      <p class="campo__error">{{ m }}</p>
+    }
+
+    <footer class="bnd-pie">
+      @if (e.actualizado; as a) {
+        <span class="bnd-nota" data-prueba="bnd-actualizado">Guardado por {{ a.por || 'alguien que ya no está' }}.</span>
+      } @else {
+        <span class="bnd-nota" data-prueba="bnd-actualizado">Es la configuración sugerida: nadie la ha cambiado.</span>
+      }
+      <button matButton type="button" data-prueba="bnd-descartar" [disabled]="!cambiado() || guardando()" (click)="descartar()">Descartar cambios</button>
+      <button matButton="filled" type="button" data-prueba="bnd-guardar" [disabled]="!cambiado() || guardando()" (click)="guardar()">Guardar</button>
+    </footer>
+  }
+</section>

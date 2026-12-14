@@ -1,0 +1,101 @@
+@use '../../leads/campo';
+@use '../lista-conexiones';
+
+// WhatsApp en una columna de tarjetas a todo lo ancho (las listas necesitan el ancho); dentro, cada fila se ordena
+// sola según el ancho de su tarjeta (`_lista-conexiones.scss`).
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.cw-columna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+}
+
+// El envío a Meta de todo el negocio: nombre, qué implica y el interruptor a la derecha (debajo en angosto).
+.cw-meta-cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e4);
+  padding: var(--crm-e3) var(--crm-e5);
+}
+
+.cw-meta-cuenta__textos {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.cw-meta-cuenta__titulo {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.cw-meta-cuenta__nota {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.cw-form {
+  gap: var(--crm-e3);
+}
+
+// El formulario: una columna en una tarjeta angosta, dos en una ancha (la clave, a todo lo ancho).
+.cw-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+}
+
+@container fila (min-width: 40rem) {
+  .cw-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cw-campo--ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+.cw-etiqueta {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.cw-opcional summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  margin-bottom: var(--crm-e2);
+}
+
+.cw-boton-peligro:not(:disabled) {
+  background: var(--crm-error);
+  color: var(--crm-superficie);
+}
+
+// «Enviar citas a Meta» de la fila, debajo de la IA.
+.lc-meta {
+  display: grid;
+  gap: var(--crm-e1);
+  justify-items: inherit;
+  min-width: 0;
+}
+
+.cw-resultado {
+  display: grid;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}

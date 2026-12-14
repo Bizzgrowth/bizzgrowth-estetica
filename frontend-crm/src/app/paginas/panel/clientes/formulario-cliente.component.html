@@ -1,0 +1,271 @@
+<header class="cabecera">
+  <h2 class="cabecera__titulo" mat-dialog-title>
+    {{ (esEdicion ? 'CLIENTES.FORM.TITULO_EDITAR' : 'CLIENTES.FORM.TITULO_NUEVO') | translate }}
+  </h2>
+  <p class="cabecera__ayuda">Obligatorios: nombres, primer apellido y celular. Lo demás puedes completarlo después.</p>
+</header>
+
+<mat-dialog-content class="crm-scroll">
+  <form id="formulario-cliente" [formGroup]="formulario" class="formulario" novalidate (ngSubmit)="guardar()">
+    @if (errorGeneral()) {
+      <p class="formulario__error" role="alert">
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>{{ errorGeneral() }}</span>
+      </p>
+    }
+
+    <!-- Identificación: quién es y la llave con la que el backend deduplica (celular y documento). -->
+    <fieldset class="grupo">
+      <legend class="grupo__titulo">{{ 'CLIENTES.FORM.GRUPO_IDENTIFICACION' | translate }}</legend>
+      <div class="grupo__rejilla crm-form-rejilla">
+        <div class="campo" [class.campo--error]="invalido('nombres')">
+          <label class="campo__etiqueta" for="cliente-nombres">{{ 'CLIENTES.FORM.NOMBRES' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="cliente-nombres"
+              class="campo__control"
+              formControlName="nombres"
+              [attr.maxlength]="limites.nombres.max"
+              autocomplete="off"
+              [attr.aria-invalid]="invalido('nombres')"
+              [attr.aria-describedby]="invalido('nombres') ? 'cliente-nombres-error' : null"
+            />
+          </div>
+          @if (invalido('nombres')) {
+            <p class="campo__error" id="cliente-nombres-error">
+              {{ mensajeServidor('nombres') || ('CLIENTES.FORM.MIN_2' | translate) }}
+            </p>
+          }
+        </div>
+
+        <div class="campo" [class.campo--error]="invalido('primerApellido')">
+          <label class="campo__etiqueta" for="cliente-primer-apellido">{{ 'CLIENTES.FORM.PRIMER_APELLIDO' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="cliente-primer-apellido"
+              class="campo__control"
+              formControlName="primerApellido"
+              [attr.maxlength]="limites.primerApellido.max"
+              autocomplete="off"
+              [attr.aria-invalid]="invalido('primerApellido')"
+              [attr.aria-describedby]="invalido('primerApellido') ? 'cliente-primer-apellido-error' : null"
+            />
+          </div>
+          @if (invalido('primerApellido')) {
+            <p class="campo__error" id="cliente-primer-apellido-error">
+              {{ mensajeServidor('primerApellido') || ('CLIENTES.FORM.MIN_2' | translate) }}
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="cliente-segundo-apellido">{{ 'CLIENTES.FORM.SEGUNDO_APELLIDO' | translate }}</label>
+          <div class="campo__caja">
+            <input id="cliente-segundo-apellido" class="campo__control" formControlName="segundoApellido" autocomplete="off" [attr.maxlength]="limites.segundoApellido.max" />
+          </div>
+        </div>
+
+        <div class="campo" [class.campo--error]="invalido('telefono')">
+          <label class="campo__etiqueta" for="cliente-telefono">{{ 'COMUN.CELULAR' | translate }}</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="telefono" [tamanoIcono]="18" />
+            <span class="campo__prefijo" aria-hidden="true">+57</span>
+            <input
+              id="cliente-telefono"
+              class="campo__control crm-cifra"
+              formControlName="telefono"
+              data-prueba="telefono"
+              inputmode="numeric"
+              maxlength="10"
+              autocomplete="off"
+              [placeholder]="'CLIENTES.FORM.CELULAR_PLACEHOLDER' | translate"
+              [attr.aria-invalid]="invalido('telefono')"
+              [attr.aria-describedby]="invalido('telefono') ? 'cliente-telefono-error' : null"
+            />
+          </div>
+          @if (invalido('telefono')) {
+            <p class="campo__error" id="cliente-telefono-error">
+              {{ mensajeServidor('telefono') || ('CLIENTES.FORM.CELULAR_INVALIDO' | translate) }}
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="cliente-tipo-documento">{{ 'CLIENTES.FORM.TIPO_DOCUMENTO' | translate }}</label>
+          <div class="campo__caja">
+            <app-selector id="cliente-tipo-documento" class="campo__control campo__control--select" formControlName="tipoDocumento">
+              @for (tipo of tiposDocumento; track tipo.valor) {
+                <app-opcion [value]="tipo.valor">{{ tipo.etiqueta }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+
+        <div class="campo" [class.campo--error]="invalido('documento')">
+          <label class="campo__etiqueta" for="cliente-documento">{{ 'CLIENTES.FORM.NUMERO_DOCUMENTO' | translate }}</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="documento" [tamanoIcono]="18" />
+            <input
+              id="cliente-documento"
+              class="campo__control crm-cifra"
+              formControlName="documento"
+              data-prueba="documento"
+              [attr.inputmode]="esPasaporte() ? null : 'numeric'"
+              [attr.maxlength]="esPasaporte() ? 20 : 10"
+              autocomplete="off"
+              [placeholder]="esPasaporte() ? '' : ('CLIENTES.FORM.DOCUMENTO_PLACEHOLDER' | translate)"
+              [attr.aria-invalid]="invalido('documento')"
+              aria-describedby="cliente-documento-pista"
+            />
+          </div>
+          @if (invalido('documento')) {
+            <p class="campo__error" id="cliente-documento-pista" data-prueba="error-documento">
+              {{ mensajeServidor('documento') || errorDocumento() || ('CLIENTES.FORM.DOCUMENTO_INVALIDO' | translate) }}
+            </p>
+          } @else {
+            <p class="campo__pista" id="cliente-documento-pista">{{ 'CLIENTES.FORM.DOCUMENTO_AYUDA' | translate }}</p>
+          }
+        </div>
+      </div>
+
+      @if (faltaDocumento) {
+        <p class="aviso-cedula" data-prueba="aviso-sin-documento">
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>{{ 'CLIENTES.FORM.AVISO_SIN_DOCUMENTO' | translate }}</span>
+        </p>
+      }
+    </fieldset>
+
+    <fieldset class="grupo">
+      <legend class="grupo__titulo">{{ 'CLIENTES.FORM.GRUPO_CONTACTO' | translate }}</legend>
+      <div class="grupo__rejilla crm-form-rejilla">
+        <div class="campo" [class.campo--error]="invalido('email')">
+          <label class="campo__etiqueta" for="cliente-email">{{ 'CLIENTES.FORM.CORREO_OPCIONAL' | translate }}</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="correo" [tamanoIcono]="18" />
+            <input
+              id="cliente-email"
+              class="campo__control"
+              type="email"
+              formControlName="email"
+              autocomplete="off"
+              [attr.aria-invalid]="invalido('email')"
+              [attr.aria-describedby]="invalido('email') ? 'cliente-email-error' : null"
+            />
+          </div>
+          @if (invalido('email')) {
+            <p class="campo__error" id="cliente-email-error">
+              {{ mensajeServidor('email') || ('CLIENTES.FORM.CORREO_INVALIDO' | translate) }}
+            </p>
+          }
+        </div>
+
+        <div class="campo" [class.campo--error]="invalido('direccion')">
+          <label class="campo__etiqueta" for="cliente-direccion">{{ 'CLIENTES.FORM.DIRECCION' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="cliente-direccion"
+              class="campo__control"
+              formControlName="direccion"
+              [attr.maxlength]="limites.direccion.max"
+              autocomplete="off"
+              [attr.aria-invalid]="invalido('direccion')"
+              [attr.aria-describedby]="invalido('direccion') ? 'cliente-direccion-error' : null"
+            />
+          </div>
+          @if (invalido('direccion')) {
+            <p class="campo__error" id="cliente-direccion-error">
+              {{ mensajeServidor('direccion') || ('CLIENTES.FORM.MIN_4' | translate) }}
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="cliente-nacimiento">{{ 'CLIENTES.FORM.NACIMIENTO' | translate }}</label>
+          <div class="campo__caja">
+            <input id="cliente-nacimiento" class="campo__control crm-cifra" type="date" formControlName="fechaNacimiento" />
+          </div>
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="cliente-sexo">{{ 'CLIENTES.FORM.SEXO' | translate }}</label>
+          <div class="campo__caja">
+            <app-selector id="cliente-sexo" class="campo__control campo__control--select" formControlName="sexoGenero">
+              <app-opcion value="">{{ 'CLIENTES.FORM.SIN_ESPECIFICAR' | translate }}</app-opcion>
+              @for (sexo of sexos; track sexo.valor) {
+                <app-opcion [value]="sexo.valor">{{ sexo.etiqueta }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="grupo">
+      <legend class="grupo__titulo">{{ 'CLIENTES.FORM.GRUPO_SEGUIMIENTO' | translate }}</legend>
+      <div class="grupo__rejilla grupo__rejilla--tres crm-form-rejilla">
+        <div class="campo">
+          <label class="campo__etiqueta" for="cliente-canal">{{ 'CLIENTES.FORM.CANAL_ORIGEN' | translate }}</label>
+          <div class="campo__caja">
+            <app-selector id="cliente-canal" class="campo__control campo__control--select" formControlName="canalOrigen">
+              @for (canal of canales; track canal.valor) {
+                <app-opcion [value]="canal.valor">{{ canal.etiqueta }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="cliente-modo">{{ 'CLIENTES.FORM.MODO_COMUNICACION' | translate }}</label>
+          <div class="campo__caja">
+            <app-selector id="cliente-modo" class="campo__control campo__control--select" formControlName="modoComunicacion">
+              @for (modo of modos; track modo.valor) {
+                <app-opcion [value]="modo.valor">{{ modo.etiqueta }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="cliente-estado">{{ 'COMUN.ESTADO' | translate }}</label>
+          <div class="campo__caja">
+            <app-selector id="cliente-estado" class="campo__control campo__control--select" formControlName="estado">
+              @for (estado of estados; track estado.valor) {
+                <app-opcion [value]="estado.valor">{{ estado.etiqueta }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+
+        <div class="campo campo--ancho">
+          <label class="campo__etiqueta" for="cliente-notas">{{ 'CLIENTES.FORM.NOTAS_COMERCIALES' | translate }}</label>
+          <div class="campo__caja campo__caja--area">
+            <textarea
+              id="cliente-notas"
+              class="campo__control campo__control--area"
+              formControlName="notasComerciales"
+              [attr.maxlength]="limites.notasComerciales.max"
+              rows="3"
+              aria-describedby="cliente-notas-pista"
+            ></textarea>
+          </div>
+          <p class="campo__pista" id="cliente-notas-pista">{{ 'CLIENTES.FORM.NOTAS_AYUDA' | translate }}</p>
+        </div>
+      </div>
+    </fieldset>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions class="acciones">
+  <button matButton type="button" (click)="cancelar()">{{ 'APP.CANCELAR' | translate }}</button>
+  <!-- La envoltura «boton» centra la ruedita con el texto: Material mete el
+       contenido en su propia etiqueta, donde quedaba desalineado. -->
+  <button matButton="filled" type="submit" form="formulario-cliente" data-prueba="guardar" [disabled]="guardando()">
+    <span class="boton">
+      @if (guardando()) {
+        <mat-spinner diameter="18" />
+      }
+      {{ 'APP.GUARDAR' | translate }}
+    </span>
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,167 @@
+<main class="cr">
+  @switch (estado()) {
+    @case ('esperando') {
+      <app-cargando-marca texto="Esperando la conversación de Chatwoot…" />
+    }
+    @case ('cargando') {
+      <app-cargando-marca data-prueba="cargando" texto="Cargando las respuestas de la IA…" />
+    }
+
+    @case ('fuera_de_chatwoot') {
+      <section class="cr__aviso" data-prueba="fuera">
+        <app-icono nombre="conversaciones" [tamanoIcono]="28" />
+        <h1>Abre esta pestaña desde una conversación de Chatwoot</h1>
+        <p>Aquí verás lo que respondió la IA cuando abras una conversación.</p>
+      </section>
+    }
+
+    @case ('sin_sesion') {
+      <section class="cr__aviso" data-prueba="sin-sesion">
+        <app-icono nombre="persona" [tamanoIcono]="28" />
+        <h1>Inicia sesión en el CRM para ver las respuestas de la IA</h1>
+        <p>Se abre en una pestaña nueva. Cuando entres, esta pestaña se carga sola.</p>
+        <div class="cr__acciones">
+          <button type="button" class="cr__boton cr__boton--primario" data-prueba="entrar" (click)="entrar()">
+            Iniciar sesión en el CRM <app-icono nombre="externo" [tamanoIcono]="16" />
+          </button>
+          <button type="button" class="cr__boton" (click)="recargar()">Ya inicié sesión</button>
+        </div>
+      </section>
+    }
+
+    @case ('error') {
+      <section class="cr__aviso cr__aviso--error" role="alert" data-prueba="error">
+        <app-icono nombre="alerta" [tamanoIcono]="28" />
+        <h1>No pudimos cargar las respuestas de la IA</h1>
+        <p data-prueba="mensaje-error">{{ mensajeError() }}</p>
+        <div class="cr__acciones">
+          <button type="button" class="cr__boton cr__boton--primario" (click)="recargar()">
+            <app-icono nombre="refrescar" [tamanoIcono]="16" /> Reintentar
+          </button>
+          @if (faltaCuenta()) {
+            <a class="cr__boton" href="/panel" target="_blank" rel="noopener">Abrir el CRM</a>
+          }
+        </div>
+      </section>
+    }
+
+    @case ('lista') {
+      @if (vista(); as v) {
+        <!-- Fundido al llegar los datos; el refresco de fondo no lo repite. -->
+        <div class="cr__contenido" appAparecer>
+        <header class="cr__cabecera">
+          <div class="cr__quien">
+            <span class="cr__tipo">Respuestas de la IA</span>
+            <h1 class="cr__titulo" data-prueba="titulo">Conversación {{ numeroConversacion() }}</h1>
+          </div>
+          <a class="cr__boton" data-prueba="panel" [href]="rutaPanel" target="_blank" rel="noopener">
+            Todas en el CRM <app-icono nombre="externo" [tamanoIcono]="16" />
+          </a>
+        </header>
+
+        @if (avisoMarca()) {
+          <p class="cr__nota" role="status" data-prueba="aviso">{{ avisoMarca() }}</p>
+        }
+        @if (sinActualizarDesde()) {
+          <p class="cr__nota" role="status" data-prueba="sin-actualizar">
+            No pudimos actualizar las respuestas. Lo que ves es de {{ hora(sinActualizarDesde()) }}.
+          </p>
+        }
+
+        @if (respuestas().length === 0) {
+          <p class="cr__vacio" data-prueba="sin-respuestas">La IA no ha respondido en esta conversación.</p>
+        } @else {
+          <p class="cr__nota">
+            {{ respuestas().length }} respuesta{{ respuestas().length === 1 ? '' : 's' }} de la IA, de la más reciente a la más antigua.
+            Se actualiza cada minuto.
+          </p>
+
+          <ol class="cr__lista" data-prueba="lista">
+            @for (item of respuestas(); track item.mensajeId) {
+              <li class="cr__respuesta" data-prueba="respuesta" [attr.data-mensaje]="item.mensajeId">
+                <p class="cr__hora">{{ hora(item.respondidaEn) }}</p>
+                <div class="cr__burbuja cr__burbuja--cliente">
+                  <span class="cr__quien-habla">Cliente</span>
+                  <p data-prueba="pregunta">{{ item.pregunta || '(la IA escribió sin una pregunta nueva)' }}</p>
+                </div>
+                <div class="cr__burbuja cr__burbuja--ia">
+                  <span class="cr__quien-habla">IA</span>
+                  <p data-prueba="texto-respuesta">{{ item.respuesta || '(sin texto)' }}</p>
+                  @if (item.adjuntos > 0) {
+                    <span class="cr__suave">{{ item.adjuntos }} adjunto{{ item.adjuntos === 1 ? '' : 's' }} (nota de voz, imagen…)</span>
+                  }
+                </div>
+                @if (item.notas.length > 0) {
+                  <details class="cr__notas">
+                    <summary>Notas internas de la IA ({{ item.notas.length }})</summary>
+                    <ul>
+                      @for (nota of item.notas; track $index) {
+                        <li>{{ nota }}</li>
+                      }
+                    </ul>
+                  </details>
+                }
+
+                @if (item.marca; as marca) {
+                  <div class="cr__marca" [class.cr__marca--atendida]="marca.atendidaEn !== null" data-prueba="marca">
+                    <strong>{{ marca.atendidaEn ? 'Corrección atendida' : 'Para corregir' }} · {{ nombreCategoria[marca.categoria] }}</strong>
+                    <p data-prueba="comentario-marca">{{ marca.comentario }}</p>
+                    <span class="cr__suave">Marcó {{ marca.marcadaPor ?? 'un usuario que ya no existe' }}, {{ hora(marca.marcadaEn) }}</span>
+                  </div>
+                }
+
+                @if (v.puedeMarcar) {
+                  <button
+                    type="button"
+                    class="cr__boton"
+                    data-prueba="abrir-marca"
+                    [attr.aria-expanded]="marcando() === item.mensajeId"
+                    (click)="abrirMarca(item)"
+                  >
+                    {{ item.marca ? 'Cambiar la marca' : 'Marcar para corregir' }}
+                  </button>
+                  @if (marcando() === item.mensajeId) {
+                    <form class="cr__formulario" data-prueba="formulario-marca" (submit)="guardarMarca($event, item)">
+                      <label class="cr__campo">
+                        <span>Qué pasó</span>
+                        <app-selector [valor]="item.marca?.categoria" name="categoria" data-prueba="categoria" required>
+                          <app-opcion value="">Elige…</app-opcion>
+                          @for (c of categorias; track c) {
+                            <app-opcion [value]="c">{{ nombreCategoria[c] }}</app-opcion>
+                          }
+                        </app-selector>
+                      </label>
+                      <label class="cr__campo">
+                        <span>Qué debía decir</span>
+                        <textarea
+                          name="comentario"
+                          data-prueba="comentario"
+                          rows="3"
+                          [attr.minlength]="largoMin"
+                          [attr.maxlength]="largoMax"
+                          required
+                          placeholder="La información correcta. No copies datos del cliente."
+                          [value]="item.marca?.comentario ?? ''"
+                        ></textarea>
+                      </label>
+                      @if (errorFormulario()) {
+                        <p class="cr__error" role="alert" data-prueba="error-marca">{{ errorFormulario() }}</p>
+                      }
+                      <div class="cr__acciones cr__acciones--inicio">
+                        <button type="submit" class="cr__boton cr__boton--primario" data-prueba="guardar-marca" [disabled]="guardando()">
+                          {{ guardando() ? 'Guardando…' : item.marca ? 'Sustituir la marca' : 'Guardar la marca' }}
+                        </button>
+                        <button type="button" class="cr__boton" (click)="abrirMarca(item)">Cancelar</button>
+                      </div>
+                    </form>
+                  }
+                }
+              </li>
+            }
+          </ol>
+        }
+        </div>
+      }
+    }
+  }
+</main>

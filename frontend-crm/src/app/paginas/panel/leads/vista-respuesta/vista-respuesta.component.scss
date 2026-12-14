@@ -1,0 +1,518 @@
+// Campo de formulario del CRM (estándar): el de Leads, hasta
+// que exista la clase global de campo (TABLERO F4-T02).
+@use '../campo';
+
+// Vista «Por tiempo de respuesta» de Leads (antes la página «Leads por SLA»;
+// rediseño, con el patrón de Equipo, Servicios y
+// Negocios). Desde vive dentro de Leads: se movió tal cual.
+//
+// - Todo se acomoda al ancho del contenido, no al de la ventana (container
+//   query): con el sidebar abierto, un 1366 deja ~1030px útiles; plegado, ~1270.
+// - Filtros con el campo estándar, repartidos a lo ancho, y el tiempo de
+//   primera respuesta a la derecha de la misma fila.
+// - Tablas de anchos fijos que caben a 1366 sin scroll horizontal; las listas
+//   de leads pasan a tarjetas en pantallas estrechas.
+
+:host {
+  display: block;
+}
+
+.leads-sla {
+  container: leads-sla / inline-size;
+}
+
+// Qué muestra la vista (la cabecera de la página es la de Leads).
+.intro {
+  margin: 0 0 var(--crm-e4);
+  max-width: 72ch;
+  color: var(--crm-texto-suave);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* El contenido entra con un fundido (`appAparecer`) y conserva la misma separación. */
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+// ── Filtros ──────────────────────────────────────────────────────────────
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e3) var(--crm-e5);
+  margin-bottom: var(--crm-e5);
+}
+
+// Uno o dos selectores (equipo solo si hay equipos): se reparten el ancho.
+.filtros__campos {
+  flex: 1 1 26rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e4);
+  min-width: 0;
+  max-width: 44rem;
+}
+
+// Las etiquetas pueden saltar de línea: `crm-form-rejilla` (global) alinea las cajas con subgrid.
+
+// A la altura de la caja (50px), alineada a la derecha.
+.filtros__nota {
+  display: flex;
+  flex: 0 1 24rem;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: var(--crm-campo-alto);
+  margin: 0 0 0 auto;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+    color: var(--crm-campo-icono);
+  }
+
+  strong {
+    color: var(--crm-texto-titulo);
+  }
+}
+
+// Un filtro con valor se distingue sin abrirlo: borde y fondo del acento.
+.campo--activo .campo__caja {
+  border-color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+}
+
+.campo--activo .campo__etiqueta,
+.campo--activo .campo__icono {
+  color: var(--crm-acento-fuerte);
+}
+
+// ── Avisos ───────────────────────────────────────────────────────────────
+
+.aviso,
+.nota-regla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.aviso {
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+}
+
+.nota-regla {
+  color: var(--crm-info);
+  background: var(--crm-info-fondo);
+}
+
+// ── Tarjetas ─────────────────────────────────────────────────────────────
+
+// Por temperatura y carga por asesora: lado a lado cuando las dos caben con
+// sus columnas fijas (pantallas anchas); si no, una debajo de la otra.
+.resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--crm-e4);
+}
+
+@container leads-sla (min-width: 90rem) {
+  .resumen {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+}
+
+.bloque__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--crm-e3);
+  min-height: 2.5rem;
+  padding: var(--crm-e3) var(--crm-e4);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+.bloque__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+
+  app-icono {
+    display: inline-flex;
+  }
+}
+
+.conteo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  padding: 0.0625rem var(--crm-e2);
+}
+
+.seccion--vencido {
+  border-color: var(--crm-error);
+  border-left-width: 4px;
+}
+
+.seccion--vencido .bloque__titulo {
+  color: var(--crm-error);
+}
+
+.nota {
+  margin: 0;
+  padding: var(--crm-e4);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+// ── Tablas ───────────────────────────────────────────────────────────────
+
+// Sin alto máximo (hay varias tablas en la página: el scroll es el de la
+// página); solo se desplaza de lado si algún día no cupiera.
+.tabla-envoltura {
+  overflow-x: auto;
+}
+
+.tabla--matriz,
+.tabla--carga,
+.tabla--leads {
+  table-layout: fixed;
+
+  thead th,
+  tbody td,
+  tbody th {
+    padding-inline: var(--crm-e3);
+  }
+
+  thead th:first-child,
+  tbody th:first-child {
+    padding-left: var(--crm-e4);
+  }
+
+  // Cabeceras como «Antigüedad media» pueden ir en dos líneas en vez de
+  // ensanchar la columna; una palabra que no cabe se parte con guion en vez
+  // de salirse de la tabla («Sin contacto» a 768 px).
+  thead th {
+    white-space: normal;
+    vertical-align: bottom;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+
+  tbody td,
+  tbody th {
+    overflow: hidden;
+  }
+}
+
+// La matriz no se convierte en tarjetas (es una matriz): en el celular se
+// desplaza de lado dentro de su tarjeta.
+.tabla--matriz {
+  min-width: 40rem;
+
+  .col-temperatura {
+    width: 8rem;
+  }
+
+  .col-dias {
+    width: 7rem;
+  }
+}
+
+.tabla--carga {
+  min-width: 26rem;
+
+  .col-cifra {
+    width: 5.5rem;
+  }
+}
+
+// Lead el resto · Temperatura 7rem · SLA 9.5rem · tiempos 8rem · Asesora 10rem
+// = 42.5rem fijos: a 1366 con el menú abierto el nombre tiene ~21rem.
+.tabla--leads {
+  .col-temperatura {
+    width: 7rem;
+  }
+
+  .col-sla {
+    width: 9.5rem;
+  }
+
+  .col-tiempo {
+    width: 8rem;
+  }
+
+  .col-asesora {
+    width: 10rem;
+  }
+
+  .celda-asesora {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.numero {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.numero--alerta {
+  color: var(--crm-error) !important;
+  font-weight: 700 !important;
+}
+
+.fila-total th,
+.fila-total td {
+  font-weight: 700 !important;
+  color: var(--crm-texto) !important;
+  background: var(--crm-superficie-tenue);
+}
+
+.fila--resaltada th,
+.fila--resaltada td {
+  background: var(--crm-error-fondo);
+}
+
+.recorte {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.lead__enlace {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--crm-acento-fuerte);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.demo {
+  flex: none;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--crm-texto-tenue);
+}
+
+.secundario {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+// ── Insignias de temperatura y SLA ───────────────────────────────────────
+
+// La temperatura con un punto de color delante. Un borde izquierdo de color en una píldora se curvaba y se leía como
+// un paréntesis suelto («( Caliente»).
+.nivel {
+  --color-nivel: var(--crm-borde-fuerte);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.0625rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-superficie-tenue);
+  color: var(--crm-texto);
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--color-nivel);
+  }
+}
+
+// Mismos colores que las columnas del pipeline.
+.nivel--caliente {
+  --color-nivel: var(--crm-error);
+}
+.nivel--tibio {
+  --color-nivel: var(--crm-aviso);
+}
+.nivel--frio {
+  --color-nivel: var(--crm-acento);
+}
+
+// Mismos colores que la etiqueta del SLA en las tarjetas del pipeline.
+.sla {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.0625rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+}
+.sla--a_tiempo {
+  background: var(--crm-exito-fondo);
+  color: var(--crm-exito);
+}
+.sla--por_vencer {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+.sla--vencido,
+.sla--critico {
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+}
+
+// ── Celular: cada lead es una tarjeta ────────────────────────────────────
+//
+// Por debajo de 48rem el nombre quedaría en menos de 6rem. Cada fila pasa a
+// ser una tarjeta: nombre arriba, temperatura y SLA debajo y los tiempos y la
+// asesora con su rótulo (sale de `data-etiqueta`).
+@container leads-sla (max-width: 47.99rem) {
+  .filtros__nota {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .tabla--leads {
+    table-layout: auto;
+
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        'lead lead'
+        'temperatura sla'
+        'entro entro'
+        'contacto contacto'
+        'asesora asesora';
+      align-items: center;
+      gap: var(--crm-e1) var(--crm-e3);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody th,
+    tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0 !important;
+      border-bottom: none;
+    }
+
+    .celda-lead {
+      grid-area: lead;
+      padding-bottom: var(--crm-e1) !important;
+    }
+
+    .celda-temperatura {
+      grid-area: temperatura;
+    }
+
+    .celda-sla {
+      grid-area: sla;
+
+      .secundario {
+        display: inline;
+        margin-left: var(--crm-e2);
+      }
+    }
+
+    [data-antiguedad] {
+      grid-area: entro;
+    }
+
+    [data-ultimo-contacto] {
+      grid-area: contacto;
+    }
+
+    .celda-asesora {
+      grid-area: asesora;
+    }
+
+    // La fila vencida se colorea entera (no celda por celda: en la tarjeta quedaban franjas con blanco entre ellas).
+    tr.fila--resaltada {
+      background: var(--crm-error-fondo);
+    }
+
+    .fila--resaltada th,
+    .fila--resaltada td {
+      background: transparent;
+    }
+
+    // Sin cabecera, cada dato lleva su rótulo delante. `td[data-etiqueta]` pesa más que `tbody td` (que la deja en
+    // bloque): sin eso el rótulo quedaba pegado al valor («Último contactoSin contacto»).
+    tbody td[data-etiqueta] {
+      display: flex;
+      gap: var(--crm-e2);
+      font-size: 0.8125rem;
+      white-space: normal;
+
+      &::before {
+        content: attr(data-etiqueta);
+        flex: none;
+        width: 8.5rem;
+        font-weight: 600;
+        color: var(--crm-texto-tenue);
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+<p class="ia-suave">
+  Elige una conversación y mira, turno por turno, qué recibió la IA, qué consultó, qué decidió y por qué, si la pasó a
+  una asesora y cuánto tardó. Los datos personales van ocultos.
+</p>
+
+<div class="ia-pagina" data-prueba="que-hizo">
+  <section class="crm-tarjeta ia-tarjeta" aria-label="Elegir conversación">
+    <form class="chat__escribir" (submit)="$event.preventDefault(); ver()">
+      <div class="campo">
+        <label class="campo__etiqueta" for="ia-hizo-conv">Número de la conversación en Chatwoot</label>
+        <div class="campo__caja">
+          <input id="ia-hizo-conv" class="campo__input" type="text" inputmode="numeric" placeholder="Por ejemplo: 1024" [value]="conversacion()" (input)="escribir($event)" data-conversacion />
+        </div>
+      </div>
+      <button type="submit" class="ia-boton ia-boton--primario" data-ver [disabled]="cargando() || !conversacion().trim()">{{ cargando() ? 'Buscando…' : 'Ver' }}</button>
+    </form>
+    @if (recientes().length) {
+      <p class="ia-suave">
+        Vistas hace poco:
+        @for (c of recientes(); track c) {
+          <button type="button" class="ia-enlace" (click)="ver(c)">n.º {{ c }}</button>{{ $last ? '' : ' · ' }}
+        }
+      </p>
+    }
+  </section>
+
+  @if (error(); as e) {
+    <p class="ia-banda ia-banda--error" role="alert" data-error><app-icono nombre="error" [tamanoIcono]="16" /><span>{{ e }}</span></p>
+  }
+
+  @if (abierta(); as conv) {
+    @if (turnos().length === 0) {
+      <p class="ia-banda ia-banda--info" data-sin-turnos>
+        <app-icono nombre="informacion" [tamanoIcono]="16" />
+        <span>No hay turnos de la IA guardados para la conversación n.º {{ conv }}. Se guardan como mucho {{ retencion() }} días.</span>
+      </p>
+    } @else {
+      <div class="ia-dos-columnas">
+        <div class="ia-pagina">
+        <section class="crm-tarjeta ia-tarjeta" aria-labelledby="ia-ficha-titulo" data-ficha>
+          <h2 id="ia-ficha-titulo" class="ia-tarjeta__titulo">Lo que sabe del cliente</h2>
+          @if (!veValores()) {
+            <p class="ia-banda ia-banda--info" data-ficha-oculta>
+              <app-icono nombre="candado" [tamanoIcono]="16" />
+              <span>{{ persona() ? 'Los datos personales están ocultos: necesitas permiso para ver los datos de leads o clientes.' : 'Los valores no se muestran: solo qué datos tiene y cuáles faltan, según los turnos.' }}</span>
+            </p>
+          }
+          @if (errorFicha(); as e) { <p class="campo__error" role="alert">{{ e }}</p> }
+          <ul class="ia-lista">
+            @for (f of filasFicha(); track f.campo) {
+              <li class="ia-fila" [attr.data-campo-ficha]="f.campo" [attr.data-estado]="f.estado">
+                <span class="ia-fila__cuerpo">
+                  <span class="ia-fila__titulo">
+                    {{ f.nombre }}
+                    <span class="ia-chip ficha__estado" [class.ia-chip--exito]="f.estado === 'tiene'" [class.ia-chip--aviso]="f.estado === 'falta'" [class.ia-chip--error]="f.estado === 'no_valido'">{{ textoEstado(f.estado) }}</span>
+                  </span>
+                  @if (f.estado !== 'falta') {
+                    <span class="ia-fila__resumen" data-valor>{{ veValores() ? f.valor : '••••••' }}</span>
+                  }
+                  @if (f.mensaje) { <span class="ia-fila__resumen ia-fila__resumen--libre">{{ f.mensaje }}</span> }
+                  @if (f.origen) {
+                    <span class="ia-fila__resumen ia-fila__resumen--libre">
+                      {{ f.origen }}
+                      @if (f.turnoId && horaDe(f.turnoId)) {
+                        en el <button type="button" class="ia-enlace" [attr.data-ir-turno]="f.turnoId" (click)="irATurno(f.turnoId)">turno de las {{ horaDe(f.turnoId) }}</button>
+                      }
+                    </span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+        <!-- : para quién es la cita (beneficiario). -->
+        <app-para-quien-ia [conversacion]="conv" [campos]="campos()" />
+        </div>
+
+        <section class="ia-pagina" aria-label="Turnos de la IA" data-turnos>
+          <p class="ia-suave">{{ turnos().length }} {{ turnos().length === 1 ? 'turno' : 'turnos' }} en la conversación n.º {{ conv }}, del más antiguo al más reciente.</p>
+          @for (t of turnosOrdenados(); track t.turnoId) {
+            <div [class.ia-fila--activa]="elegido() === t.turnoId">
+              <app-traza-ia [traza]="t" [nombresCampos]="nombresCampos()" />
+            </div>
+          }
+          @if (siguiente()) {
+            <button type="button" class="ia-boton ia-boton--suave" (click)="verAnteriores()">Ver turnos anteriores</button>
+          }
+        </section>
+      </div>
+    }
+  }
+</div>

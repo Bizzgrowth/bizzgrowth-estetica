@@ -1,0 +1,22 @@
+<div class="aviso-inactividad">
+  <span class="aviso-inactividad__icono" aria-hidden="true">
+    <app-icono nombre="reloj" [tamanoIcono]="22" />
+  </span>
+
+  <h2 class="aviso-inactividad__titulo" mat-dialog-title>¿Sigues ahí?</h2>
+
+  <mat-dialog-content>
+    <!-- Sin `aria-live`: el lector lee el texto una vez al abrirse el aviso
+         (es su descripción); anunciar cada segundo lo haría inservible. -->
+    <p class="aviso-inactividad__texto" id="aviso-inactividad-texto" data-texto>
+      Por seguridad, tu sesión se cerrará en
+      <strong class="aviso-inactividad__cuenta crm-cifra" data-segundos>{{ segundos() }} s</strong>
+      por inactividad.
+    </p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button matButton type="button" (click)="salir()" data-cerrar-sesion>Cerrar sesión</button>
+    <button matButton="filled" type="button" cdkFocusInitial (click)="seguir()" data-seguir>Seguir trabajando</button>
+  </mat-dialog-actions>
+</div>

@@ -1,0 +1,52 @@
+<!-- Vista Año: los 12 meses en miniatura con el mapa de calor. El nombre del
+     mes y cualquiera de sus días abren la vista Mes de ese mes. Al pasar el
+     mouse o enfocar un día sale «14 de marzo: 6 citas». -->
+<div class="ano" data-ano>
+  <div class="ano__meses">
+    @for (m of meses(); track m.clave) {
+      <section class="ano__mes" [attr.data-mes]="m.clave">
+        <button type="button" class="ano__titulo" data-abrir-mes [attr.aria-label]="m.etiqueta" (click)="elegirMes.emit(m.clave)">
+          <span class="ano__nombre">{{ m.nombre }}</span>
+          <span class="ano__total crm-cifra" data-total-mes>{{ m.citas }} {{ m.citas === 1 ? 'cita' : 'citas' }}</span>
+        </button>
+        <div class="ano__semana" aria-hidden="true">
+          @for (l of iniciales; track $index) {
+            <span>{{ l }}</span>
+          }
+        </div>
+        <div class="ano__dias" role="group" [attr.aria-label]="m.nombre + ' de ' + anio()">
+          @for (d of m.dias; track d.fecha) {
+            <button
+              type="button"
+              class="ano__dia"
+              [class.ano__dia--hoy]="d.esHoy"
+              [class.ano__dia--derecha]="d.derecha"
+              [style.grid-column-start]="d.numero === 1 ? d.columna : null"
+              [attr.data-fecha]="d.fecha"
+              [attr.data-nivel]="d.nivel"
+              [attr.data-detalle]="d.detalle"
+              [attr.aria-label]="d.etiqueta"
+              [attr.aria-current]="d.esHoy ? 'date' : null"
+              [attr.tabindex]="d.fecha === tabulable() ? 0 : -1"
+              (click)="elegirMes.emit(m.clave)"
+              (focus)="alEnfocar(d.fecha)"
+              (keydown)="alTecla($event, d.fecha)"
+            ></button>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <!-- Leyenda: del día sin citas (sin color) al más ocupado del año. -->
+  <div class="ano__leyenda" data-leyenda-calor>
+    <span>Menos</span>
+    <span class="ano__escala" aria-hidden="true">
+      @for (n of nivelesLeyenda; track n) {
+        <span class="ano__muestra" [attr.data-nivel]="n"></span>
+      }
+    </span>
+    <span>Más</span>
+    <span class="ano__nota">· Cada cuadrito es un día, comparado con el más ocupado del año.</span>
+  </div>
+</div>

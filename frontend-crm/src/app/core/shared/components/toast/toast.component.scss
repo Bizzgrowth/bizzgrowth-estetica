@@ -1,0 +1,182 @@
+@use 'settings/utils' as util;
+
+// Aviso emergente.
+//
+// Va abajo a la derecha, pegado a la esquina. Abajo a la izquierda tapaba el
+// pie del menú lateral (el nombre y el rol de quien trabaja); a la derecha
+// queda sobre el contenido, lejos del menú.
+//
+// Se pinta en la capa superior del navegador (popover, `ToastComponent`): así
+// queda encima de un diálogo o un panel lateral abierto, que también van ahí.
+// Sin popover, manda `--crm-capa-aviso`. `inset`, `margin` y `overflow`
+// anulan lo que el navegador le pone a un popover (centrado en la ventana).
+.toast-container {
+  position: fixed;
+  inset: auto var(--crm-e4) var(--crm-e4) auto;
+  z-index: var(--crm-capa-aviso);
+  margin: 0;
+  overflow: visible;
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+
+  // Más estrecho que antes (344–420px): un aviso de una línea no necesita
+  // ocupar medio ancho de pantalla para leerse.
+  min-width: util.px-to-rem(260px);
+  max-width: util.px-to-rem(360px);
+  padding: var(--crm-e3);
+
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  border-radius: var(--crm-radio-m);
+  box-shadow: var(--crm-sombra-l);
+
+  // Entra deslizándose desde el borde, que es de donde viene.
+  animation: toast-entra 160ms ease-out;
+
+  .message {
+    flex: 1;
+    min-width: 0;
+    padding-top: 1px;
+    word-break: break-word;
+  }
+
+  // Botón de cerrar: una «X» de verdad. Antes era la palabra «Cerrar», que
+  // ocupaba más que el propio mensaje en los avisos cortos.
+  .close-button,
+  .close-button--text {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: -1px -1px 0 0;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: none;
+    border-radius: var(--crm-radio-s);
+    opacity: 0.7;
+    cursor: pointer;
+    transition: opacity 120ms ease, background-color 120ms ease;
+
+    &:hover {
+      opacity: 1;
+      background-color: rgb(0 0 0 / 12%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 1px;
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes toast-entra {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Con movimiento reducido el aviso aparece sin desplazarse.
+@media (prefers-reduced-motion: reduce) {
+  .toast-container {
+    animation: none;
+  }
+}
+
+// Variantes. Los colores salen de las variables del CRM para que un aviso no
+// introduzca tonos que no existen en el resto del panel.
+// El borde toma el color del texto con transparencia: así cada variante se
+// delimita sola sin tener que declarar un tono de borde por estado.
+.toast-success {
+  color: var(--crm-exito);
+  background-color: var(--crm-exito-fondo);
+  border: 1px solid color-mix(in srgb, var(--crm-exito) 28%, transparent);
+}
+
+.toast-error {
+  color: var(--crm-error);
+  background-color: var(--crm-error-fondo);
+  border: 1px solid color-mix(in srgb, var(--crm-error) 28%, transparent);
+}
+
+.toast-warning {
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+  border: 1px solid color-mix(in srgb, var(--crm-aviso) 28%, transparent);
+}
+
+.toast-info {
+  color: var(--crm-info);
+  background-color: var(--crm-info-fondo);
+  border: 1px solid color-mix(in srgb, var(--crm-info) 28%, transparent);
+}
+
+// Con título el aviso crece hacia abajo y el mensaje se alinea bajo el texto,
+// no bajo el icono.
+.toast--with-title {
+  flex-direction: column;
+  gap: var(--crm-e2);
+
+  .toast-top {
+    display: flex;
+    flex-direction: column;
+    gap: var(--crm-e1);
+    width: 100%;
+  }
+
+  .toast-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--crm-e2);
+    width: 100%;
+
+    .toast-title {
+      flex: 1;
+      font-weight: 600;
+    }
+  }
+
+  .message {
+    padding-left: util.px-to-rem(28px);
+  }
+}
+
+// Posiciones alternativas. Cada una fija las cuatro anclas para que no quede
+// ningún `bottom`/`left` del caso por defecto arrastrándose.
+.toast-pos--top-left {
+  top: var(--crm-e4);
+  right: auto;
+  bottom: auto;
+  left: var(--crm-e4);
+}
+
+.toast-pos--top-right {
+  top: var(--crm-e4);
+  right: var(--crm-e4);
+  bottom: auto;
+  left: auto;
+}
+
+.toast-pos--bottom-right {
+  top: auto;
+  right: var(--crm-e4);
+  bottom: var(--crm-e4);
+  left: auto;
+}
+
+.toast-pos--bottom-left {
+  top: auto;
+  right: auto;
+  bottom: var(--crm-e4);
+  left: var(--crm-e4);
+}

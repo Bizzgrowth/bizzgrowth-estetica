@@ -1,0 +1,108 @@
+<!-- Vista «Equipos» del Pipeline: los equipos y sus personas, y las asesoras en Chatwoot. -->
+@if (fallo(); as mensaje) {
+  <section class="crm-tarjeta">
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      titulo="No pudimos cargar los equipos"
+      [descripcion]="mensaje"
+      textoAccion="Reintentar"
+      (accion)="cargar()"
+    />
+  </section>
+} @else if (cargando()) {
+  <app-cargando-marca texto="Cargando los equipos…" />
+} @else {
+  <div class="eq" appAparecer>
+    <!-- ── Equipos ── -->
+    <section class="crm-tarjeta eq-seccion" aria-labelledby="eq-equipos-titulo" data-prueba="equipos">
+      <header class="eq-seccion__cabecera">
+        <div class="eq-seccion__texto">
+          <h2 class="eq-seccion__titulo" id="eq-equipos-titulo">Equipos</h2>
+          <p class="eq-seccion__ayuda">
+            El área de un equipo no se cambia después: si hace falta otra, crea otro equipo. Un equipo no se borra, se desactiva. Quién ve cada pipeline se elige al editar el pipeline («⋯» en el tablero).
+          </p>
+        </div>
+      </header>
+
+      <div class="eq-equipos">
+        @for (equipo of equipos(); track equipo.id) {
+          <!-- QA #10: un solo formulario y un solo «Guardar» por equipo (nombre, activo y personas juntos). -->
+          <article class="eq-equipo" data-prueba="equipo" [attr.data-equipo]="equipo.id" [class.eq-equipo--inactivo]="!equipo.activo">
+            <form class="eq-equipo__datos" data-prueba="equipo-formulario" (submit)="guardarEquipo(equipo, $event)">
+              <div class="crm-form-rejilla eq-equipo__campos">
+                <div class="campo eq-equipo__nombre">
+                  <label class="campo__etiqueta" [for]="'eq-nombre-' + equipo.id">Nombre</label>
+                  <div class="campo__caja">
+                    <input [id]="'eq-nombre-' + equipo.id" class="campo__control" name="nombre" maxlength="80" required autocomplete="off" [value]="equipo.nombre" />
+                  </div>
+                </div>
+                <div class="campo eq-equipo__area">
+                  <span class="campo__etiqueta">Área</span>
+                  <span class="eq-area">{{ nombreArea[equipo.area] }} · {{ queTrabaja(equipo.area) }}</span>
+                </div>
+              </div>
+
+              <fieldset class="eq-casillas eq-equipo__personas" data-prueba="miembros">
+                <legend class="eq-casillas__titulo">Personas del equipo</legend>
+                <div class="eq-casillas__lista">
+                  @for (persona of candidatos(); track persona.usuarioId) {
+                    <label class="eq-casilla">
+                      <input type="checkbox" name="usuario" [value]="persona.usuarioId" [checked]="esMiembro(equipo, persona.usuarioId)" />
+                      <span>{{ persona.nombre }}</span>
+                    </label>
+                  } @empty {
+                    <p class="eq-nota">No hay personas usuarias activas en la cuenta.</p>
+                  }
+                </div>
+              </fieldset>
+
+              <div class="crm-form-acciones">
+                <label class="eq-check crm-form-acciones__aparte">
+                  <input type="checkbox" name="activo" [checked]="equipo.activo" />
+                  Activo
+                </label>
+                <button matButton="filled" type="submit" data-prueba="guardar-equipo" [disabled]="guardando() === equipo.id">Guardar</button>
+              </div>
+            </form>
+          </article>
+        } @empty {
+          <p class="eq-nota eq-nota--caja" data-prueba="sin-equipos">
+            <app-icono nombre="informacion" [tamanoIcono]="16" />
+            <span>No hay equipos. Mientras un pipeline no tenga equipos, lo ve todo el que tiene acceso al Pipeline.</span>
+          </p>
+        }
+      </div>
+
+      <form class="eq-nuevo" data-prueba="nuevo-equipo" (submit)="crearEquipo($event)">
+        <h3 class="eq-nuevo__titulo">Nuevo equipo</h3>
+        <div class="eq-nuevo__campos crm-form-rejilla">
+          <div class="campo">
+            <label class="campo__etiqueta" for="eq-nuevo-nombre">Nombre</label>
+            <div class="campo__caja">
+              <input id="eq-nuevo-nombre" class="campo__control" name="nombre" maxlength="80" required autocomplete="off" />
+            </div>
+          </div>
+          <div class="campo">
+            <label class="campo__etiqueta" for="eq-nuevo-area">Área</label>
+            <div class="campo__caja">
+              <app-selector id="eq-nuevo-area" class="campo__control campo__control--select" name="area">
+                @for (area of areas; track area) {
+                  <app-opcion [value]="area">{{ nombreArea[area] }} · {{ queTrabaja(area) }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        </div>
+        <div class="crm-form-acciones">
+          <button matButton="filled" type="submit">
+            <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Crear equipo</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ── Asesoras en Chatwoot: de aquí sale la asesora de cada lead ── -->
+    <app-asesoras-chatwoot />
+  </div>
+}

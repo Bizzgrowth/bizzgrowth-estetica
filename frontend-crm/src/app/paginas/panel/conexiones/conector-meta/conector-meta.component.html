@@ -1,0 +1,179 @@
+<div class="cm-filas">
+  <!-- Paso 1: la app de Meta del negocio -->
+  <app-fila-conector
+    clave="meta-app"
+    titulo="App de Meta"
+    [estado]="estadoApp()"
+    [resumen]="resumenApp()"
+    [pasos]="PASOS.metaApp"
+    [configurable]="puedeEditar()"
+    [textoAbrir]="app().configurada ? 'Editar' : 'Configurar'"
+    [puedeProbar]="app().configurada && puedeEditar()"
+    [probando]="probandoApp()"
+    [resultado]="resultadoApp()"
+    (probar)="probarApp()"
+    [(abierta)]="appAbierta"
+  >
+    <app-icono logo nombre="conexiones" [tamanoIcono]="22" />
+    <span etiqueta class="cm-paso">Paso 1</span>
+
+    <div panel>
+      <form class="formulario" novalidate data-prueba="cm-app-form" (submit)="$event.preventDefault(); guardarApp()">
+        <p class="formulario__texto">
+          Los dos datos están en Mis apps de Meta › la app del negocio › Configuración › Básica.
+          <a class="cm-enlace" href="https://developers.facebook.com/apps" target="_blank" rel="noopener noreferrer">Abrir Mis apps de Meta</a>
+        </p>
+        <div class="campo" [class.campo--error]="(!!appId().trim() && !appIdValido()) || !!erroresApp()['appId']">
+          <div class="campo__cabeza">
+            <label class="campo__etiqueta" for="cm-app-id">Identificador de la app (App ID)</label>
+            <app-ayuda tema="el identificador de la app" [texto]="AYUDAS.appIdMeta" />
+          </div>
+          <div class="campo__caja">
+            <input
+              id="cm-app-id"
+              class="campo__control"
+              data-prueba="cm-app-id"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              [placeholder]="app().appIdFinal ? 'Termina en ' + app().appIdFinal : 'Solo números'"
+              [value]="appId()"
+              (input)="appId.set($any($event.target).value)"
+            />
+          </div>
+          @if (erroresApp()['appId']; as m) {
+            <p class="campo__error">{{ m }}</p>
+          } @else if (appId().trim() && !appIdValido()) {
+            <p class="campo__error">El identificador de la app son solo números.</p>
+          }
+        </div>
+        <app-campo-secreto
+          id="cm-app-secret"
+          etiqueta="Clave secreta de la app (App Secret)"
+          campo="app-secret"
+          placeholder="Pégala aquí"
+          pista="Se guarda cifrada y no se vuelve a mostrar."
+          [ayuda]="AYUDAS.appSecretMeta"
+          [guardada]="app().configurada"
+          [error]="erroresApp()['appSecret'] ?? ''"
+          [(valor)]="appSecret"
+        />
+        @if (erroresApp()['general']; as m) {
+          <p class="campo__error campo--ancho" data-prueba="cm-app-error">{{ m }}</p>
+        }
+        @if (app().webhook; as w) {
+          <div class="cm-avisos campo--ancho" data-prueba="cm-avisos">
+            <p class="formulario__texto">
+              En la app de Meta, en los avisos («Webhooks») de «Page» y de «Instagram», pega esta dirección y este texto de verificación y pulsa «Verificar y guardar».
+            </p>
+            <div class="cm-copiar">
+              <span class="cm-copiar__etiqueta">Dirección</span>
+              <code class="cm-copiar__valor" data-prueba="cm-webhook-url">{{ w.url ?? 'Sin dirección: falta configurar la dirección web del CRM. Eso lo hacemos nosotros.' }}</code>
+              @if (w.url) {
+                <button type="button" class="lc-accion" (click)="copiar(w.url, 'La dirección')">Copiar</button>
+              }
+            </div>
+            <div class="cm-copiar">
+              <span class="cm-copiar__etiqueta">Texto de verificación</span>
+              <code class="cm-copiar__valor" data-prueba="cm-webhook-token">{{ w.tokenVerificacion }}</code>
+              <button type="button" class="lc-accion" (click)="copiar(w.tokenVerificacion, 'El texto')">Copiar</button>
+            </div>
+            <p class="formulario__texto" data-prueba="cm-app-chatwoot">{{ textoChatwoot() }}</p>
+          </div>
+        }
+        <div class="formulario__acciones">
+          @if (app().configurada) {
+            <button matButton type="button" class="cm-desconectar" data-prueba="cm-app-desconectar" [disabled]="quitandoApp() || guardandoApp()" (click)="desconectarApp()">
+              {{ quitandoApp() ? 'Desconectando…' : 'Desconectar' }}
+            </button>
+          }
+          <button matButton type="button" [disabled]="guardandoApp()" (click)="cancelarApp()">Cancelar</button>
+          <button matButton="filled" type="submit" data-prueba="cm-app-guardar" [disabled]="!puedeGuardarApp()">{{ guardandoApp() ? 'Guardando…' : 'Guardar' }}</button>
+        </div>
+      </form>
+    </div>
+  </app-fila-conector>
+
+  <!-- Paso 2: las páginas de Facebook y las cuentas de Instagram -->
+  @for (canal of CANALES; track canal) {
+    <app-fila-conector
+      [clave]="canal"
+      [titulo]="NOMBRE[canal].red"
+      [estado]="estadoDe(canal)"
+      [uso]="usoDe(canal)"
+      [resumen]="resumenDe(canal)"
+      [pasos]="PASOS[canal]"
+      [configurable]="puedeEditar()"
+      [textoAbrir]="NOMBRE[canal].conectar"
+      [razonAbrir]="app().configurada ? '' : 'Primero configura la app de Meta (paso 1).'"
+      [abierta]="abierto() === canal"
+      (abiertaChange)="alternar(canal, $event)"
+    >
+      <app-logo-canal logo [canal]="canal" [tamano]="28" />
+
+      @if (cuentasDe(canal).length) {
+        <ul class="lc-lista" [attr.data-prueba]="'cm-lista-' + canal" [attr.aria-label]="'Cuentas de ' + NOMBRE[canal].red">
+          @for (c of cuentasDe(canal); track c.id) {
+            <li class="lc-fila" data-prueba="cm-cuenta" [attr.data-cuenta]="c.id">
+              <div class="lc-datos">
+                <p class="lc-nombre">{{ c.nombre }}</p>
+                <div class="lc-chips">
+                  <span class="lc-chip" [class.lc-chip--ok]="conectada(c)" [class.lc-chip--aviso]="!conectada(c)" data-prueba="cm-estado">{{ TEXTO_ESTADO[c.estado] }}</span>
+                  @if (c.bandejaId !== null) {
+                    <span class="lc-chip">Mensajes en Chatwoot</span>
+                  }
+                  @if (c.claveTermina) {
+                    <span class="lc-chip">Clave ••••{{ c.claveTermina }}</span>
+                  }
+                  @if (c.origen === 'chatwoot') {
+                    <span class="lc-chip">Conectada en Chatwoot</span>
+                  }
+                  <span class="lc-chip" [class.lc-chip--ok]="c.ia.encendida === true" data-prueba="cm-ia">{{ textoIa(c) }}</span>
+                </div>
+                @if (c.motivo) {
+                  <p class="lc-nota" data-prueba="cm-motivo">{{ c.motivo }}</p>
+                }
+              </div>
+              @if (puedeEditar()) {
+                <div class="lc-lado">
+                  <div class="lc-acciones">
+                    <button type="button" class="lc-accion lc-accion--peligro" data-prueba="cm-quitar" [disabled]="quitando() === c.id" (click)="quitar(c)">
+                      {{ quitando() === c.id ? 'Quitando…' : 'Quitar' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      <div panel>
+        @if (app().configurada) {
+          <form class="formulario" novalidate data-prueba="cm-form" (submit)="$event.preventDefault(); conectar(canal)">
+            @if (canal === 'instagram') {
+              <p class="formulario__texto">Instagram usa la clave de la página de Facebook a la que está vinculada la cuenta.</p>
+            }
+            @if (canal === 'facebook') {
+              <p class="formulario__texto">Sirve la clave de la página o la de tu usuario: el CRM la cambia por una de la página que no vence.</p>
+            }
+            <app-campo-secreto
+              class="campo--ancho"
+              [id]="'cm-token-' + canal"
+              etiqueta="Clave de acceso de la página"
+              campo="token"
+              placeholder="Pégala aquí"
+              [ayuda]="AYUDAS.clavePagina"
+              [error]="errorToken()"
+              [(valor)]="token"
+            />
+            <div class="formulario__acciones">
+              <button matButton type="button" [disabled]="conectando()" (click)="alternar(canal, false)">Cancelar</button>
+              <button matButton="filled" type="submit" data-prueba="cm-conectar" [disabled]="conectando() || !token().trim()">{{ conectando() ? 'Conectando…' : NOMBRE[canal].conectar }}</button>
+            </div>
+          </form>
+        }
+      </div>
+    </app-fila-conector>
+  }
+</div>

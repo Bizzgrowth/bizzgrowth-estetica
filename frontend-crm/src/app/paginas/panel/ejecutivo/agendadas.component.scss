@@ -1,0 +1,225 @@
+// «Agendadas hoy» en Supervisión, con el aspecto de las otras tarjetas. Medidas en rem y %: en estrecho, cada fila de la
+// tabla se apila como una ficha con su rótulo a la izquierda.
+@use '../leads/campo';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ag {
+  overflow: hidden;
+}
+
+.ag__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+}
+
+.ag__textos {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.ag__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.ag__ayuda {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.ag__definicion summary {
+  margin-top: 0.125rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+}
+
+.ag__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) var(--crm-e3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  background: none;
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: 0.5rem;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+// Los cuatro filtros: todos en una fila si caben, si no dos por fila (nunca tres y uno solo debajo, ni una columna
+// vacía a la derecha); en el celular, uno por fila.
+.ag__filtros {
+  padding: var(--crm-e3) var(--crm-e5) var(--crm-e4);
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 30rem) {
+  .ag__filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .ag__filtros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ag__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e4) var(--crm-e5);
+
+  > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+.ag__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.ag__cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+}
+
+.ag__cifra {
+  display: flex;
+  flex-direction: column;
+  padding: var(--crm-e3);
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: 0.5rem;
+
+  dt {
+    order: 2;
+    font-size: 0.8125rem;
+    color: var(--crm-texto-tenue);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .crm-cifra {
+    order: 1;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .ag__nota {
+    order: 3;
+  }
+}
+
+.ag__reparto {
+  display: block;
+  max-width: 40rem;
+}
+
+.ag__nota {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+  overflow-wrap: anywhere;
+}
+
+.ag__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+
+  th {
+    text-align: left;
+    font-weight: 700;
+    color: var(--crm-texto-tenue);
+    padding: var(--crm-e2);
+    border-bottom: 0.0625rem solid var(--crm-borde-suave);
+  }
+
+  td {
+    padding: var(--crm-e2);
+    vertical-align: top;
+    border-bottom: 0.0625rem solid var(--crm-borde-suave);
+    overflow-wrap: anywhere;
+  }
+}
+
+.ag__cliente {
+  font-weight: 600;
+}
+
+// La hora y la línea son cortas: en una sola línea se leen de un vistazo.
+.ag__corta {
+  white-space: nowrap;
+}
+
+// En estrecho la tabla deja de serlo: cada agendamiento es una ficha y cada dato lleva su rótulo.
+@media (max-width: 56rem) {
+  .ag__tabla {
+    thead {
+      position: absolute;
+      width: 0.0625rem;
+      height: 0.0625rem;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    tr {
+      padding: var(--crm-e2) 0;
+      border-bottom: 0.0625rem solid var(--crm-borde-suave);
+    }
+
+    td {
+      display: grid;
+      grid-template-columns: minmax(6.5rem, 35%) 1fr;
+      gap: var(--crm-e2);
+      padding: 0.25rem 0;
+      border: 0;
+      white-space: normal;
+
+      &::before {
+        content: attr(data-etiqueta);
+        font-weight: 600;
+        color: var(--crm-texto-tenue);
+      }
+    }
+  }
+}

@@ -1,0 +1,139 @@
+<h2 mat-dialog-title class="titulo">{{ 'PAGOS.FORM.TITULO' | translate }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="formulario" class="formulario" novalidate>
+    @if (errorGeneral()) {
+      <p class="formulario__error" role="alert">
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>{{ errorGeneral() }}</span>
+      </p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'AGENDA.CREAR.CLIENTE' | translate }}</mat-label>
+      <span matTextPrefix class="prefijo-icono">
+        <app-icono nombre="buscar" [tamanoIcono]="18" />
+      </span>
+      <input
+        matInput
+        formControlName="busqueda"
+        [matAutocomplete]="listado"
+        (input)="alEscribir(formulario.controls.busqueda.value)"
+        [placeholder]="'CLIENTES.BUSCAR_PLACEHOLDER' | translate"
+        autocomplete="off"
+      />
+      <mat-autocomplete #listado="matAutocomplete">
+        @for (cliente of resultados(); track cliente.id) {
+          <mat-option [value]="nombre(cliente)" (onSelectionChange)="elegir(cliente)">
+            <span class="opcion">
+              <span class="opcion__nombre">{{ nombre(cliente) }}</span>
+              <span class="opcion__dato crm-cifra">{{ telefono(cliente.telefono) }}</span>
+            </span>
+          </mat-option>
+        }
+      </mat-autocomplete>
+      <mat-hint>{{ 'AGENDA.CREAR.BUSCAR_AYUDA' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <div class="rejilla">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'PAGOS.CONCEPTO' | translate }}</mat-label>
+        <input matInput formControlName="concepto" autocomplete="off" [attr.maxlength]="conceptoMax" />
+        @if (invalido('concepto')) {
+          <mat-error>{{ 'PAGOS.FORM.CONCEPTO_INVALIDO' | translate }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'PAGOS.FORM.MONTO' | translate }}</mat-label>
+        <input matInput type="number" formControlName="montoCop" min="1" [attr.max]="montoMax" step="1" />
+        <mat-hint>{{ montoLegible() }}</mat-hint>
+        @if (invalido('montoCop')) {
+          <mat-error>{{ 'PAGOS.FORM.MONTO_INVALIDO' | translate }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    @if (ordenes().length) {
+      <!-- La orden a la que va el abono: al validarlo, baja su saldo. -->
+      <div class="orden-cobro">
+        <label class="orden-cobro__etiqueta" for="nuevo-pago-orden">Abonar a la orden (opcional)</label>
+        <select id="nuevo-pago-orden" class="orden-cobro__campo" [value]="ordenId()" (change)="ordenId.set($any($event.target).value)" data-campo="ordenId">
+          <option value="">Sin orden</option>
+          @for (o of ordenes(); track o.id) {
+            <option [value]="o.id" [selected]="o.id === ordenId()">{{ textoOrden(o) }}</option>
+          }
+        </select>
+        @if (efectoOrden(); as efecto) {
+          <p class="orden-cobro__efecto" data-efecto-orden>{{ efecto }}</p>
+        }
+      </div>
+    }
+
+    @if (reservas().length) {
+      <!-- El abono que pidió la IA para una cita lejana: al validar este pago, la reserva queda confirmada. -->
+      <div class="orden-cobro">
+        <label class="orden-cobro__etiqueta" for="nuevo-pago-reserva">Abono de una cita que agendó la IA</label>
+        <select id="nuevo-pago-reserva" class="orden-cobro__campo" [value]="reservaIaId()" (change)="elegirReserva($any($event.target).value)" data-campo="reservaIaId">
+          <option value="">No es el abono de una cita</option>
+          @for (r of reservas(); track r.id) {
+            <option [value]="r.id" [selected]="r.id === reservaIaId()">{{ textoReserva(r) }}</option>
+          }
+        </select>
+        @if (reservaIaId()) {
+          <p class="orden-cobro__efecto" data-efecto-reserva>Cuando alguien valide este pago con su comprobante, la cita queda confirmada.</p>
+        }
+      </div>
+    }
+
+    <!-- Comprobante opcional: si se adjunta, el pago entra a la cola de
+         validación, pero NO queda aprobado. -->
+    <div class="comprobante">
+      <p class="comprobante__titulo">{{ 'PAGOS.FORM.COMPROBANTE' | translate }}</p>
+
+      @if (comprobante(); as adjunto) {
+        <div class="comprobante__adjunto">
+          <app-icono nombre="documento" [tamanoIcono]="18" />
+          <span class="comprobante__nombre">{{ adjunto.nombre }}</span>
+          <button matIconButton type="button" (click)="quitarComprobante()"
+            [attr.aria-label]="'PAGOS.FORM.QUITAR' | translate">
+            <app-icono nombre="cerrar" [tamanoIcono]="18" />
+          </button>
+        </div>
+        <p class="comprobante__aviso">
+          <app-icono nombre="informacion" [tamanoIcono]="16" />
+          <span>{{ 'PAGOS.FORM.AVISO_VALIDACION' | translate }}</span>
+        </p>
+      } @else {
+        <label class="comprobante__selector">
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            (change)="elegirArchivo($event)"
+            hidden
+          />
+          <span class="comprobante__boton">
+            <app-icono nombre="mas" [tamanoIcono]="18" />
+            {{ 'PAGOS.FORM.ADJUNTAR' | translate }}
+          </span>
+        </label>
+        <p class="comprobante__ayuda">{{ 'PAGOS.FORM.FORMATOS' | translate }}</p>
+      }
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">{{ 'APP.CANCELAR' | translate }}</button>
+  <button
+    matButton="filled"
+    type="button"
+    [disabled]="guardando() || !seleccionado()"
+    (click)="guardar()"
+  >
+    @if (guardando()) {
+      <mat-spinner diameter="18" />
+    }
+    <span>{{ 'APP.GUARDAR' | translate }}</span>
+  </button>
+</mat-dialog-actions>

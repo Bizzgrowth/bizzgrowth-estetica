@@ -1,0 +1,123 @@
+// «Nuevo mensaje automático»: controles nativos, una sola columna que fluye; el cuerpo se desplaza si no cabe.
+
+.titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.mat-mdc-dialog-content.ma {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  max-height: calc(94vh - 10rem);
+}
+
+.aviso,
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.aviso {
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+}
+
+.nota {
+  color: var(--crm-texto-suave);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+
+  input,
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--crm-control-alto);
+    padding: var(--crm-e2);
+    border: 1px solid var(--crm-borde);
+    border-radius: var(--crm-radio-m);
+    background: var(--crm-superficie);
+    color: var(--crm-texto);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.campo__etiqueta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.campo__pista {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.modos,
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opcion {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+
+  input {
+    flex: none;
+    margin-top: 0.2rem;
+  }
+}
+
+.previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+.previa__titulo {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.previa__texto {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-titulo);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-error);
+}

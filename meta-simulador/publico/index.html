@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Simulador WhatsApp · datos ficticios</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <div class="aviso" role="note">
+    <strong>SIMULADOR — datos ficticios.</strong>
+    <span>No es WhatsApp: nada sale a Meta ni a una persona real. Lo que escribas llega a Chatwoot como si fuera un cliente.</span>
+  </div>
+
+  <div class="app" id="app" data-vista="lista">
+    <aside class="lista" aria-label="Clientes de prueba">
+      <header class="cab">
+        <div class="cab-texto">
+          <strong id="negocio">Cargando…</strong>
+          <small id="numero"></small>
+        </div>
+      </header>
+      <ul id="clientes" class="clientes"></ul>
+      <p class="nota">Siempre las mismas cinco clientes ficticias: así las pruebas reutilizan sus contactos en Chatwoot y sus leads en el CRM.</p>
+      <footer class="pie">
+        <button type="button" id="ver-trazas" class="enlace">Trazas</button>
+        <button type="button" id="borrar" class="enlace peligro">Borrar conversaciones</button>
+        <small id="ttl"></small>
+      </footer>
+    </aside>
+
+    <main class="chat">
+      <header class="cab">
+        <button type="button" class="volver" id="volver" aria-label="Volver a la lista">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="avatar" id="chat-avatar" aria-hidden="true"></div>
+        <div class="cab-texto">
+          <strong id="chat-nombre">Elige un cliente</strong>
+          <small id="chat-tel">Escribes en su nombre; responde el negocio desde Chatwoot.</small>
+        </div>
+      </header>
+
+      <section id="mensajes" class="mensajes" aria-live="polite" aria-label="Conversación"></section>
+
+      <form id="escribir" class="escribir" autocomplete="off">
+        <div class="adjuntar">
+          <button type="button" id="clip" class="icono" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-adjuntos" title="Adjuntar un archivo de muestra">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5v9a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v10a1.5 1.5 0 0 1-3 0V6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div id="menu-adjuntos" class="menu" role="menu" hidden></div>
+        </div>
+        <input id="texto" maxlength="4096" placeholder="Mensaje o pie del adjunto" aria-label="Mensaje">
+        <button type="submit" id="enviar" class="icono enviar" aria-label="Enviar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12 3.5 13.9z" fill="currentColor"/></svg>
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <div id="aviso-error" class="toast" role="alert" hidden></div>
+
+  <dialog id="dlg-trazas" aria-labelledby="titulo-trazas">
+    <form method="dialog">
+      <h2 id="titulo-trazas">Trazas (últimas 300)</h2>
+      <p>Cada llamada de Chatwoot a la API simulada y cada webhook enviado a Chatwoot.</p>
+      <pre id="trazas"></pre>
+      <button type="submit">Cerrar</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

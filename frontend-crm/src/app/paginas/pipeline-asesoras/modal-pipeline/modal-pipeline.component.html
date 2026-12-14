@@ -1,0 +1,493 @@
+<header class="mp-cabecera">
+  <div>
+    <h2 class="mp-cabecera__titulo" mat-dialog-title>{{ esEdicion ? 'Editar pipeline' : 'Nuevo pipeline' }}</h2>
+    <p class="mp-cabecera__ayuda">
+      {{ esEdicion ? 'Cada cambio se guarda al momento.' : 'Ponle nombre, elige el equipo y arma sus etapas. Se crea todo de una vez.' }}
+    </p>
+  </div>
+  <button matIconButton type="button" class="accion" aria-label="Cerrar" data-prueba="cerrar" (click)="cerrar()">
+    <app-icono nombre="cerrar" [tamanoIcono]="20" />
+  </button>
+</header>
+
+<mat-dialog-content class="crm-scroll">
+  <div class="mp">
+    @if (errorGeneral()) {
+      <p class="mp-error" role="alert" data-prueba="error-general">
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>{{ errorGeneral() }}</span>
+      </p>
+    }
+
+    <!-- ── Datos del pipeline ── -->
+    <div class="mp-rejilla crm-form-rejilla">
+      <div class="campo mp-rejilla__ancho" [class.campo--error]="errorNombre()">
+        <label class="campo__etiqueta" for="mp-nombre">Nombre del pipeline <span class="mp-obligatorio" aria-hidden="true">*</span></label>
+        <div class="campo__caja">
+          <input
+            id="mp-nombre"
+            class="campo__control"
+            data-prueba="nombre"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="Contact center"
+            required
+            [value]="nombre()"
+            [attr.aria-invalid]="errorNombre() ? true : null"
+            [attr.aria-describedby]="errorNombre() ? 'mp-nombre-error' : null"
+            (input)="escribirNombre($event)"
+            (change)="guardarNombre()"
+          />
+        </div>
+        @if (errorNombre()) {
+          <p class="campo__error" id="mp-nombre-error" role="alert" data-prueba="error-nombre">{{ errorNombre() }}</p>
+        }
+      </div>
+
+      <div class="campo mp-rejilla__ancho">
+        <label class="campo__etiqueta" for="mp-descripcion">Descripción</label>
+        <div class="campo__caja">
+          <input
+            id="mp-descripcion"
+            class="campo__control"
+            data-prueba="descripcion"
+            maxlength="300"
+            autocomplete="off"
+            placeholder="Opcional: para qué es este pipeline"
+            aria-describedby="mp-descripcion-pista"
+            [value]="descripcion()"
+            (input)="escribirDescripcion($event)"
+            (change)="guardarDescripcion()"
+          />
+        </div>
+        <p class="campo__pista" id="mp-descripcion-pista">Se ve encima del tablero.</p>
+      </div>
+
+      <div class="campo">
+        <label class="campo__etiqueta" for="mp-equipo">Equipo</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="usuarios" [tamanoIcono]="18" />
+          <app-selector [valor]="equipo()"
+            id="mp-equipo"
+            class="campo__control campo__control--select"
+            data-prueba="equipo"
+            [disabled]="guardando()"
+            (cambio)="elegirEquipo($event)"
+          >
+            @for (e of equipos; track e) {
+              <!-- Al editar, el tipo no cambia: los equipos que no lo trabajan no se pueden elegir. -->
+              <app-opcion [value]="e" [disabled]="esEdicion && !admite(e)">
+                {{ nombreEquipo[e] }}{{ esEdicion && !admite(e) ? ' (no trabaja ' + textoTipo(tipo()).toLowerCase() + ')' : '' }}
+              </app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label class="campo__etiqueta" for="mp-tipo">Personas</label>
+        @if (esEdicion) {
+          <!-- Se ve pero no se edita: las posiciones dependen de él (el backend lo prohíbe). -->
+          <div class="campo__caja mp-fijo">
+            <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="18" />
+            <input
+              id="mp-tipo"
+              class="campo__control"
+              data-prueba="tipo"
+              readonly
+              aria-describedby="mp-tipo-pista"
+              [value]="textoTipo(tipo())"
+            />
+          </div>
+          <p class="campo__pista" id="mp-tipo-pista">No se cambia: si hace falta, crea otro pipeline.</p>
+        } @else {
+          <div class="campo__caja" [class.mp-caja--aviso]="avisoTipo()">
+            <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+            <app-selector [valor]="tipo()"
+              id="mp-tipo"
+              class="campo__control campo__control--select"
+              data-prueba="tipo"
+              [aria-describedby]="avisoTipo() ? 'mp-aviso-tipo' : 'mp-tipo-pista'"
+              (cambio)="elegirTipo($event)"
+            >
+              @for (t of tiposPersona; track t) {
+                <app-opcion [value]="t">{{ textoTipo(t) }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+          @if (!avisoTipo()) {
+            <p class="campo__pista" id="mp-tipo-pista">No se podrá cambiar después.</p>
+          }
+        }
+      </div>
+    </div>
+
+    @if (avisoTipo(); as aviso) {
+      <p class="mp-aviso" id="mp-aviso-tipo" role="alert" data-prueba="aviso-rn303">
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>{{ aviso }} Contact center trabaja leads; recepción y aplicaciones, clientes; marketing, los dos.</span>
+      </p>
+    }
+
+    <!-- ── Quién lo ve: al crear se dice; al editar se elige aquí. ── -->
+    @if (!esEdicion) {
+      <p class="mp-acceso" data-prueba="lo-ven">
+        <app-icono nombre="usuarios" [tamanoIcono]="16" />
+        <span>Al crearlo, lo ve todo el que puede leer el pipeline. Después, en «Editar pipeline», eliges qué equipos lo ven.</span>
+      </p>
+    } @else {
+      <form class="mp-ven" data-prueba="lo-ven" (submit)="guardarAcceso($event)">
+        <fieldset class="mp-ven__grupo">
+          <legend class="mp-ven__titulo">Quién lo ve</legend>
+          @switch (acceso().estado) {
+            @case ('cargando') {
+              <p class="mp-nota" role="status">Cargando qué equipos lo ven…</p>
+            }
+            @case ('fallo') {
+              <p class="mp-nota" role="alert">No pudimos cargar qué equipos lo ven.</p>
+            }
+            @default {
+              <div class="mp-ven__lista">
+                @for (equipo of equiposPara(acceso()); track equipo.id) {
+                  <label class="mp-ven__casilla">
+                    <input type="checkbox" name="equipo" data-prueba="equipo-acceso" [value]="equipo.id" [checked]="tieneAcceso(acceso(), equipo.id)" />
+                    <span>{{ equipo.nombre }}{{ equipo.activo ? '' : ' (desactivado)' }}</span>
+                  </label>
+                } @empty {
+                  <p class="mp-nota">No hay equipos que trabajen {{ textoTipo(tipo()).toLowerCase() }}.</p>
+                }
+              </div>
+              <p class="mp-nota" data-prueba="lo-ven-resumen">
+                @if (hayAcceso()) {
+                  Lo ven solo las personas de los equipos marcados (y la administración).
+                } @else {
+                  Sin equipos marcados, lo ve todo el que puede leer el pipeline.
+                }
+                <a
+                  class="mp-enlace"
+                  routerLink="/panel/pipeline-asesoras"
+                  [queryParams]="{ vista: 'equipos' }"
+                  data-prueba="enlace-equipos"
+                  (click)="cerrar()"
+                  >Crear o editar equipos</a
+                >
+              </p>
+              @if (errorAcceso()) {
+                <p class="campo__error" role="alert" data-prueba="error-acceso">{{ errorAcceso() }}</p>
+              }
+              @if (equiposPara(acceso()).length > 0) {
+                <div class="crm-form-acciones">
+                  <button matButton="outlined" type="submit" class="mp-ven__guardar" data-prueba="guardar-acceso" [disabled]="guardandoAcceso()">
+                    Guardar quién lo ve
+                  </button>
+                </div>
+              }
+            }
+          }
+        </fieldset>
+      </form>
+    }
+
+    <!-- ── Etapas ── -->
+    <section class="mp-etapas" aria-labelledby="mp-etapas-titulo">
+      <div class="mp-etapas__cabecera">
+        <h3 class="mp-etapas__titulo" id="mp-etapas-titulo">
+          Etapas <span class="crm-cifra" data-prueba="conteo-etapas">({{ filas().length }})</span>
+        </h3>
+        <p class="mp-etapas__ayuda" id="mp-etapas-ayuda">Arrastra por el asa o usa las flechas para ordenarlas.</p>
+      </div>
+
+      <ol
+        class="mp-lista"
+        cdkDropList
+        cdkDropListLockAxis="y"
+        data-prueba="etapas"
+        aria-describedby="mp-etapas-ayuda"
+        [cdkDropListDisabled]="guardando()"
+        (cdkDropListDropped)="soltar($event)"
+      >
+        @for (fila of filas(); track fila.clave; let i = $index, primera = $first, ultima = $last) {
+          <li
+            class="mp-etapa"
+            cdkDrag
+            data-prueba="etapa"
+            [attr.data-etapa]="fila.clave"
+            [class.mp-etapa--error]="erroresEtapa()[fila.clave]"
+            [class.mp-etapa--resaltada]="resaltada() === fila.clave"
+            [style.--mp-color-etapa]="fila.color"
+          >
+            <div class="mp-etapa__fila">
+              <span class="mp-asa" cdkDragHandle aria-hidden="true" title="Arrastra para ordenar">
+                <app-icono nombre="arrastrar" [tamanoIcono]="18" />
+              </span>
+              <span class="mp-etapa__orden crm-cifra" aria-hidden="true">{{ i + 1 }}</span>
+
+              <div class="campo mp-etapa__nombre">
+                <label class="visualmente-oculto" [for]="'mp-etapa-' + fila.clave">Nombre de la etapa {{ i + 1 }}</label>
+                <div class="campo__caja mp-caja-compacta">
+                  <input
+                    class="campo__control"
+                    data-prueba="nombre-etapa"
+                    maxlength="60"
+                    autocomplete="off"
+                    placeholder="Nombre de la etapa"
+                    [id]="'mp-etapa-' + fila.clave"
+                    [value]="fila.nombre"
+                    [attr.aria-invalid]="erroresEtapa()[fila.clave] ? true : null"
+                    [attr.aria-describedby]="erroresEtapa()[fila.clave] ? 'mp-error-' + fila.clave : null"
+                    (input)="escribirEtapa(fila, $event)"
+                    (change)="guardarNombreEtapa(fila, $event)"
+                  />
+                </div>
+              </div>
+
+              <label class="mp-color" [title]="'Color de la etapa ' + (i + 1)">
+                <span class="visualmente-oculto">Color de la etapa {{ i + 1 }}</span>
+                <input type="color" data-prueba="color-etapa" [value]="fila.color" (change)="cambiarColor(fila, $event)" />
+              </label>
+
+              <!-- etapa sin confirmar por el negocio. -->
+              <label class="mp-check" title="Márcala si la etapa es de prueba: en el tablero se ve con la marca «Provisional».">
+                <input type="checkbox" data-prueba="provisional" [checked]="fila.provisional" (change)="cambiarProvisional(fila, $event)" />
+                Provisional
+              </label>
+
+              <!-- si llegar a esta etapa cierra el lead (deja de contar como activo en el Dashboard y en Leads). -->
+              <div class="campo mp-resultado">
+                <label class="visualmente-oculto" [for]="'mp-resultado-' + fila.clave">Al llegar a la etapa {{ i + 1 }}</label>
+                <div class="campo__caja mp-caja-compacta">
+                  <app-selector [valor]="(fila.resultado ?? '')"
+                    class="campo__control campo__control--select"
+                    data-prueba="resultado-etapa"
+                    [id]="'mp-resultado-' + fila.clave"
+                    [disabled]="guardando()"
+                    (cambio)="cambiarResultado(fila, $event)"
+                  >
+                    @for (opcion of opcionesResultado; track opcion.valor) {
+                      <app-opcion [value]="opcion.valor">{{ opcion.texto }}</app-opcion>
+                    }
+                  </app-selector>
+                </div>
+              </div>
+
+              <div class="mp-etapa__acciones">
+                <button
+                  matIconButton
+                  type="button"
+                  class="accion"
+                  data-prueba="subir"
+                  matTooltip="Subir"
+                  [id]="'mp-subir-' + fila.clave"
+                  [disabled]="primera || guardando()"
+                  [attr.aria-label]="'Subir ' + (fila.nombre || 'la etapa ' + (i + 1))"
+                  (click)="mover(i, -1)"
+                >
+                  <app-icono nombre="escalar" [tamanoIcono]="18" />
+                </button>
+                <button
+                  matIconButton
+                  type="button"
+                  class="accion accion--bajar"
+                  data-prueba="bajar"
+                  matTooltip="Bajar"
+                  [id]="'mp-bajar-' + fila.clave"
+                  [disabled]="ultima || guardando()"
+                  [attr.aria-label]="'Bajar ' + (fila.nombre || 'la etapa ' + (i + 1))"
+                  (click)="mover(i, 1)"
+                >
+                  <app-icono nombre="escalar" [tamanoIcono]="18" />
+                </button>
+                <button
+                  matIconButton
+                  type="button"
+                  class="accion accion--eliminar"
+                  data-prueba="quitar-etapa"
+                  [matTooltip]="esEdicion ? 'Borrar la etapa' : 'Quitar la etapa'"
+                  [id]="'mp-quitar-' + fila.clave"
+                  [disabled]="guardando()"
+                  [attr.aria-label]="(esEdicion ? 'Borrar ' : 'Quitar ') + (fila.nombre || 'la etapa ' + (i + 1))"
+                  (click)="quitar(fila)"
+                >
+                  <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                </button>
+              </div>
+            </div>
+
+            @if (erroresEtapa()[fila.clave]; as error) {
+              <p class="campo__error mp-etapa__error" role="alert" data-prueba="error-etapa" [id]="'mp-error-' + fila.clave">{{ error }}</p>
+            } @else if (renombrada() === fila.clave) {
+              <!-- Se guardó igual: algunas pantallas todavía buscan la etapa por su nombre. -->
+              <p class="mp-aviso mp-etapa__aviso" role="status" data-prueba="aviso-renombrar">
+                <app-icono nombre="alerta" [tamanoIcono]="16" />
+                <span>
+                  Nombre guardado. Las campañas y el «Embudo de la IA de WhatsApp» reconocen la etapa por su nombre: revisa que sigan funcionando como esperas.
+                </span>
+              </p>
+            }
+
+            @if (borrando() === fila.clave) {
+              <!-- Borrar al editar: con personas, eligen a qué etapa pasan (como el panel anterior). -->
+              <form class="mp-borrar" data-prueba="confirmar-borrar" (submit)="confirmarBorrar(fila, $event)">
+                <p class="mp-borrar__texto">
+                  @switch (personasEn(fila.clave)) {
+                    @case (0) {
+                      «{{ fila.nombre }}» no tiene personas. ¿La borras?
+                    }
+                    @case (null) {
+                      ¿Borras «{{ fila.nombre }}»? Si tiene personas, elige a qué etapa pasan.
+                    }
+                    @default {
+                      «{{ fila.nombre }}» tiene {{ personasEn(fila.clave) }}
+                      {{ personasEn(fila.clave) === 1 ? 'persona' : 'personas' }}. Elige a qué etapa pasan antes de borrarla.
+                    }
+                  }
+                </p>
+                <!-- Lo que pasa al llegar a la etapa y las reglas que dependen de ella se borran con ella. -->
+                @switch (acciones().estado) {
+                  @case ('cargando') {
+                    <p class="mp-borrar__texto mp-borrar__acciones" data-prueba="aviso-acciones">Mirando qué pasa al llegar a ella…</p>
+                  }
+                  @case ('fallo') {
+                    <p class="mp-borrar__texto mp-borrar__acciones" data-prueba="aviso-acciones">
+                      No pudimos ver sus acciones al llegar: si tiene, se borran con ella.
+                    </p>
+                  }
+                  @case ('listo') {
+                    @if (accionesEn(fila.clave); as n) {
+                      <p class="mp-borrar__texto mp-borrar__acciones" data-prueba="aviso-acciones">
+                        Con ella se {{ n === 1 ? 'borra su acción al llegar' : 'borran sus ' + n + ' acciones al llegar' }}.
+                      </p>
+                    }
+                  }
+                }
+                @if (reglasEn(fila.clave).borradas > 0) {
+                  <p class="mp-borrar__texto mp-borrar__acciones" data-prueba="aviso-reglas">
+                    Con ella se {{ reglasEn(fila.clave).borradas === 1 ? 'borra 1 regla automática que depende' : 'borran ' + reglasEn(fila.clave).borradas + ' reglas automáticas que dependen' }} de esta etapa.
+                  </p>
+                }
+                @if (reglasEn(fila.clave).afectadas > 0) {
+                  <p class="mp-borrar__texto mp-borrar__acciones" data-prueba="aviso-reglas-afectadas">
+                    {{ reglasEn(fila.clave).afectadas === 1 ? '1 regla más la nombra y dejará' : reglasEn(fila.clave).afectadas + ' reglas más la nombran y dejarán' }} de hacer esa parte: revísalas en Automatizaciones.
+                  </p>
+                }
+                <p class="mp-borrar__texto mp-borrar__acciones" data-prueba="se-conserva">
+                  Se conserva el historial de quien pasó por ella (en su ficha) y nadie se queda sin etapa.
+                </p>
+                <div class="mp-borrar__fila">
+                  @if (personasEn(fila.clave) !== 0 && otrasEtapas(fila.clave).length > 0) {
+                    <div class="campo mp-borrar__destino">
+                      <label class="visualmente-oculto" [for]="'mp-destino-' + fila.clave">Sus personas pasan a</label>
+                      <div class="campo__caja mp-caja-compacta">
+                        <app-selector
+                          class="campo__control campo__control--select"
+                          name="destino"
+                          data-prueba="destino"
+                          [id]="'mp-destino-' + fila.clave"
+                          [required]="(personasEn(fila.clave) ?? 0) > 0"
+                        >
+                          <app-opcion value="">Pasan a…</app-opcion>
+                          @for (otra of otrasEtapas(fila.clave); track otra.clave) {
+                            <app-opcion [value]="otra.clave">{{ otra.nombre }}</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                    </div>
+                  }
+                  <div class="mp-borrar__botones">
+                    <button matButton type="button" (click)="cancelarBorrar(fila)">Cancelar</button>
+                    <button
+                      matButton="filled"
+                      type="submit"
+                      class="mp-peligro"
+                      data-prueba="borrar-etapa"
+                      [id]="'mp-confirmar-' + fila.clave"
+                      [disabled]="guardando()"
+                    >
+                      Borrar etapa
+                    </button>
+                  </div>
+                </div>
+              </form>
+            }
+          </li>
+        } @empty {
+          <li class="mp-vacia" data-prueba="sin-etapas">No hay etapas. Agrega la primera.</li>
+        }
+      </ol>
+
+      @if (esEdicion && agregando()) {
+        <!-- Al editar, la etapa nueva se crea al pulsar «Agregar» (va al final). -->
+        <form class="mp-nueva" data-prueba="nueva-etapa" (submit)="agregarEtapa($event)">
+          <div class="mp-etapa__fila">
+            <div class="campo mp-etapa__nombre">
+              <label class="visualmente-oculto" for="mp-nueva-nombre">Nombre de la etapa nueva</label>
+              <div class="campo__caja mp-caja-compacta">
+                <input
+                  id="mp-nueva-nombre"
+                  class="campo__control"
+                  name="nombre"
+                  maxlength="60"
+                  autocomplete="off"
+                  placeholder="Nombre de la etapa nueva"
+                  [attr.aria-invalid]="erroresEtapa()['nueva'] ? true : null"
+                  [attr.aria-describedby]="erroresEtapa()['nueva'] ? 'mp-error-nueva' : null"
+                />
+              </div>
+            </div>
+            <label class="mp-color" title="Color de la etapa nueva">
+              <span class="visualmente-oculto">Color de la etapa nueva</span>
+              <input type="color" name="color" [value]="colorNuevo()" />
+            </label>
+            <label class="mp-check">
+              <input type="checkbox" name="provisional" />
+              Provisional
+            </label>
+            <div class="campo mp-resultado">
+              <label class="visualmente-oculto" for="mp-nueva-resultado">Al llegar a la etapa nueva</label>
+              <div class="campo__caja mp-caja-compacta">
+                <app-selector id="mp-nueva-resultado" class="campo__control campo__control--select" name="resultado" data-prueba="resultado-nueva">
+                  @for (opcion of opcionesResultado; track opcion.valor) {
+                    <app-opcion [value]="opcion.valor">{{ opcion.texto }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            </div>
+            <div class="mp-etapa__acciones">
+              <button matButton type="button" (click)="cancelarAgregar()">Cancelar</button>
+              <button matButton="filled" type="submit" data-prueba="guardar-nueva" [disabled]="guardando()">Agregar</button>
+            </div>
+          </div>
+          @if (erroresEtapa()['nueva']; as error) {
+            <p class="campo__error mp-etapa__error" id="mp-error-nueva" role="alert" data-prueba="error-etapa">{{ error }}</p>
+          }
+        </form>
+      } @else if (filas().length < etapasMax) {
+        <button matButton type="button" class="mp-agregar" id="mp-agregar" data-prueba="agregar-etapa" [disabled]="guardando()" (click)="agregar()">
+          <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Agrega una etapa</span>
+        </button>
+      } @else {
+        <p class="mp-nota" id="mp-agregar" tabindex="-1">Llegaste al máximo de {{ etapasMax }} etapas.</p>
+      }
+    </section>
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions class="mp-acciones">
+  @if (esEdicion) {
+    <p class="mp-estado" aria-live="polite" data-prueba="estado">{{ estado() }}</p>
+    <button matButton="filled" type="button" data-prueba="listo" (click)="cerrar()">Listo</button>
+  } @else {
+    <p class="mp-estado" id="mp-motivo" data-prueba="motivo">{{ motivoSinCrear() }}</p>
+    <button matButton type="button" data-prueba="cancelar" (click)="cerrar()">Cancelar</button>
+    <button
+      matButton="filled"
+      type="button"
+      data-prueba="crear"
+      [disabled]="!puedeCrear()"
+      [attr.aria-describedby]="motivoSinCrear() ? 'mp-motivo' : null"
+      (click)="crear()"
+    >
+      {{ guardando() ? 'Creando…' : 'Crear' }}
+    </button>
+  }
+</mat-dialog-actions>

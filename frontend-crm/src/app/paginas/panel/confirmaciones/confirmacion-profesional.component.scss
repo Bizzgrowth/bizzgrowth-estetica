@@ -1,0 +1,150 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  margin-top: var(--crm-e4);
+}
+
+.bloque {
+  padding: var(--crm-e4);
+  overflow: hidden;
+}
+
+.bloque__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  flex-wrap: wrap;
+  margin-bottom: var(--crm-e2);
+}
+
+.bloque__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.bloque__ayuda {
+  margin: 0 0 var(--crm-e3);
+  max-width: 52rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.nota {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.filtro,
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.filtro__rotulo,
+.campo__rotulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+}
+
+.selector,
+.entrada {
+  min-width: min(12rem, 100%);
+  padding: 0.375rem var(--crm-e2);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-s);
+}
+
+.persona {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.secundario {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+.alerta {
+  color: var(--crm-aviso);
+}
+
+.acciones {
+  display: flex;
+  gap: var(--crm-e2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.otra-hora {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  align-items: flex-end;
+}
+
+.tabla-desplazable {
+  margin: 0 calc(-1 * var(--crm-e4));
+}
+
+.avisos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+}
+
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--crm-e3);
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+
+  button {
+    margin-left: auto;
+  }
+}
+
+.aviso__evento {
+  font-weight: 600;
+  color: var(--crm-texto);
+
+  &.alerta {
+    color: var(--crm-aviso);
+  }
+}
+
+// Lo que pide el cliente: la acción y «Visto» juntas, a la derecha; debajo del texto en estrecho.
+.aviso--cliente {
+  border-left: 0; /* Aura: sin franja lateral de color */
+}
+
+.aviso__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin-left: auto;
+
+  button {
+    margin-left: 0;
+  }
+}

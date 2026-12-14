@@ -1,0 +1,355 @@
+<!-- Un solo módulo: ver y mover en el tablero, y, con permiso, configurar pipelines, etapas y disparadores en el mismo sitio. -->
+<app-cabecera-pagina
+  titulo="Pipeline"
+  descripcion="Las etapas en las que trabaja cada equipo. El CRM coloca a cada lead según su conversación; también puedes moverlo a mano."
+  diferencia="La etapa es el paso en que va cada lead. Toca el nombre de una etapa para ver cómo llega alguien a ella y qué pasa al llegar; «Automatizaciones» reúne todas las reglas. La temperatura no es una etapa (está en «Leads»)."
+  [enlaces]="[{ texto: 'Ir a «Leads»', ruta: '/panel/leads' }, { texto: 'Ir a «Etiquetas de Chatwoot»', ruta: '/panel/etiquetas' }]"
+>
+  @if (puedeConfigurar && vista() === 'tablero') {
+    <button matButton="filled" type="button" data-prueba="nuevo-pipeline" (click)="nuevoPipeline()">
+      <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Nuevo pipeline</span>
+    </button>
+  }
+</app-cabecera-pagina>
+
+<!-- Todo mide su propio ancho (container query): el sidebar abierto o plegado
+     cambia el espacio útil más que el tamaño de la ventana. -->
+<div class="pa">
+  @if (puedeConfigurar) {
+    <!-- Vistas con `?vista=` (como Leads): cada una tiene su dirección y «Atrás» vuelve a la anterior. -->
+    <nav class="pa-vistas" aria-label="Vistas del pipeline" data-prueba="vistas">
+      <ul class="pa-vistas__lista">
+        @for (opcion of vistas; track opcion.valor) {
+          <li>
+            <a
+              class="pa-vista"
+              routerLink="/panel/pipeline-asesoras"
+              [queryParams]="{ vista: opcion.valor === 'tablero' ? null : opcion.valor }"
+              [class.pa-vista--activa]="vista() === opcion.valor"
+              [attr.aria-current]="vista() === opcion.valor ? 'page' : null"
+              [attr.data-vista]="opcion.valor"
+            >
+              <app-icono [nombre]="opcion.icono" [tamanoIcono]="18" />
+              <span>{{ opcion.texto }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
+
+  @switch (vista()) {
+    @case ('equipos') {
+      <app-equipos />
+    }
+    @case ('automatizaciones') {
+      <app-automatizaciones-pipeline [pipelines]="pipelines()" />
+    }
+    @default {
+      @if (fallo(); as mensaje) {
+        <section class="crm-tarjeta">
+          <app-estado-vacio
+            icono="error"
+            variante="error"
+            titulo="No pudimos cargar el pipeline"
+            [descripcion]="mensaje"
+            textoAccion="Reintentar"
+            (accion)="cargar()"
+          />
+        </section>
+      } @else if (cargando() && !tablero() && pipelines().length === 0) {
+        <app-cargando-marca texto="Cargando el tablero…" />
+      } @else if (pipelines().length === 0) {
+        <section class="crm-tarjeta">
+          @if (puedeConfigurar) {
+            <app-estado-vacio
+              icono="pipeline"
+              titulo="Todavía no hay pipelines"
+              descripcion="Crea el primero con sus etapas: el equipo lo verá aquí y en Chatwoot."
+              textoAccion="Nuevo pipeline"
+              (accion)="nuevoPipeline()"
+            />
+          } @else {
+            <app-estado-vacio
+              icono="pipeline"
+              titulo="Todavía no hay pipelines"
+              descripcion="Pídele a quien administra el pipeline que cree uno."
+            />
+          }
+        </section>
+      } @else {
+        <!-- ── El pipeline del tablero: selector, sus datos y su menú «⋯» ── -->
+        <section class="crm-tarjeta pa-barra" data-prueba="barra-pipeline" aria-label="Pipeline del tablero">
+          <div class="pa-barra__fila">
+            <div class="campo pa-selector">
+              <label class="campo__etiqueta" for="pa-pipeline">Pipeline</label>
+              <div class="campo__caja">
+                <app-icono class="campo__icono" nombre="pipeline" [tamanoIcono]="18" />
+                <app-selector [valor]="seleccionado()" id="pa-pipeline" class="campo__control campo__control--select" data-prueba="selector-pipeline" (cambio)="elegirPipeline($event)">
+                  @for (p of pipelines(); track p.id) {
+                    <app-opcion [value]="p.id">{{ p.nombre }}{{ p.activo ? '' : ' (oculto)' }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            </div>
+
+            <!-- solo quien escribió por esa línea de WhatsApp (lo filtra el servidor, con los totales). -->
+            @if (lineas().length > 1 || filtroLinea()) {
+              <div class="campo pa-selector pa-selector--linea" [class.campo--activo]="filtroLinea()">
+                <label class="campo__etiqueta" for="pa-linea">Línea</label>
+                <div class="campo__caja">
+                  <app-icono class="campo__icono" nombre="telefono" [tamanoIcono]="18" />
+                  <app-selector [valor]="filtroLinea()" id="pa-linea" class="campo__control campo__control--select" data-prueba="filtro-linea" (cambio)="elegirLinea($event)">
+                    <app-opcion value="">Todas</app-opcion>
+                    @for (l of lineas(); track l.id) {
+                      <app-opcion [value]="'' + l.id">{{ l.nombre }}</app-opcion>
+                    }
+                  </app-selector>
+                </div>
+              </div>
+            }
+
+            @if (pipelineActual(); as p) {
+              <ul class="pa-datos" data-prueba="datos-pipeline" aria-label="Datos del pipeline">
+                <li class="pa-dato" data-prueba="equipo">
+                  <app-icono nombre="usuarios" [tamanoIcono]="16" /><span>{{ nombreEquipo[p.equipo] }}</span>
+                </li>
+                <li class="pa-dato" data-prueba="tipo">
+                  <app-icono nombre="persona" [tamanoIcono]="16" /><span>{{ tipoPersona(p.tipoPersona) }}</span>
+                </li>
+                <li class="pa-dato crm-cifra" data-prueba="etapas">{{ p.etapas.length }} {{ p.etapas.length === 1 ? 'etapa' : 'etapas' }}</li>
+                <li data-prueba="estado">
+                  <app-badge-estado [etiqueta]="p.activo ? 'Visible' : 'Oculto'" [estado]="p.activo ? 'activo' : 'inactivo'" />
+                </li>
+              </ul>
+
+              @if (puedeConfigurar) {
+                <button
+                  matIconButton
+                  type="button"
+                  class="accion pa-barra__menu"
+                  data-prueba="menu-pipeline"
+                  matTooltip="Opciones del pipeline"
+                  [attr.aria-label]="'Opciones de ' + p.nombre"
+                  [matMenuTriggerFor]="menuPipeline"
+                >
+                  <app-icono nombre="opciones" [tamanoIcono]="20" />
+                </button>
+                <mat-menu #menuPipeline="matMenu" xPosition="before">
+                  <button mat-menu-item type="button" data-prueba="editar-pipeline" (click)="editarPipeline()">
+                    <span class="pa-menu"><app-icono nombre="editar" [tamanoIcono]="18" />Editar pipeline y etapas</span>
+                  </button>
+                  <button mat-menu-item type="button" data-prueba="alternar-activo" (click)="alternarActivo()">
+                    <span class="pa-menu">
+                      <app-icono [nombre]="p.activo ? 'ojo-cerrado' : 'ojo'" [tamanoIcono]="18" />{{ p.activo ? 'Ocultar al equipo' : 'Mostrar al equipo' }}
+                    </span>
+                  </button>
+                  <button mat-menu-item type="button" class="pa-menu--peligro" data-prueba="eliminar-pipeline" (click)="eliminarPipeline()">
+                    <span class="pa-menu"><app-icono nombre="eliminar" [tamanoIcono]="18" />Eliminar pipeline</span>
+                  </button>
+                </mat-menu>
+              }
+            }
+          </div>
+
+          @if (pipelineActual()?.descripcion; as descripcion) {
+            <p class="pa-descripcion" data-prueba="descripcion">{{ descripcion }}</p>
+          }
+          @if (puedeConfigurar && pipelineActual() && !pipelineActual()!.activo) {
+            <p class="pa-nota" data-prueba="nota-oculto">Oculto: el equipo no lo ve en el tablero ni en Chatwoot. No se borró nada.</p>
+          }
+          @if (aviso(); as texto) {
+            <p class="pa-aviso" role="alert" data-prueba="aviso-lista">
+              <app-icono nombre="alerta" [tamanoIcono]="18" />
+              <span>{{ texto }}</span>
+            </p>
+          }
+        </section>
+
+        @if (cargando() && !tablero()) {
+          <app-cargando-marca texto="Cargando el tablero…" />
+        } @else if (tablero(); as t) {
+          @if (t.columnas.length === 0) {
+            <section class="crm-tarjeta">
+              @if (puedeConfigurar) {
+                <app-estado-vacio
+                  icono="pipeline"
+                  titulo="Este pipeline no tiene etapas"
+                  descripcion="Agrega la primera: cada etapa es una columna del tablero."
+                  textoAccion="Agregar etapa"
+                  (accion)="agregarEtapa()"
+                />
+              } @else {
+                <app-estado-vacio icono="pipeline" titulo="Este pipeline no tiene etapas" descripcion="Quien configura el pipeline le agrega las etapas." />
+              }
+            </section>
+          } @else {
+            <!-- La caja deja ver que hay más etapas a la derecha: un botón «Más etapas» mientras quede algo sin ver. -->
+            <div class="pa-tablero-caja">
+            @if (hayMasEtapas()) {
+              <button type="button" class="pa-tablero__mas" data-prueba="mas-etapas" (click)="desplazarTablero()">
+                @if (alFinalDelTablero()) {
+                  <app-icono nombre="atras" [tamanoIcono]="16" /> Volver al inicio
+                } @else {
+                  Más etapas <app-icono nombre="adelante" [tamanoIcono]="16" />
+                }
+              </button>
+            }
+            <div #tableroEl class="pa-tablero" data-prueba="tablero" [class.pa-tablero--cargando]="cargando() || ordenando()" [attr.aria-busy]="cargando() || ordenando()" (scroll)="medirTablero()">
+              @for (columna of t.columnas; track columna.etapa.id; let primera = $first, ultima = $last) {
+                <section
+                  class="pa-columna"
+                  data-prueba="columna"
+                  [attr.data-etapa]="columna.etapa.id"
+                  [attr.aria-labelledby]="'pa-col-' + columna.etapa.id"
+                  [style.--pa-color-etapa]="columna.etapa.color"
+                >
+                  <header class="pa-columna__cabecera">
+                    <div class="pa-columna__fila">
+                      <span class="pa-color" aria-hidden="true"></span>
+                      <h3 class="pa-columna__titulo" [id]="'pa-col-' + columna.etapa.id" [attr.title]="columna.etapa.nombre">
+                        @if (puedeConfigurar) {
+                          <!-- El título abre el detalle de la etapa: cómo llega alguien y qué pasa al llegar. -->
+                          <button type="button" class="pa-columna__abrir" data-prueba="abrir-etapa" [attr.aria-label]="'Ver las reglas de ' + columna.etapa.nombre" (click)="verDisparadores(columna.etapa)">{{ columna.etapa.nombre }}</button>
+                        } @else {
+                          {{ columna.etapa.nombre }}
+                        }
+                      </h3>
+                      <span class="pa-conteo crm-cifra">{{ columna.total }}<span class="visualmente-oculto"> personas</span></span>
+                      @if (puedeConfigurar) {
+                        <button
+                          matIconButton
+                          type="button"
+                          class="accion pa-columna__menu"
+                          data-prueba="menu-etapa"
+                          matTooltip="Opciones de la etapa"
+                          [attr.aria-label]="'Opciones de la etapa ' + columna.etapa.nombre"
+                          [matMenuTriggerFor]="menuEtapa"
+                        >
+                          <app-icono nombre="opciones" [tamanoIcono]="18" />
+                        </button>
+                        <mat-menu #menuEtapa="matMenu" xPosition="before">
+                          <button mat-menu-item type="button" data-prueba="editar-etapa" (click)="editarEtapa(columna.etapa)">
+                            <span class="pa-menu"><app-icono nombre="editar" [tamanoIcono]="18" />Editar etapa</span>
+                          </button>
+                          <button mat-menu-item type="button" data-prueba="disparadores" (click)="verDisparadores(columna.etapa)">
+                            <span class="pa-menu"><app-icono nombre="ajustes" [tamanoIcono]="18" />Reglas de la etapa</span>
+                          </button>
+                          <button mat-menu-item type="button" data-prueba="mover-izquierda" [disabled]="primera" (click)="moverEtapa(columna.etapa, -1)">
+                            <span class="pa-menu"><app-icono nombre="atras" [tamanoIcono]="18" />Mover a la izquierda</span>
+                          </button>
+                          <button mat-menu-item type="button" data-prueba="mover-derecha" [disabled]="ultima" (click)="moverEtapa(columna.etapa, 1)">
+                            <span class="pa-menu"><app-icono nombre="adelante" [tamanoIcono]="18" />Mover a la derecha</span>
+                          </button>
+                          <button mat-menu-item type="button" class="pa-menu--peligro" data-prueba="borrar-etapa" (click)="borrarEtapa(columna.etapa)">
+                            <span class="pa-menu"><app-icono nombre="eliminar" [tamanoIcono]="18" />Borrar etapa</span>
+                          </button>
+                        </mat-menu>
+                      }
+                    </div>
+                    <!-- «Sin reglas» no se repite en cada columna: solo se ve si la etapa tiene alguna (se añaden desde el título). -->
+                    @if (columna.etapa.provisional || columna.etapa.resultado || (puedeConfigurar && disparadoresEn(columna.etapa.id).total > 0)) {
+                      <div class="pa-columna__marcas">
+                        @if (columna.etapa.provisional) {
+                          <span class="pa-provisional" data-prueba="provisional" title="Marcada como provisional al crearla. Se quita en «Editar etapa» cuando el equipo la dé por buena.">
+                            Provisional
+                          </span>
+                        }
+                        @if (columna.etapa.resultado; as resultado) {
+                          <span class="pa-cierra" data-prueba="resultado" [class.pa-cierra--perdido]="resultado === 'perdido'">{{ textoResultado(resultado) }}</span>
+                        }
+                        @if (puedeConfigurar && disparadoresEn(columna.etapa.id).total > 0) {
+                          <button
+                            type="button"
+                            class="pa-disparadores"
+                            data-prueba="conteo-disparadores"
+                            [class.pa-disparadores--con]="disparadoresEn(columna.etapa.id).total > 0"
+                            [attr.aria-label]="textoDisparadores(columna.etapa.id) + ' en ' + columna.etapa.nombre + '. Ver las reglas'"
+                            (click)="verDisparadores(columna.etapa)"
+                          >
+                            <app-icono nombre="ajustes" [tamanoIcono]="14" />{{ textoDisparadores(columna.etapa.id) }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </header>
+                  <div class="pa-columna__cuerpo">
+                  @if (columna.total > columna.personas.length) {
+                    <p class="pa-limite">Se ven {{ columna.personas.length }} de {{ columna.total }}: las que llevan más tiempo.</p>
+                  }
+                  <ul class="pa-lista">
+                    @for (persona of columna.personas; track persona.id) {
+                      <li class="pa-tarjeta" data-prueba="tarjeta" [attr.data-persona]="persona.id">
+                        <a class="pa-tarjeta__nombre" [href]="persona.rutaCrm">{{ persona.nombre || 'Sin nombre' }}</a>
+                        <div class="pa-tarjeta__datos">
+                          @if (persona.temperatura) {
+                            <app-badge-estado [etiqueta]="etiquetaTemperatura(persona.temperatura)" [tonoBadge]="tonoTemperatura(persona.temperatura)" />
+                          }
+                          <span class="pa-dias" [attr.title]="'En esta etapa desde ' + persona.desde">
+                            <app-icono nombre="reloj" [tamanoIcono]="14" />{{ dias(persona.diasEnEtapa) }}
+                          </span>
+                        </div>
+                        <!-- por qué línea de WhatsApp escribió. -->
+                        <app-lineas-whatsapp [lineas]="persona.lineas" />
+                        @if (puedeIrA(columna.etapa.id)) {
+                          <div class="pa-mover">
+                            <label class="visualmente-oculto" [for]="'pa-mover-' + persona.id">Mover a {{ persona.nombre }}</label>
+                            <!-- QA #13: elegir la etapa ya la mueve (sin el botón «Mover» aparte, que triplicaba la tarjeta). -->
+                            <app-selector
+                              class="pa-mover__selector"
+                              compacto
+                              data-prueba="mover-a"
+                              [valor]="destinos()[persona.id] ?? ''"
+                              [id]="'pa-mover-' + persona.id"
+                              [disabled]="moviendo() !== null"
+                              (cambio)="moverA(persona, columna.etapa.id, $event)"
+                            >
+                              <app-opcion value="">Mover a…</app-opcion>
+                              @for (etapa of otrasEtapas(columna.etapa.id); track etapa.id) {
+                                <app-opcion [value]="etapa.id">{{ etapa.nombre }}</app-opcion>
+                              }
+                              @for (otro of otrosPipelines(); track otro.id) {
+                                <app-grupo-opciones [label]="'A otro pipeline: ' + otro.nombre" [attr.data-pipeline]="otro.id">
+                                  @for (etapa of otro.etapas; track etapa.id) {
+                                    <app-opcion [value]="etapa.id">{{ etapa.nombre }}</app-opcion>
+                                  }
+                                </app-grupo-opciones>
+                              }
+                            </app-selector>
+                          </div>
+                        }
+                      </li>
+                    } @empty {
+                      <li class="pa-vacia">Nadie en esta etapa.</li>
+                    }
+                  </ul>
+                  <!-- el tablero trae 20 por columna; el resto, de 20 en 20. -->
+                  @if (columna.total > columna.personas.length) {
+                    <button
+                      matButton="outlined"
+                      type="button"
+                      class="pa-ver-mas crm-boton-compacto"
+                      data-prueba="ver-mas"
+                      [disabled]="cargandoMas() !== null"
+                      (click)="verMas(columna.etapa.id)"
+                    >
+                      {{ cargandoMas() === columna.etapa.id ? 'Cargando…' : 'Ver más' }}
+                    </button>
+                  }
+                  </div>
+                </section>
+              }
+              @if (puedeConfigurar && t.columnas.length < 20) {
+                <button type="button" class="pa-columna pa-columna--nueva" data-prueba="agregar-etapa" (click)="agregarEtapa()">
+                  <app-icono nombre="mas" [tamanoIcono]="20" />
+                  <span>Agregar etapa</span>
+                </button>
+              }
+            </div>
+            </div>
+          }
+        }
+      }
+    }
+  }
+</div>

@@ -1,0 +1,640 @@
+// La ventana no scrollea: la altura la fija la disposición y solo el
+// contenido central se desplaza. Con `min-height: 100vh` en el contenedor y
+// la cabecera dentro de la columna, la página siempre pasaba de 100vh y salía
+// una barra de scroll vertical incluso con la pantalla vacía.
+.disposicion {
+  display: grid;
+  grid-template-columns: var(--crm-sidebar-ancho) minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--crm-fondo);
+  transition: grid-template-columns var(--crm-transicion);
+}
+
+// Barra plegada: solo iconos. En pantallas pequeñas los 240 px del menú le
+// hacen falta a las tablas, y una lista de iconos sigue siendo navegable
+// mientras el tooltip diga a dónde lleva cada uno.
+.disposicion--plegada {
+  grid-template-columns: var(--crm-sidebar-ancho-plegado) minmax(0, 1fr);
+}
+
+// Sidebar claro (paleta Bizzgrowth): con barra, cabecera y contenido en
+// blanco la plataforma cansaba la vista y no había un ancla de color. Es el
+// mismo degradado del costado del login, para que entrar y trabajar se sientan
+// la misma aplicación. Los colores sobre el azul viven aquí como variables
+// locales: solo este componente pinta sobre ese fondo.
+.barra {
+  // Degradado del azul de marca oscuro al azul profundo `#2b1a21` (pedido del
+  // usuario). Abajo, donde está el usuario, la barra se asienta
+  // y el contraste del texto sube a medida que baja.
+  --barra-arriba: #ffffff;
+  --barra-abajo: #fbf6f1;
+  --barra-texto: #3b1f2b;
+  --barra-texto-fuerte: #2b1a21;
+  --barra-texto-tenue: #6b555d;
+  --barra-rotulo: #93405f;
+  --barra-hover: rgba(176, 87, 122, 0.07);
+  --barra-activo: rgba(176, 87, 122, 0.12);
+  --barra-linea: rgba(59, 31, 43, 0.08);
+  // Relleno lateral de la barra. `.barra__menu` lo deshace con margen negativo
+  // y lo repone por dentro, así su barra de desplazamiento queda pegada al
+  // borde derecho del sidebar sin mover los enlaces.
+  --barra-relleno: var(--crm-e3);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e3) var(--barra-relleno);
+  color: var(--barra-texto);
+  border-right: 1px solid rgba(59, 31, 43, 0.08);
+  min-height: 0;
+  // La barra no se desplaza: lo hace solo `.barra__menu`, para que la marca y
+  // el usuario no se vayan con el scroll.
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--barra-arriba) 0%, var(--barra-abajo) 100%);
+}
+
+// El marco de las secciones: ocupa el alto libre de la barra y sostiene la flecha «Más» encima del final del menú.
+.barra__marco-menu {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+}
+
+// Las secciones: la única parte de la barra que se desplaza.
+.barra__menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+  // Scroll pegado al borde derecho del sidebar (pedido: «el
+  // scrollbar está muy a la izquierda»). El menú se estira hasta los dos bordes
+  // de la barra (margen negativo igual al relleno) y repone ese relleno por
+  // dentro: los enlaces quedan exactamente donde estaban y el canal de la barra
+  // de desplazamiento cae en el borde. De paso, la sombra del enlace activo
+  // tiene sitio a los lados y no se corta.
+  margin-inline: calc(-1 * var(--barra-relleno));
+  padding-inline: var(--barra-relleno);
+  // Solo aparece barra si el menú no cabe; `auto` reservaba ancho siempre.
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-color: rgba(59, 31, 43, 0.2) transparent;
+
+  // Desvanecido de desplazamiento: los bordes del menú se funden con la barra,
+  // así el último enlace visible se ve «cortado» y se entiende que hay más
+  // abajo. Antes eran sombras tapadas con capas del color del fondo, pero con
+  // el degradado hasta `#2b1a21` ese color ya no es uno solo y las capas se
+  // veían como una franja clara bajo el logo. La máscara no depende del fondo.
+  // El relleno vertical deja los extremos vacíos: al llegar arriba o abajo del
+  // todo, ningún enlace queda desvanecido.
+  padding-block: 0.5rem 1rem;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 0.75rem,
+    #000 calc(100% - 1rem),
+    transparent 100%
+  );
+
+  &::-webkit-scrollbar-thumb {
+    background-color: rgba(59, 31, 43, 0.2);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(59, 31, 43, 0.32);
+  }
+}
+
+// La flecha «Más», debajo del menú cuando queda menú por debajo. Va en su propia fila (no encima de la lista): así
+// nunca tapa una entrada, tampoco la activa.
+.barra__mas {
+  flex: none;
+  align-self: center;
+  margin-block-start: var(--crm-e1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  padding: var(--crm-e1) var(--crm-e3);
+  border: 1px solid var(--barra-linea);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--barra-abajo);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--barra-texto-fuerte);
+  cursor: pointer;
+  box-shadow: var(--crm-sombra-m);
+
+  &:hover {
+    background: var(--barra-arriba);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--barra-texto-fuerte);
+    outline-offset: 2px;
+  }
+}
+
+.barra__mas-icono {
+  display: inline-flex;
+  transform: rotate(90deg);
+}
+
+// Pie de la barra: quién está trabajando. Una línea lo separa de las secciones.
+.barra__pie {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  padding-top: var(--crm-e2);
+  border-top: 1px solid var(--barra-linea);
+}
+
+.barra__superior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+}
+
+.barra__marca {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: var(--crm-e2) var(--crm-e2) var(--crm-e3);
+  color: var(--barra-texto-fuerte);
+  text-decoration: none;
+  // «CRM» en el celeste de marca, como en el login.
+  --logotipo-sufijo-color: var(--barra-rotulo);
+  --logotipo-sufijo-opacidad: 1;
+
+  &:focus-visible {
+    outline: 2px solid var(--barra-texto-fuerte);
+    outline-offset: 2px;
+    border-radius: var(--crm-radio-m);
+  }
+}
+
+// Botón de plegar la barra entera.
+//
+// Va sin recuadro permanente: con borde competía con el logotipo justo al
+// lado y era lo primero que se veía al abrir el panel, cuando es un control
+// de uso ocasional. El fondo aparece al pasar por encima, que es cuando hace
+// falta saber que se puede pulsar.
+.barra__plegar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  margin-bottom: var(--crm-e1);
+  padding: 0;
+  color: var(--barra-texto);
+  background: transparent;
+  border: none;
+  border-radius: var(--crm-radio-m);
+  cursor: pointer;
+  transition:
+    color var(--crm-transicion),
+    background-color var(--crm-transicion);
+
+  &:hover {
+    color: var(--barra-texto-fuerte);
+    background-color: var(--barra-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--barra-texto-fuerte);
+    outline-offset: 2px;
+  }
+}
+
+
+//*****************************//
+//**** BARRA PLEGADA       ****//
+//*****************************//
+
+// Con la barra plegada solo quedan los iconos. El rótulo del enlace se retira
+// del flujo —no basta con `opacity`, porque seguiría empujando el ancho— y la
+// marca se centra sobre el eje del icono.
+.barra--plegada {
+  --barra-relleno: var(--crm-e2);
+  align-items: center;
+
+  .barra__superior {
+    flex-direction: column;
+    gap: var(--crm-e1);
+  }
+
+  .barra__marca {
+    padding: var(--crm-e2) 0;
+  }
+
+  .barra__texto {
+    display: none;
+  }
+
+  .barra__externo {
+    display: none;
+  }
+
+  .barra__enlace {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .barra__grupo + .barra__grupo {
+    margin-top: var(--crm-e3);
+    // Separador entre grupos: sin los rótulos, el menú plegado sería una
+    // columna de iconos sin ninguna agrupación visible.
+    padding-top: var(--crm-e3);
+    border-top: 1px solid var(--barra-linea);
+  }
+
+  .barra__lista {
+    width: 100%;
+  }
+}
+
+.barra__grupo + .barra__grupo {
+  margin-top: var(--crm-e2);
+}
+
+// Rótulo del grupo: ocupa menos que una entrada y da un punto de referencia
+// para encontrar las cosas sin leer los dieciocho nombres. Además pliega el
+// grupo, para quien trabaja siempre en la misma parte del CRM.
+.barra__rotulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+  width: 100%;
+  margin: 0 0 0.125rem;
+  padding: 0.25rem var(--crm-e3);
+  // 11 px (antes 9, que casi no se leía sobre el azul).
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--barra-rotulo);
+}
+
+.barra__rotulo--boton {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: var(--crm-radio-s);
+  font-family: inherit;
+  transition: background-color var(--crm-transicion), color var(--crm-transicion);
+
+  &:hover {
+    background-color: var(--barra-hover);
+    color: var(--barra-texto-fuerte);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--barra-texto-fuerte);
+    outline-offset: 1px;
+  }
+}
+
+.barra__chevron {
+  // Apunta hacia abajo cuando el grupo está abierto y a la derecha cuando se
+  // pliega: la dirección dice hacia dónde se va a mover el contenido.
+  transform: rotate(90deg);
+  transition: transform var(--crm-transicion);
+  color: inherit;
+}
+
+.barra__chevron--plegado {
+  transform: rotate(0deg);
+}
+
+// Plegado: se anima la altura con una rejilla de una fila, que es la forma de
+// hacerlo sin fijar un alto en píxeles y sin que el contenido salte al final.
+//
+// Antes esto no encogía nada. El estado desplegado era `display: flex` y solo
+// el plegado pasaba a `display: grid`: como no se animaba entre dos valores de
+// `grid-template-rows`, la fila nunca llegaba a `0fr`, los enlaces conservaban
+// su altura y el grupo se quedaba invisible pero ocupando el mismo sitio. El
+// resultado era un menú que «se plegaba» sin que subiera nada de lo de abajo.
+// Encima, la regla plegada iba declarada ANTES que la general, así que con la
+// misma especificidad ganaba `display: flex` y pisaba al grid.
+//
+// Ahora la lista es rejilla en los dos estados y solo cambia la fracción de
+// altura, que sí es animable.
+// `grid-template-rows: 1fr → 0fr` anima la altura sin fijar píxeles, pero
+// **solo colapsa la PRIMERA fila de la rejilla**. Con un `<li>` por enlace,
+// el grupo de Configuración tenía seis filas y al plegarlo encogía 36 px de
+// los 216 que ocupa: el contenedor padre se quedaba casi entero en su sitio y
+// los grupos de abajo no subían. Medido: padre 243 → 207 en vez de 243 → 27.
+//
+// La rejilla va ahora en el envoltorio, con **una sola fila**, y la lista
+// entera es esa fila. Así lo que se colapsa es todo el bloque de enlaces, no
+// el primero de ellos.
+.barra__envoltorio {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--crm-transicion),
+    opacity var(--crm-transicion);
+}
+
+.barra__envoltorio--plegado {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.barra__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  // Sin esto, la altura real de la lista impone un mínimo y la fila nunca
+  // llega a cero por mucho que valga `0fr`.
+  min-height: 0;
+  overflow: hidden;
+  // Donde se pueda, recorte con margen: la sombra del enlace activo se ve
+  // entera. Plegado no se nota, porque el envoltorio está a opacidad 0.
+  overflow: clip;
+  overflow-clip-margin: var(--crm-e3);
+}
+
+.barra__enlace {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  padding: 0.375rem var(--crm-e3);
+  border-radius: 10px;
+  color: var(--barra-texto);
+  // 14 px (antes 13).
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--crm-transicion), color var(--crm-transicion);
+  // Al traer el activo a la vista (`alActivarse`) queda fuera del desvanecido
+  // de los bordes del menú (0,75 rem arriba, 1 rem abajo), no medio borrado.
+  scroll-margin-block: 1.25rem;
+
+  &:hover {
+    background-color: var(--barra-hover);
+    color: var(--barra-texto-fuerte);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--barra-texto-fuerte);
+    outline-offset: -2px;
+  }
+
+  // Opción activa (especificación del usuario): fondo blanco,
+  // texto e icono en el azul del sidebar, texto en 700, esquinas de 10 px y
+  // sombra suave. Sin la marca celeste a la izquierda, que no le gustaba. El
+  // azul es `--crm-acento-fuerte`, el de arriba del degradado, que se lee bien
+  // sobre blanco. Al pasar el ratón no cambia. Igual en la barra plegada (solo
+  // el icono) y en el cajón de pantalla estrecha.
+  &--activo,
+  &--activo:hover {
+    background-color: #f6e4ea;
+    color: var(--crm-acento-fuerte);
+    font-weight: 700;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  &--activo:focus-visible {
+    outline-color: var(--crm-acento-fuerte);
+  }
+}
+
+// Marca de «se abre en otra aplicación» (la bandeja de Chatwoot): discreta y al
+// final de la fila.
+.barra__externo {
+  margin-left: auto;
+  opacity: 0.6;
+}
+
+.columna {
+  // Columna fija: en el cajón abierto la barra sale de la rejilla (`fixed`) y
+  // el contenido no debe saltar a la primera columna.
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  // Sin esto, el contenido empuja la columna y el scroll vuelve a la ventana.
+  min-height: 0;
+}
+
+// Envuelve el `main` para poder poner encima el velo de carga de una
+// sección: dentro del `main` (que es el que se desplaza) un `inset: 0` se
+// quedaría arriba del todo si la persona había bajado.
+.marco {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+// Mientras baja el código de la sección: tapa la pantalla anterior con la
+// tarjeta de carga. Aparece a los 180 ms, así en las cargas rápidas no se
+// llega a ver.
+.marco__carga {
+  position: absolute;
+  inset: 0;
+  z-index: var(--crm-capa-carga-seccion);
+  display: grid;
+  place-items: center;
+  // Mismo margen que el `main`, para que la tarjeta no toque los bordes en
+  // pantallas estrechas.
+  padding: var(--crm-e5);
+  // Sin scroll propio en pantallas bajas: la tarjeta queda centrada en el
+  // alto disponible.
+  overflow: hidden;
+  background-color: var(--crm-fondo);
+  animation: marco-carga-aparecer 160ms ease-out 180ms both;
+
+  // Aquí el velo ya ocupa toda el área de contenido: el alto mínimo que el
+  // componente reserva dentro de una página sobra y, en pantallas bajas,
+  // descentraría la tarjeta.
+  app-cargando-marca {
+    min-height: 0;
+  }
+
+  // Igual que el `main` en pantalla estrecha.
+  @media (max-width: 64rem) {
+    padding: var(--crm-e4);
+  }
+}
+
+@keyframes marco-carga-aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.contenido {
+  // Contenedor de lo posicionado en absoluto (p. ej. los `.sr-only`): sin
+  // esto se medían contra la ventana y en «Dirección» la alargaban a 2034 px,
+  // con una segunda barra de scroll.
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--crm-e5);
+  // El único elemento que se desplaza. Sin scroll horizontal: el objetivo son
+  // pantallas de recepción de 1366 px.
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+//*****************************//
+//**** CAJÓN (PANTALLA ESTRECHA)
+//*****************************//
+
+// Fuera de la pantalla estrecha no hay velo.
+.velo {
+  display: none;
+}
+
+// Del celular al portátil pequeño (< 64rem) la barra queda a la izquierda,
+// plegada: isotipo, botón de abrir e iconos de las secciones, como la plegada
+// de escritorio (pedido del usuario). Al abrirla, la barra completa
+// entra encima del contenido, con un velo; elegir una sección la vuelve a plegar.
+@media (max-width: 64rem) {
+  .disposicion,
+  .disposicion--plegada {
+    grid-template-columns: var(--crm-sidebar-ancho-plegado) minmax(0, 1fr);
+  }
+
+  // Abierta, la barra sale de la rejilla y queda como cajón fijo, por debajo
+  // de los overlays de Material: el menú del usuario y los globos se ven
+  // encima del cajón.
+  .barra--abierta {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--crm-capa-menu-lateral);
+    width: min(var(--crm-sidebar-ancho), calc(100vw - 3rem));
+    box-shadow: 0 0 32px rgba(59, 31, 43, 0.35);
+    animation: cajon-entrar var(--crm-transicion-lenta) both;
+  }
+
+  .velo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--crm-capa-menu-lateral) - 1);
+    background-color: rgba(59, 31, 43, 0.5);
+    animation: velo-aparecer var(--crm-transicion-lenta) both;
+  }
+
+  // Con el cajón abierto el contenido de detrás no se desplaza.
+  .disposicion--cajon-abierto .contenido {
+    overflow: hidden;
+  }
+
+  .contenido {
+    padding: var(--crm-e4);
+  }
+}
+
+// Celular y tableta (hasta 48rem; en pantalla táctil no hay tooltip): sin riel de íconos. El contenido usa todo el
+// ancho y el menú completo, con los nombres, se abre
+// encima con el botón «Menú» de la cabecera (el mismo cajón de arriba).
+.menu-movil {
+  display: none;
+}
+
+@media (max-width: 48rem) {
+  .disposicion,
+  .disposicion--plegada {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .barra:not(.barra--abierta) {
+    display: none;
+  }
+
+  .columna {
+    grid-column: 1;
+  }
+
+  .menu-movil {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--crm-e2);
+    min-height: 2.5rem;
+    padding: 0 var(--crm-e3);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--crm-texto-titulo);
+    background-color: var(--crm-superficie);
+    border: 1px solid var(--crm-borde);
+    border-radius: var(--crm-radio-pildora);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--crm-acento);
+      color: var(--crm-acento-fuerte);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--crm-acento);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@keyframes cajon-entrar {
+  from {
+    transform: translateX(-40%);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes velo-aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra__chevron,
+  .barra__envoltorio,
+  .barra {
+    transition: none;
+  }
+
+  .barra--abierta,
+  .velo {
+    animation: none;
+  }
+}

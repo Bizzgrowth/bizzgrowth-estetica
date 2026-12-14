@@ -1,0 +1,184 @@
+<header class="cabecera" [class]="'cabecera cabecera--' + cita.tipo">
+  <div class="cabecera__fila">
+    <span class="tipo" data-tipo>{{ etiquetaTipo }}</span>
+    <button type="button" class="cerrar" aria-label="Cerrar el detalle" (click)="cerrar()">
+      <app-icono nombre="cerrar" [tamanoIcono]="20" />
+    </button>
+  </div>
+  <h2 class="cabecera__cliente" mat-dialog-title data-cliente>{{ nombreCliente }}</h2>
+  <p class="cabecera__cuando crm-cifra" data-rango>{{ dia }} · {{ rango }}</p>
+  <span class="estado" [class]="'estado estado--' + visual" [attr.data-estado]="visual">{{ etiquetaVisual }}</span>
+</header>
+
+<mat-dialog-content class="crm-scroll contenido">
+  @if (error()) {
+    <p class="aviso aviso--error" role="alert" data-error>
+      <app-icono nombre="alerta" [tamanoIcono]="18" />
+      <span>{{ error() }}</span>
+    </p>
+  }
+  @if (cita.notaBloqueo) {
+    <!-- Se dejó dentro de un bloqueo de su profesional: recepción la gestiona (reprogramarla la quita). -->
+    <p class="aviso" role="status" data-nota-bloqueo>
+      <app-icono nombre="alerta" [tamanoIcono]="18" />
+      <span>{{ cita.notaBloqueo }}. Reprográmala o confírmala con el profesional.</span>
+    </p>
+  }
+
+  @if (fueraDeHorario) {
+    <p class="aviso aviso--no-cabe" role="note" data-fuera-de-horario>
+      <app-icono nombre="alerta" [tamanoIcono]="18" />
+      <span>{{ fueraDeHorario }}</span>
+    </p>
+  }
+
+  <dl class="datos">
+    <div class="dato">
+      <dt class="dato__rotulo">Profesional</dt>
+      <dd class="dato__valor dato__valor--persona" data-profesional>
+        @if (profesional; as e) {
+          @if (e.foto) {
+            <img class="avatar" [src]="e.foto" alt="" aria-hidden="true" />
+          } @else {
+            <span class="avatar" aria-hidden="true" [style.background-color]="e.color">{{ e.iniciales }}</span>
+          }
+          {{ e.nombre }}
+        } @else {
+          —
+        }
+      </dd>
+    </div>
+    <div class="dato">
+      <dt class="dato__rotulo">Motivo</dt>
+      <dd class="dato__valor" data-motivo>{{ cita.motivo || '—' }}</dd>
+    </div>
+    @if (via) {
+      <div class="dato">
+        <dt class="dato__rotulo">Confirmación</dt>
+        <dd class="dato__valor" data-via>{{ via }}</dd>
+      </div>
+    }
+    @if (cita.confirmoClienteEn) {
+      <!-- «Confirmo» del recordatorio: no cambia el estado (V-6), pero recepción
+           tiene que verlo antes de llamar otra vez. -->
+      <div class="dato">
+        <dt class="dato__rotulo">Respuesta al recordatorio</dt>
+        <dd class="dato__valor" data-confirmo>El cliente dijo «Confirmo»</dd>
+      </div>
+    }
+  </dl>
+
+  @if (recordatorios(); as r) {
+    @if (r.filas.length > 0) {
+      <section class="seccion" aria-labelledby="panel-recordatorios" data-recordatorios>
+        <h3 class="seccion__titulo" id="panel-recordatorios">Recordatorios</h3>
+        @if (r.apagado) {
+          <p class="seccion__ayuda" data-recordatorios-apagados>Los recordatorios por WhatsApp están apagados: no se enviará ninguno.</p>
+        }
+        <ul class="recordatorios">
+          @for (fila of r.filas; track fila.clave) {
+            <li class="recordatorio" [class.recordatorio--omitido]="fila.omitido" [attr.data-recordatorio]="fila.clave">
+              <span class="crm-cifra">{{ fila.antes }} · {{ fila.cuando }} · {{ fila.estado }}</span>
+              @if (fila.detalle) {
+                <span class="recordatorio__detalle">{{ fila.detalle }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+
+  @if (puedeConfirmar || puedeLlegada || puedeCerrar || puedeReprogramar) {
+    <section class="acciones-principales" aria-label="Acciones">
+      @if (puedeConfirmar) {
+        <button matButton="outlined" type="button" data-accion="confirmar" [disabled]="ocupado()" (click)="confirmar()">
+          Confirmar
+        </button>
+      }
+      @if (puedeLlegada) {
+        <button matButton="filled" type="button" data-accion="llego" [disabled]="ocupado()" (click)="llego()">Llegó</button>
+        <button matButton="outlined" type="button" data-accion="no-llego" [disabled]="ocupado()" (click)="noLlego()">
+          No llegó
+        </button>
+      }
+      @if (puedeCerrar) {
+        <button matButton="filled" type="button" data-accion="cerrar-atencion" [disabled]="ocupado()" (click)="cerrarAtencion()">
+          Cerrar atención
+        </button>
+      }
+      @if (puedeReprogramar && !reprogramando()) {
+        <button matButton="outlined" type="button" data-accion="reprogramar" [disabled]="ocupado()" (click)="abrirReprogramar()">
+          Reprogramar
+        </button>
+      }
+    </section>
+  }
+
+  @if (reprogramando()) {
+    <!-- Nueva hora: se valida en vivo con las mismas reglas que al agendar. -->
+    <form class="reprogramar" [formGroup]="formulario" novalidate (ngSubmit)="guardarReprogramacion()" data-reprogramar>
+      <h3 class="seccion__titulo">Reprogramar</h3>
+      <div class="reprogramar__campos">
+        <label class="campo">
+          <span class="campo__etiqueta">Fecha</span>
+          <input class="campo__control" type="date" formControlName="fecha" />
+        </label>
+        <label class="campo">
+          <span class="campo__etiqueta">Hora</span>
+          <input class="campo__control" type="time" formControlName="hora" [step]="intervalo * 60" />
+        </label>
+        <label class="campo">
+          <span class="campo__etiqueta">Duración (min)</span>
+          <input class="campo__control" type="number" inputmode="numeric" formControlName="duracion" min="1" [step]="intervalo" />
+        </label>
+      </div>
+      @let c = comprobacion();
+      <p class="aviso" [class]="'aviso aviso--' + (c.estado === 'valida' && c.aviso ? 'no-cabe' : c.estado)" aria-live="polite" [attr.data-comprobacion]="c.estado">
+        @if (c.estado === 'comprobando') {
+          <mat-spinner diameter="16" />
+          <span>Comprobando la nueva hora…</span>
+        } @else if (c.estado === 'valida') {
+          <app-icono [nombre]="c.aviso ? 'alerta' : 'exito'" [tamanoIcono]="18" />
+          <span [attr.data-aviso-bloqueo]="c.aviso ? '' : null">{{ c.aviso ?? 'Disponible.' }}</span>
+        } @else if (c.estado === 'invalida' || c.estado === 'no-cabe' || c.estado === 'error') {
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>{{ c.mensaje }}</span>
+        } @else {
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>No pudimos comprobar la hora ahora; al guardar se valida igual.</span>
+        }
+      </p>
+      <div class="reprogramar__botones">
+        <button matButton type="button" (click)="reprogramando.set(false)">Cancelar</button>
+        <button matButton="filled" type="submit" data-guardar-reprogramacion [disabled]="!puedeGuardar()">Guardar</button>
+      </div>
+    </form>
+  }
+
+  @if (correcciones.length > 0) {
+    <section class="seccion" aria-labelledby="panel-corregir">
+      <h3 class="seccion__titulo" id="panel-corregir">Corregir</h3>
+      <p class="seccion__ayuda">Cambios a mano del estado. Quedan en la auditoría con tu nombre.</p>
+      <div class="correcciones">
+        @for (opcion of correcciones; track opcion.estado + opcion.clave) {
+          <div class="correccion-fila">
+            <button
+              matButton
+              type="button"
+              class="correccion"
+              [attr.data-correccion]="opcion.estado"
+              [disabled]="ocupado()"
+              (click)="corregir(opcion)"
+            >
+              {{ etiqueta(opcion.clave) }}
+            </button>
+            @if (!opcion.correccion && explicaciones[opcion.estado]) {
+              <span class="correccion__que" [attr.data-explica]="opcion.estado">{{ explicaciones[opcion.estado] }}</span>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</mat-dialog-content>

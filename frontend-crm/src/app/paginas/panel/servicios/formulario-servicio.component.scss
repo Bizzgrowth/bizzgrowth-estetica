@@ -1,0 +1,242 @@
+// Campo de formulario del CRM (estándar): el de Leads, hasta
+// que exista la clase global de campo (TABLERO F4-T02).
+@use '../leads/campo';
+
+// Formulario «Nuevo / Editar servicio» (rediseño).
+//
+// El diálogo mide 52rem (lo fija `ServiciosComponent.abrirFormulario`).
+// Por dentro, la rejilla se acomoda al ancho del propio formulario (container
+// query): en el celular el diálogo ocupa el 96 % de la pantalla y todo va en
+// una columna.
+
+// ── Cabecera ─────────────────────────────────────────────────────────────
+
+.cabecera {
+  padding: var(--crm-e5) var(--crm-e5) var(--crm-e4);
+}
+
+// El título de Material trae relleno y una línea fantasma de 40px (before)
+// pensada para un título suelto; aquí va con su ayuda debajo y los quita.
+.cabecera .cabecera__titulo {
+  margin: 0;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+
+  &::before {
+    display: none;
+  }
+}
+
+.cabecera__ayuda {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// ── Formulario ───────────────────────────────────────────────────────────
+
+.formulario {
+  container: formulario-servicio / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+  padding: var(--crm-e1) 0 0;
+}
+
+.formulario__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  // Encima de todas las secciones, separado de la que esté abierta.
+  margin: 0 0 var(--crm-e4);
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border: 1px solid var(--crm-aviso-error-borde);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// Rótulo del grupo: pequeño y en mayúsculas por CSS (el lector lo lee normal).
+.grupo__titulo {
+  margin-bottom: var(--crm-e3);
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+.grupo__ayuda {
+  margin: calc(-1 * var(--crm-e1)) 0 var(--crm-e4);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// Con `crm-form-rejilla` (global, F7): cada campo usa las filas de la rejilla, así en una fila de dos las cajas
+// empiezan a la misma altura aunque una etiqueta lleve «?» o salte de línea. Aquí solo las columnas por ancho.
+.grupo__rejilla {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4); // 16px entre campos
+}
+
+// Dos columnas en cuanto cada una puede tener ~16rem: nombre y categoría,
+// el precio debajo, y los campos del agente de dos en dos.
+@container formulario-servicio (min-width: 34rem) {
+  .grupo__rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ancho-completo {
+    grid-column: 1 / -1;
+  }
+}
+
+// Áreas de texto con alto según lo que llevan: la descripción pública es un
+// párrafo (≈ 5 líneas); los datos del agente, una o dos frases (≈ 3 líneas).
+// Siguen creciendo con `resize: vertical` si hace falta.
+.campo__caja--larga {
+  min-height: 8.5rem;
+
+  .campo__control--area {
+    min-height: 6.75rem;
+  }
+}
+
+.campo__caja--corta {
+  min-height: 5.5rem;
+
+  .campo__control--area {
+    min-height: 3.75rem;
+  }
+}
+
+// «Por confirmar» debajo de su caja, pegado a ella: es parte del campo.
+.campo__confirmar {
+  margin: calc(-1 * var(--crm-e2)) 0 0 calc(-1 * var(--crm-e2));
+}
+
+.casillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1) var(--crm-e5);
+  margin: var(--crm-e3) 0 0 calc(-1 * var(--crm-e2));
+}
+
+// Aviso (no error): el precio en la descripción y qué hace «puede decir el precio».
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: var(--crm-e3) 0 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+// ── Acciones ─────────────────────────────────────────────────────────────
+
+.acciones {
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+// Contenido de «Guardar»: la ruedita de «guardando» y el texto. `matButton`
+// mete lo que recibe en su propia etiqueta interna; esta envoltura es nuestra
+// y centra la ruedita con el texto sin tocar los estilos de Material.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  mat-spinner {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// En el celular los botones van a lo ancho, «Guardar» primero (arriba), donde
+// el pulgar llega sin estirarse.
+@media (max-width: 30rem) {
+  .acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    button {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}
+
+// ── Secciones ────────────────────────────────────────────────────
+// La misma píldora que las vistas de Auditoría y Leads. Con muchas secciones
+// en el celular, bajan a otra línea en vez de desplazar de lado.
+
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  padding: 0 var(--crm-e5) var(--crm-e3);
+}
+
+.pestana {
+  padding: 0.4375rem var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+  transition: background-color var(--crm-transicion), border-color var(--crm-transicion);
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.pestana--activa {
+  color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+  border-color: var(--crm-acento);
+}
+
+// casilla con su «i» de ayuda al lado.
+.con-ayuda {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+}

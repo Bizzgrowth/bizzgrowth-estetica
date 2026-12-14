@@ -1,0 +1,266 @@
+<!-- Acciones al añadirse una etiqueta en Chatwoot -->
+<section class="crm-tarjeta eq-seccion" aria-labelledby="eq-etiquetas-titulo" data-prueba="etiquetas">
+  <header class="eq-seccion__cabecera">
+    <div class="eq-seccion__texto">
+      @if (parte() === 'registro') {
+        <h2 class="eq-seccion__titulo" id="eq-etiquetas-titulo">Lo que hicieron las reglas por etiqueta</h2>
+      } @else {
+        <h2 class="eq-seccion__titulo" id="eq-etiquetas-titulo">Al poner una etiqueta en Chatwoot</h2>
+        <p class="eq-seccion__ayuda">
+          Al poner una etiqueta en una conversación, la persona pasa a la etapa que elijas. Por ejemplo: la etiqueta «agendar-asesoria» la lleva a «Asesoría». También puede avisar a otro sistema por una dirección web, sin nombres ni mensajes.
+        </p>
+      }
+    </div>
+  </header>
+
+  @if (fallo(); as mensaje) {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      titulo="No pudimos cargar las acciones por etiqueta"
+      [descripcion]="mensaje"
+      textoAccion="Reintentar"
+      data-prueba="fallo-etiquetas"
+      (accion)="cargar()"
+    />
+  } @else if (cargando()) {
+    <app-cargando-marca variante="linea" texto="Cargando las acciones por etiqueta…" />
+  } @else {
+    @if (parte() !== 'registro') {
+    @if (estado(); as e) {
+      @if (encendidas()) {
+        <p class="eq-aviso eq-aviso--encendidas" role="status" data-prueba="estado-etiquetas">
+          <app-icono nombre="exito" [tamanoIcono]="18" />
+          <span>
+            Acciones por etiqueta <strong>encendidas</strong>: al poner una etiqueta en Chatwoot se aplican sus reglas activas.
+          </span>
+        </p>
+      } @else {
+        <p class="eq-aviso" role="status" data-prueba="estado-etiquetas">
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>
+            Acciones por etiqueta <strong>apagadas</strong>: las reglas se guardan, pero al poner una etiqueta en Chatwoot no se ejecuta nada. Para que actúen, enciende arriba {{ apagados() }}.
+          </span>
+        </p>
+      }
+
+      @if (!e.secretoConfigurado || e.bandejas.length === 0) {
+        <p class="eq-aviso" role="status" data-prueba="receptor">
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span><strong>Chatwoot todavía no le avisa al CRM cuando se pone una etiqueta.</strong> Mientras tanto estas reglas se guardan, pero no actúan.</span>
+        </p>
+      }
+    }
+
+    <h3 class="eq-subtitulo">Reglas</h3>
+    <ul class="eq-acciones">
+      @for (regla of reglas(); track regla.id) {
+        <li class="eq-accion" data-prueba="regla" [attr.data-regla]="regla.id" [class.eq-accion--inactiva]="!regla.activa">
+          <div class="eq-accion__texto">
+            <span class="eq-accion__nombre">
+              <code class="eq-etiqueta">{{ regla.etiqueta }}</code>
+              {{ regla.nombre }}
+              @if (!regla.activa) {
+                <span class="crm-badge">Inactiva</span>
+              }
+            </span>
+            <span class="eq-accion__detalle">
+              {{ nombreTipo[regla.tipo] }}: <code>{{ queHace(regla) }}</code>
+            </span>
+          </div>
+          <div class="eq-accion__botones">
+            <button matButton type="button" class="eq-accion__alternar" (click)="alternarRegla(regla)">
+              {{ regla.activa ? 'Desactivar' : 'Activar' }}
+            </button>
+            <button
+              matIconButton
+              type="button"
+              class="accion accion--eliminar eq-boton--peligro"
+              matTooltip="Borrar la regla"
+              [attr.aria-label]="'Borrar la regla ' + regla.nombre"
+              (click)="borrarRegla(regla)"
+            >
+              <app-icono nombre="eliminar" [tamanoIcono]="18" />
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="eq-vacia" data-prueba="sin-reglas">No hay reglas por etiqueta. Crea la primera abajo.</li>
+      }
+    </ul>
+
+    <form class="eq-nuevo" data-prueba="nueva-regla" (submit)="crearRegla($event)">
+      <h3 class="eq-nuevo__titulo">Nueva regla</h3>
+      <div class="eq-form crm-form-rejilla">
+        <div class="campo">
+          <label class="campo__etiqueta" for="eq-regla-etiqueta">Etiqueta de Chatwoot</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+            <input
+              id="eq-regla-etiqueta"
+              class="campo__control"
+              name="etiqueta"
+              maxlength="50"
+              required
+              autocomplete="off"
+              aria-describedby="eq-regla-etiqueta-pista"
+            />
+          </div>
+          <p class="campo__pista" id="eq-regla-etiqueta-pista">Minúsculas, sin espacios.</p>
+        </div>
+        <div class="campo">
+          <label class="campo__etiqueta" for="eq-regla-tipo">Qué hace</label>
+          <div class="campo__caja">
+            <app-selector [valor]="tipoNueva()" id="eq-regla-tipo" class="campo__control campo__control--select" name="tipo" (cambio)="elegirTipo($event)">
+              @for (tipo of tipos; track tipo) {
+                <app-opcion [value]="tipo">{{ nombreTipo[tipo] }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+        <div class="campo">
+          <label class="campo__etiqueta" for="eq-regla-nombre">Nombre</label>
+          <div class="campo__caja">
+            <input id="eq-regla-nombre" class="campo__control" name="nombre" maxlength="80" required autocomplete="off" />
+          </div>
+        </div>
+        @if (tipoNueva() === 'webhook') {
+          <div class="campo">
+            <label class="campo__etiqueta" for="eq-regla-url">Dirección web (https)</label>
+            <div class="campo__caja">
+              <input
+                id="eq-regla-url"
+                class="campo__control"
+                name="valor"
+                type="url"
+                maxlength="500"
+                required
+                autocomplete="off"
+                placeholder="https://…"
+                aria-describedby="eq-regla-url-pista"
+              />
+            </div>
+            <p class="campo__pista" id="eq-regla-url-pista">Empieza por https:// y debe ser pública.</p>
+          </div>
+        } @else {
+          <div class="campo">
+            <label class="campo__etiqueta" for="eq-regla-etapa">Etapa destino</label>
+            <div class="campo__caja">
+              <app-selector id="eq-regla-etapa" class="campo__control campo__control--select" name="valor" required>
+                <app-opcion value="">Elige la etapa</app-opcion>
+                @for (d of destinos(); track d.etapaId) {
+                  <app-opcion [value]="d.etapaId">{{ d.texto }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="crm-form-acciones">
+        <button matButton="filled" type="submit">
+          <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Añadir regla</span>
+        </button>
+      </div>
+    </form>
+
+    }
+
+    @if (parte() !== 'reglas') {
+    <div class="eq-registro">
+      <header class="eq-seccion__cabecera">
+        <div class="eq-seccion__texto">
+          <h3 class="eq-subtitulo">Registro de acciones por etiqueta</h3>
+          <p class="eq-seccion__ayuda">Se actualiza cada minuto.</p>
+        </div>
+        <!-- Sin «Recargar»: el registro se refresca solo cada 60 s (core/shared/datos/recurso.ts). -->
+        <div class="campo eq-seccion__filtro" [class.campo--activo]="filtroRegistro()">
+          <label class="campo__etiqueta" for="eq-filtro-registro-etiquetas">Estado</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="filtro" [tamanoIcono]="18" />
+            <app-selector
+              id="eq-filtro-registro-etiquetas"
+              class="campo__control campo__control--select"
+              data-prueba="filtro-registro-etiquetas"
+              (cambio)="filtrarRegistro($event)"
+            >
+              <app-opcion value="">Todos</app-opcion>
+              @for (estadoRegistro of estadosRegistro; track estadoRegistro) {
+                <app-opcion [value]="estadoRegistro">{{ etiquetaEstado(estadoRegistro) }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+      </header>
+
+      @if (falloRegistro(); as mensaje) {
+        <p class="eq-aviso eq-aviso--error" role="status" data-prueba="registro-etiquetas-fallo">
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>No pudimos cargar el registro: {{ mensaje }}</span>
+          <button matButton type="button" class="eq-aviso__accion" (click)="reintentarRegistro()">Reintentar</button>
+        </p>
+      }
+      @if (registro().length === 0) {
+        <app-estado-vacio
+          class="eq-vacio"
+          icono="sin-datos"
+          titulo="Ninguna regla se ha aplicado"
+          [descripcion]="filtroRegistro() ? 'Ninguna con ese estado. Cambia el filtro para ver las demás.' : 'Aparecen aquí cuando Chatwoot avisa de una etiqueta con reglas activas.'"
+          data-prueba="registro-etiquetas-vacio"
+        />
+      } @else {
+        <div class="eq-tabla-caja">
+          <div class="tabla-desplazable">
+            <table class="tabla eq-tabla eq-tabla--etiquetas">
+              <colgroup>
+                <col class="col-fecha" />
+                <col />
+                <col />
+                <col class="col-conversacion" />
+                <col class="col-estado" />
+                <col class="col-intentos" />
+                <col />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Regla</th>
+                  <th scope="col">Destino</th>
+                  <th scope="col">Conversación</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Intentos</th>
+                  <th scope="col">Último error</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of registro(); track fila.id) {
+                  <tr data-prueba="fila-registro-etiquetas" [attr.data-estado]="fila.estado">
+                    <td class="celda-fecha crm-cifra">{{ fecha(fila.creadoEn) }}</td>
+                    <td class="celda-accion">
+                      <span class="recorte eq-tabla__fuerte" [title]="fila.nombre">{{ fila.nombre }}</span>
+                      <code class="recorte" [title]="fila.etiqueta">{{ fila.etiqueta }}</code>
+                    </td>
+                    <td class="celda-donde">
+                      <code class="recorte" [title]="fila.destino">{{ fila.destino }}</code>
+                    </td>
+                    <td class="celda-conversacion crm-cifra" data-etiqueta="Conversación">{{ fila.conversacionId }}</td>
+                    <td class="celda-estado">
+                      <app-badge-estado [etiqueta]="etiquetaEstado(fila.estado)" [tonoBadge]="tonoEstado(fila.estado)" />
+                    </td>
+                    <td class="celda-intentos crm-cifra" data-etiqueta="Intentos">
+                      {{ fila.intentos }}/{{ fila.maxIntentos }}
+                      <span class="eq-tabla__suave">cadena {{ fila.profundidad }}</span>
+                    </td>
+                    <td class="celda-error" data-etiqueta="Último error">
+                      <span class="eq-tabla__error" [title]="fila.ultimoError ?? ''">{{ fila.ultimoError ?? '—' }}</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </div>
+    }
+  }
+</section>

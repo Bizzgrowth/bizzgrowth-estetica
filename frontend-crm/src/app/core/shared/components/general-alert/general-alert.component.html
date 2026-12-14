@@ -1,0 +1,14 @@
+@if (!alert) {
+  <div class="aviso aviso--info">
+    <app-icono nombre="informacion" [tamanoIcono]="20" />
+    <p class="aviso__texto">{{ 'APP.SIN_PERMISO' | translate }}</p>
+  </div>
+} @else {
+  <div class="aviso" [class]="'aviso--' + alert">
+    <app-icono [nombre]="getIcon()" [tamanoIcono]="20" />
+    <p class="aviso__texto">{{ mensaje || (claveMensaje | translate) }}</p>
+    @if (alert === 'warning' || alert === 'error') {
+      <button matButton class="aviso__accion">{{ claveAccion | translate }}</button>
+    }
+  </div>
+}

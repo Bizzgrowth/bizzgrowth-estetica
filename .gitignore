@@ -1,0 +1,33 @@
+# Material de otros clientes usado solo como referencia de estilo: no se versiona
+drawio/
+.DS_Store
+.impeccable/
+__pycache__/
+
+# Notas de credenciales del equipo. NUNCA a git: entró por error.
+.env
+.env.*
+!.env.example
+
+# Overrides de Compose por máquina (puertos, variables locales, servicios de apoyo).
+# Docker los fusiona solo al correr "docker compose up". No se versionan: la
+# configuración de una máquina de desarrollo nunca debe pisar la del despliegue.
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# Artefactos de compilación del CRM (backend/, frontend-crm/, contratos/)
+# Sin barra final: también ignora los enlaces node_modules de los worktrees de frente
+# (con «node_modules/» un enlace simbólico se commitea; pasó).
+node_modules
+dist/
+.next/
+.angular/
+npm-debug.log*
+*.tsbuildinfo
+# Informe de cobertura que genera "npm test" en frontend-crm/
+coverage/
+
+# Copias de seguridad y su configuración (ops/produccion/respaldar.sh)
+respaldos/
+ops/produccion/respaldo.conf
+evolution-imagen/

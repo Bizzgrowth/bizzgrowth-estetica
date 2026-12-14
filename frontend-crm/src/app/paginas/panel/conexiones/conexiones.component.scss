@@ -1,0 +1,57 @@
+// los grupos de «Conexiones», uno debajo de otro; dentro, filas a todo lo ancho. Todo en rem con los tokens del
+// panel; los textos se parten.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.cx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e6);
+}
+
+.cx-grupo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+  min-width: 0;
+}
+
+// Título y descripción a la izquierda; el enlace del grupo (Respuestas y reglas) a la derecha, o debajo si no cabe.
+.cx-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--crm-e1) var(--crm-e3);
+  min-width: 0;
+}
+
+.cx-titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.cx-descripcion {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.cx-enlace {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  white-space: nowrap;
+}
+
+.cx-filas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+}

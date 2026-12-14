@@ -1,0 +1,157 @@
+<app-cabecera-pagina
+  titulo="Datos para agendar"
+  descripcion="Lo que la IA pide antes de apartar un cupo o de pasar la conversación a una asesora. Los fijos los necesita la agenda o el negocio: se cambia cómo se piden, no se quitan. El día y la hora salen del cupo que elige la persona."
+/>
+
+@if (editor.cargando()) {
+  <app-cargando-marca texto="Cargando los datos para agendar…" />
+} @else if (editor.errorCarga(); as e) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar los datos para agendar" [descripcion]="e" textoAccion="Reintentar" (accion)="editor.cargar()" />
+} @else {
+  <div class="ia-pagina" data-prueba="datos-agendar">
+    <app-modo-ia modo="borrador" />
+    @if (!editor.puedeEditar()) {
+      <app-solo-lectura-ia />
+    }
+
+    <app-maestro-detalle-ia [abierto]="!!editor.edicion()" textoVacio="Elige un dato para ver o cambiar cómo lo pide y lo comprueba la IA." (cerrar)="editor.cerrar()">
+      <section class="crm-tarjeta ia-tarjeta ia-maestra" aria-labelledby="ia-datos-lista">
+        <div class="ia-editor__cabeza">
+          <h2 id="ia-datos-lista" class="ia-tarjeta__titulo">En el orden en que se piden ({{ editor.items().length }})</h2>
+          @if (editor.puedeEditar()) {
+            <button type="button" class="ia-boton ia-boton--suave ia-boton--chico" data-agregar [disabled]="lleno()" (click)="agregar()">
+              <app-icono nombre="mas" [tamanoIcono]="14" /> Agregar dato
+            </button>
+          }
+        </div>
+        <div class="ia-maestra__desplazable">
+        <ol class="ia-lista">
+          @for (item of editor.items(); track item.clave; let i = $index, primero = $first, ultimo = $last) {
+            <li class="ia-fila" [class.ia-fila--activa]="editor.edicion()?.clave === item.clave" [class.ia-fila--apagada]="!item.activo" [attr.data-dato]="item.clave">
+              <button type="button" class="ia-boton-fila" (click)="editor.elegir(item.clave)">
+                <span class="ia-fila__cuerpo">
+                  <span class="ia-fila__titulo">
+                    {{ i + 1 }}. {{ item.efectivo.etiqueta }}
+                    @if (esFijo(item.clave)) {
+                      <span class="ia-chip ia-chip--acento" data-fijo>Fijo</span>
+                    } @else if (!item.activo) {
+                      <span class="ia-chip">Quitado</span>
+                    } @else if (item.origen === 'negocio') {
+                      <span class="ia-chip ia-chip--acento">Del negocio</span>
+                    }
+                    @if (item.origen === 'editado') {
+                      <span class="ia-chip">Editado</span>
+                    }
+                  </span>
+                  <span class="ia-fila__resumen">{{ nombreValidacion[item.efectivo.validacion.tipo] }} · {{ exigidoTexto(item.efectivo.exigidoPara) }}</span>
+                </span>
+              </button>
+              @if (editor.puedeEditar()) {
+                <span class="ia-fila__acciones">
+                  <button type="button" class="ia-icono-boton" [attr.aria-label]="'Subir ' + item.efectivo.etiqueta" [attr.data-subir]="item.clave" [disabled]="primero || editor.guardando()" (click)="editor.mover(item.clave, -1)">
+                    <app-icono nombre="escalar" [tamanoIcono]="16" />
+                  </button>
+                  <button type="button" class="ia-icono-boton ia-icono-boton--abajo" [attr.aria-label]="'Bajar ' + item.efectivo.etiqueta" [attr.data-bajar]="item.clave" [disabled]="ultimo || editor.guardando()" (click)="editor.mover(item.clave, 1)">
+                    <app-icono nombre="escalar" [tamanoIcono]="16" />
+                  </button>
+                  @if (item.origen === 'negocio') {
+                    <button type="button" class="ia-icono-boton" [attr.aria-label]="'Quitar ' + item.efectivo.etiqueta" [attr.data-quitar]="item.clave" [disabled]="editor.guardando()" (click)="editor.borrar(item.clave)">
+                      <app-icono nombre="eliminar" [tamanoIcono]="16" />
+                    </button>
+                  }
+                </span>
+              }
+            </li>
+          }
+        </ol>
+
+        </div>
+      </section>
+
+      <ng-template #detalleIa>
+      @if (editor.edicion(); as e) {
+        <section class="crm-tarjeta ia-tarjeta ia-editor" aria-labelledby="ia-dato-editor" data-editor>
+          <div class="ia-editor__cabeza">
+            <h2 id="ia-dato-editor" class="ia-tarjeta__titulo">{{ e.nuevo ? 'Nuevo dato' : (editor.elegido()?.efectivo?.etiqueta ?? e.clave) }}</h2>
+            <button type="button" class="ia-icono-boton" aria-label="Cerrar" data-cerrar-detalle (click)="editor.cerrar()"><app-icono nombre="cerrar" [tamanoIcono]="16" /></button>
+          </div>
+          @if (fijoAbierto()) {
+            <p class="ia-suave" data-nota-fijo>Se pide siempre, para apartar y para pasar a una persona. Puedes cambiar cómo se pide.</p>
+          }
+
+          <app-campo-texto-ia id="ia-dato-etiqueta" etiqueta="Nombre del dato" [multilinea]="false" [valor]="e.datos.etiqueta" [porDefecto]="porDefecto()?.etiqueta ?? null"
+            [min]="limites.datoEtiqueta.min" [max]="limites.datoEtiqueta.max" [soloLectura]="!editor.puedeEditar()" [error]="editor.errorDe('etiqueta')" (cambio)="etiqueta($event)" />
+          @if (e.nuevo) {
+            <p class="campo__pista" data-clave-nueva>Nombre interno: <code>{{ e.clave || '—' }}</code></p>
+            @if (editor.errorDe('clave'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+          }
+          <app-campo-texto-ia id="ia-dato-descripcion" etiqueta="Descripción para la IA" ayuda="Qué es este dato y cómo pedirlo con naturalidad."
+            [valor]="e.datos.descripcion" [porDefecto]="porDefecto()?.descripcion ?? null" [min]="limites.datoDescripcion.min" [max]="limites.datoDescripcion.max" [filas]="3"
+            [soloLectura]="!editor.puedeEditar()" [error]="editor.errorDe('descripcion')" (cambio)="editor.editar({ descripcion: $event })" />
+
+          <fieldset class="campo" [disabled]="!editor.puedeEditar()" data-validacion>
+            <legend class="campo__etiqueta">Validación @if (!validacionPropia() && porDefecto()) { <span class="ia-chip">por defecto</span> }</legend>
+            <div class="ia-rejilla">
+              <div class="campo">
+                <label class="campo__etiqueta" for="ia-dato-tipo">Tipo de dato</label>
+                <div class="campo__caja">
+                  <select id="ia-dato-tipo" class="campo__input" (change)="tipoValidacion($event)" data-tipo-validacion>
+                    @for (t of tipos; track t) {
+                      <option [value]="t" [selected]="validacion().tipo === t">{{ nombreValidacion[t] }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              @if (conRango()) {
+                <div class="campo">
+                  <label class="campo__etiqueta" for="ia-dato-min">{{ rotuloMin() }}</label>
+                  <div class="campo__caja"><input id="ia-dato-min" class="campo__input" type="number" min="0" [value]="validacion().min ?? ''" (change)="numeroValidacion('min', $event)" data-min /></div>
+                </div>
+                <div class="campo">
+                  <label class="campo__etiqueta" for="ia-dato-max">{{ rotuloMax() }}</label>
+                  <div class="campo__caja"><input id="ia-dato-max" class="campo__input" type="number" min="0" [value]="validacion().max ?? ''" (change)="numeroValidacion('max', $event)" data-max /></div>
+                </div>
+              }
+            </div>
+            @if (validacion().tipo === 'opcion') {
+              <div class="campo">
+                <label class="campo__etiqueta" for="ia-dato-opciones">Opciones (separadas por coma)</label>
+                <div class="campo__caja"><input id="ia-dato-opciones" class="campo__input" type="text" [value]="(validacion().opciones ?? []).join(', ')" (change)="opciones($event)" /></div>
+              </div>
+            }
+            @if (validacion().tipo === 'documento') {
+              <p class="campo__pista">Se comprueba según el tipo de documento que dio la persona (cédula, pasaporte…).</p>
+            }
+            <app-campo-texto-ia id="ia-dato-mensaje" etiqueta="Qué le explica la IA si no cumple" [multilinea]="false"
+              placeholder="Por ejemplo: «La cita es para mayores de 18 años.»" [valor]="validacion().mensaje" [max]="limites.datoMensaje.max"
+              [soloLectura]="!editor.puedeEditar()" (cambio)="cambiarValidacion({ mensaje: $event })" />
+            @if (editor.errorDe('validacion'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+            @if (validacionPropia() && porDefecto() && editor.puedeEditar()) {
+              <button type="button" class="ia-enlace" (click)="editor.editar({ validacion: null })">Volver a la validación por defecto</button>
+            }
+          </fieldset>
+
+          <fieldset class="campo" [disabled]="!editor.puedeEditar() || fijoAbierto()" data-exigido>
+            <legend class="campo__etiqueta">Se exige</legend>
+            <label class="ia-casilla"><input type="checkbox" [checked]="exigido().apartar" (change)="exigir('apartar', $event)" data-exigir-apartar /> Antes de apartar un cupo</label>
+            <label class="ia-casilla"><input type="checkbox" [checked]="exigido().traspaso" (change)="exigir('traspaso', $event)" data-exigir-traspaso /> Antes de pasar a una persona</label>
+            @if (editor.errorDe('exigidoPara'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+          </fieldset>
+
+          <app-pie-edicion-ia
+            [sucio]="editor.sucio()"
+            [guardando]="editor.guardando()"
+            [puedeEditar]="editor.puedeEditar()"
+            [conflicto]="editor.conflicto()"
+            [errores]="editor.mensajesError()"
+            [textoSecundario]="e.nuevo ? '' : editor.elegido()?.origen === 'negocio' ? 'Quitar' : editor.elegido()?.origen === 'editado' ? 'Volver al valor por defecto' : ''"
+            (secundario)="editor.borrar(e.clave)"
+            (guardar)="editor.guardar()"
+            (deshacer)="editor.deshacer()"
+          />
+        </section>
+      }
+      </ng-template>
+    </app-maestro-detalle-ia>
+  </div>
+}

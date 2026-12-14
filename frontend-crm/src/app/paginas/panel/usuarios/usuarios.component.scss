@@ -1,0 +1,327 @@
+@use '../leads/campo';
+
+// Equipo (rediseño).
+//
+// - Todo se acomoda al ancho del contenido, no al de la ventana (container
+//   query): con el sidebar abierto, un 1366 deja ~1030px útiles; plegado, ~1270.
+// - Campos de filtro con el estándar del CRM (`leads/_campo.scss`): 50px y
+//   etiqueta arriba, igual que en Leads.
+// - Tabla de anchos fijos en escritorio; tarjetas en el celular.
+
+.equipo {
+  container: equipo / inline-size;
+}
+
+// Contenido de un botón con icono y texto («Nuevo usuario», «Quitar filtros»).
+// `matButton` mete lo que recibe en su propia etiqueta interna y el icono
+// (`app-icono`) es un elemento en línea: sin esta envoltura se apoya en la
+// línea base del texto y queda unos píxeles más arriba. Mismo patrón que
+// `.boton` de Leads y de «Mi cuenta».
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2); // 8px entre icono y texto
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Filtros ──────────────────────────────────────────────────────────────
+
+// Campos a la izquierda y «Quitar filtros» a la derecha, en la misma fila
+// mientras quepan; si no, el botón baja y se queda a la derecha.
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e3) var(--crm-e4);
+  margin-bottom: var(--crm-e5);
+}
+
+// Hay entre uno y tres campos (rol y estado solo si hay de dónde elegir).
+// `auto-fit` y `1fr`: los que hay se reparten el ancho. Mínimo de 10rem por
+// columna para que «Administración» o «Suspendido» se lean enteros.
+.filtros__campos {
+  flex: 1 1 32rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--crm-e4); // 16px entre campos
+  min-width: 0;
+}
+
+// Las etiquetas pueden saltar de línea: `crm-form-rejilla` (global) alinea las cajas con subgrid.
+
+// El buscador es el que más se usa: vale por dos columnas cuando hay sitio.
+@container equipo (min-width: 43rem) {
+  .campo--buscar {
+    grid-column: span 2;
+  }
+}
+
+// En el celular, el buscador a lo ancho y los selectores de dos en dos.
+@container equipo (max-width: 42.99rem) {
+  .filtros__campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .campo--buscar {
+    grid-column: 1 / -1;
+  }
+
+  // Un selector solo, a lo ancho en vez de quedarse en la mitad izquierda.
+  .filtros__campos > .campo:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+// Alto de la caja (50px): el botón aparece y desaparece sin mover la tabla.
+.filtros__pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: var(--crm-campo-alto);
+  margin-left: auto;
+
+  // QA #16: sin «Quitar filtros» no ocupa sitio, así los filtros llegan al mismo borde derecho que la tabla.
+  &:empty {
+    display: none;
+  }
+}
+
+// Un filtro con valor se distingue sin abrirlo: borde y fondo del acento.
+.campo--activo .campo__caja {
+  border-color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+}
+
+.campo--activo .campo__etiqueta,
+.campo--activo .campo__icono {
+  color: var(--crm-acento-fuerte);
+}
+
+// ── Tabla ────────────────────────────────────────────────────────────────
+
+// `fixed`: los anchos salen de las columnas, no del texto más largo. Así un
+// correo largo no ensancha su columna a costa de las demás.
+//
+// Arreglo («al desplazar a la derecha, Estado no llega al
+// final»): la columna de acciones se calculaba con botones de 40px, pero el
+// botón de icono de Material mide 48px por defecto. Con cuatro botones, 32px
+// se salían de la celda (van en `nowrap`) y de la tabla: el contenedor
+// mostraba scroll horizontal, y en ese tramo no había filas, bordes ni fondo
+// de la cabecera, que terminan donde termina la tabla. Ahora el tamaño del
+// botón es una variable que usan a la vez el botón y la columna, y nada se
+// puede salir de la tabla.
+.tabla--equipo {
+  --boton-icono: 2.5rem; // 40px: lo miden igual el botón y su columna
+
+  table-layout: fixed;
+  width: 100%;
+  // Si algún día el contenedor fuera más estrecho que las columnas fijas más
+  // 8rem para nombre y correo, la tabla crece y se desplaza entera (filas y
+  // bordes de punta a punta) en vez de dejar que el contenido se salga.
+  min-width: calc(11rem + 7.5rem + var(--botones, 4) * var(--boton-icono) + 2 * var(--crm-e4) + 2 * 8rem);
+
+  // Lo que mide el contenido de cada columna fija, con su relleno de 16 + 16.
+  .col-rol {
+    width: 11rem; // «Gestión del negocio» en dos líneas como mucho
+  }
+
+  .col-estado {
+    width: 7.5rem; // insignia «Suspendido»
+  }
+
+  // Botones más los rellenos de la celda. `--botones` lo pone la plantilla
+  // según los permisos de la sesión.
+  .col-acciones {
+    width: calc(var(--botones, 4) * var(--boton-icono) + 2 * var(--crm-e4));
+  }
+
+  // Ninguna celda deja salir su contenido: lo que no cabe se recorta dentro
+  // (el texto ya lleva «…»), no empuja el ancho del scroll.
+  tbody td,
+  tbody th {
+    overflow: hidden;
+  }
+
+  // La regla global da a esta cabecera un 1 %: aquí manda la columna.
+  .tabla__acciones-columna {
+    width: auto;
+  }
+}
+
+// Texto que no cabe: una línea con «…»; el completo, en el `title`.
+.recorte {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// QA #16: el rol y el correo se leen enteros. El rol salta de línea («Gestión del negocio») y el correo se
+// parte donde haga falta; el `title` se queda por si acaso.
+.celda-rol .recorte,
+.celda-correo .recorte {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+
+  app-avatar,
+  .persona__yo {
+    flex: none;
+  }
+}
+
+// QA #16: una columna por acción (`columnaAccion` en el componente). Una acción que a esa persona no aplica deja
+// su hueco, así cada icono queda en el mismo sitio en todas las filas y nada queda «en escalera».
+.acciones {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--botones, 4), var(--boton-icono, 2.5rem));
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: end;
+  gap: 0;
+}
+
+// El botón de icono de Material es `inline-block` y apoya el icono (18px, en
+// línea) en la línea base de su texto: queda corrido hacia arriba. Con flex,
+// el icono queda centrado en el círculo.
+.accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Tamaño fijo del botón de icono en la tabla: el mismo `--boton-icono` con el
+// que se calcula la columna de acciones. Se fijan el ancho y el círculo del
+// estado (las dos variables, de MDC y de Material, según la versión del
+// tema); el área táctil de 48px es absoluta y no ocupa sitio en la fila.
+.tabla--equipo .accion {
+  --mdc-icon-button-state-layer-size: var(--boton-icono);
+  --mat-icon-button-state-layer-size: var(--boton-icono);
+
+  flex: none;
+  box-sizing: border-box;
+  width: var(--boton-icono);
+  height: var(--boton-icono);
+  padding: 0;
+}
+
+// Destructivo: gris en reposo y rojo solo al apuntarlo.
+.accion--eliminar {
+  color: var(--crm-texto-suave);
+
+  &:hover {
+    color: var(--crm-error);
+  }
+}
+
+// ── Celular: cada persona es una tarjeta ─────────────────────────────────
+// Por debajo de 64rem, con las siete acciones de la fila, las columnas de nombre y correo quedaban en unos 9rem: el
+// nombre salía recortado («Administra…») y el correo en tres líneas. En vez de desplazar la tabla de lado,
+// cada fila pasa a ser una tarjeta: nombre y acciones arriba, correo debajo y
+// rol y estado al pie. La tabla sigue siendo la misma (mismo orden de lectura).
+@container equipo (max-width: 63.99rem) {
+  .tabla-desplazable {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .tabla--equipo {
+    table-layout: auto;
+    // En tarjetas no hay columnas: la tabla mide lo que el contenedor.
+    min-width: 0;
+
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+      grid-template-areas:
+        'nombre acciones'
+        'correo correo'
+        'rol estado';
+      align-items: center;
+      gap: var(--crm-e1) var(--crm-e3);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    // Las celdas pierden su relleno y su borde: los pone la fila.
+    tbody th,
+    tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      border-bottom: none;
+    }
+
+    .celda-nombre {
+      grid-area: nombre;
+    }
+
+    .celda-acciones {
+      grid-area: acciones;
+    }
+
+    // El correo se alinea con el nombre, a la derecha del avatar (28 + 8px).
+    .celda-correo {
+      grid-area: correo;
+      padding-left: calc(1.75rem + var(--crm-e2));
+      font-size: 0.8125rem;
+    }
+
+    .celda-rol {
+      grid-area: rol;
+      padding-left: calc(1.75rem + var(--crm-e2));
+      font-size: 0.8125rem;
+    }
+
+    .celda-estado {
+      grid-area: estado;
+      justify-self: end;
+    }
+  }
+}
+
+// en 320 px los cuatro botones de la fila (44 px cada uno en el celular) dejaban al nombre unos 60 px y el
+// avatar se salía de su celda: con menos de 22rem las acciones bajan a su propia línea, a la derecha.
+// QA #16: con las acciones en columnas fijas el grupo mide hasta 17,5rem: bajo 36rem van a su propia línea.
+@container equipo (max-width: 36rem) {
+  .tabla--equipo tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'nombre nombre'
+      'correo correo'
+      'rol estado'
+      'acciones acciones';
+  }
+
+  .tabla--equipo .celda-acciones {
+    justify-self: end;
+  }
+}

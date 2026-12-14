@@ -1,0 +1,175 @@
+<h2 mat-dialog-title class="titulo">{{ editando ? 'Editar campaña' : ('CAMPANAS.NUEVA_TITULO' | translate) }}</h2>
+
+<mat-dialog-content class="cuerpo-campana">
+  <!-- A la vista mientras se escribe.: los precios y las ofertas valen; lo
+       de salud lo verá como aviso quien apruebe. -->
+  <p class="aviso">
+    <app-icono nombre="informacion" [tamanoIcono]="18" />
+    {{ 'CAMPANAS.AVISO_PRECIOS' | translate }}
+  </p>
+
+  <form [formGroup]="formulario" class="formulario">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'CAMPANAS.NOMBRE' | translate }}</mat-label>
+      <input matInput formControlName="nombre" autocomplete="off" />
+      <mat-hint>{{ 'CAMPANAS.NOMBRE_AYUDA' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <label class="campo">
+      <span>Plantilla aprobada por Meta</span>
+      <app-selector data-prueba="plantilla" [valor]="plantillaId()" (cambio)="elegirPlantilla($event)">
+        <app-opcion value="">Sin plantilla propia</app-opcion>
+        @for (p of plantillas(); track p.id) {
+          <app-opcion [value]="p.id">{{ p.nombre }} · {{ nombreCategoria[p.categoria] }}</app-opcion>
+        }
+      </app-selector>
+    </label>
+    @if (plantillaElegida(); as p) {
+      <p class="alcance" data-prueba="categoria-elegida">
+        Categoría {{ nombreCategoria[p.categoria] }}
+      </p>
+    }
+
+    <div class="publico" role="radiogroup" aria-label="A quién va la campaña">
+      <span class="publico__titulo">¿A quién va?</span>
+      @if (!editando) {
+      <label class="opcion">
+        <input type="radio" name="publico" data-prueba="publico-lista" [checked]="tipoPublico() === 'lista'" (change)="elegirTipo('lista')" />
+        Una lista del negocio (Excel o CSV)
+      </label>
+      }
+      <label class="opcion">
+        <input type="radio" name="publico" data-prueba="publico-ciclo" [checked]="tipoPublico() === 'ciclo'" (change)="elegirTipo('ciclo')" />
+        Segmento del ciclo del cliente
+      </label>
+      <label class="opcion">
+        <input type="radio" name="publico" data-prueba="publico-guardado" [checked]="tipoPublico() === 'guardado'" (change)="elegirTipo('guardado')" />
+        Segmento guardado (filtros, pipeline o leads elegidos)
+      </label>
+    </div>
+
+    @switch (tipoPublico()) {
+      @case ('lista') {
+        <section class="lista" aria-label="Lista del negocio">
+          <p class="lista__ayuda">
+            Un archivo con una columna de teléfono (celular, con o sin +57) y, si quieres, otra con el nombre. Hasta
+            {{ maximoFilas.toLocaleString('es-CO') }} filas.
+          </p>
+          <app-archivo class="archivo" texto="Elegir la lista">
+            <input
+              type="file"
+              data-prueba="archivo-lista"
+              accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              (change)="elegirArchivo($event)"
+            />
+          </app-archivo>
+          @if (revisando()) {
+            <p class="lista__nota" aria-busy="true">Revisando la lista…</p>
+          }
+          @if (errorLista(); as mensaje) {
+            <p class="lista__error" role="alert" data-prueba="error-lista">{{ mensaje }}</p>
+          }
+          @if (resumenLista(); as r) {
+            <dl class="resumen" data-prueba="resumen-lista" aria-live="polite">
+              <div class="resumen__dato">
+                <dt>Filas leídas</dt>
+                <dd class="crm-tabular">{{ r.filas }}</dd>
+              </div>
+              <div class="resumen__dato resumen__dato--bien">
+                <dt>Números válidos</dt>
+                <dd class="crm-tabular" data-prueba="validas">{{ r.validas }}</dd>
+              </div>
+              <div class="resumen__dato">
+                <dt>Ya están en el CRM</dt>
+                <dd class="crm-tabular" data-prueba="existentes">{{ r.existentes.total }}</dd>
+              </div>
+              <div class="resumen__dato">
+                <dt>Nuevos (se agregan al guardar)</dt>
+                <dd class="crm-tabular" data-prueba="nuevos">{{ r.nuevos }}</dd>
+              </div>
+              <div class="resumen__dato">
+                <dt>Repetidos en el archivo</dt>
+                <dd class="crm-tabular" data-prueba="duplicadas">{{ r.duplicadas.total }}</dd>
+              </div>
+              <div class="resumen__dato" [class.resumen__dato--mal]="r.invalidas.total > 0">
+                <dt>No válidos</dt>
+                <dd class="crm-tabular" data-prueba="invalidas">{{ r.invalidas.total }}</dd>
+              </div>
+            </dl>
+            @if (r.invalidas.total > 0) {
+              <p class="lista__nota" data-prueba="lineas-invalidas">
+                @for (m of r.invalidas.porMotivo; track m.motivo; let ultimo = $last) {
+                  {{ m.texto }}: {{ m.total }}{{ ultimo ? '.' : ' · ' }}
+                }
+                Líneas del archivo: {{ lineas(r.invalidas.lineas, r.invalidas.total) }}. No se tienen en cuenta.
+              </p>
+            }
+            @if (r.duplicadas.total > 0) {
+              <p class="lista__nota">Repetidos (cuentan una vez), líneas: {{ lineas(r.duplicadas.lineas, r.duplicadas.total) }}.</p>
+            }
+            @if (r.sinNombre > 0) {
+              <p class="lista__nota" data-prueba="sin-nombre">
+                {{ r.sinNombre }} sin nombre: si la plantilla saluda por el nombre, a las personas nuevas sin nombre no les llega.
+              </p>
+            }
+            <p class="lista__nota">
+              Al guardar verás cuántas personas la recibirían y quién queda fuera y por qué. La campaña de autorización le llega a
+              toda la lista, menos a quien ya respondió o pidió no recibir mensajes; las demás campañas, solo a quien respondió
+              «Sí, acepto».
+            </p>
+          }
+        </section>
+      }
+      @case ('ciclo') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'CAMPANAS.SEGMENTO' | translate }}</mat-label>
+          <mat-select formControlName="segmento">
+            @for (segmento of segmentos; track segmento) {
+              <mat-option [value]="segmento">{{ etiquetaSegmento(segmento) }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ ayudaSegmento(formulario.controls.segmento.value || 'no_asistio') }}</mat-hint>
+        </mat-form-field>
+      }
+      @case ('guardado') {
+        <div class="guardado">
+          <label class="campo">
+            <span>Segmento guardado</span>
+            <app-selector data-prueba="segmento-guardado" [valor]="segmentoGuardadoId()" (cambio)="elegirSegmento($event)">
+              <app-opcion value="">Elige un segmento</app-opcion>
+              @for (g of guardados(); track g.id) {
+                <app-opcion [value]="g.id">{{ g.nombre }}</app-opcion>
+              }
+            </app-selector>
+          </label>
+          <button matButton type="button" data-prueba="nuevo-segmento" (click)="nuevoSegmento()">Nuevo segmento</button>
+        </div>
+        @if (vista(); as v) {
+          <p class="alcance" data-prueba="alcance">
+            {{ v.destinatarios }} recibirían · {{ v.excluidos }} quedan fuera
+            @for (m of v.porMotivo; track m.clave) {
+              · {{ motivoCorto[m.clave] }}: {{ m.total }}
+            }
+          </p>
+        }
+      }
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'CAMPANAS.MENSAJE' | translate }}</mat-label>
+      <textarea matInput formControlName="mensaje" rows="5"></textarea>
+      @if (formulario.controls.mensaje.invalid && formulario.controls.mensaje.touched) {
+        <mat-error>{{ 'CAMPANAS.MENSAJE_ERROR' | translate }}</mat-error>
+      } @else {
+        <mat-hint>{{ 'CAMPANAS.MENSAJE_AYUDA' | translate }}</mat-hint>
+      }
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">{{ 'APP.CANCELAR' | translate }}</button>
+  <button matButton="filled" type="button" data-prueba="guardar-campana" [disabled]="guardando() || revisando() || !publicoListo()" (click)="guardar()">
+    {{ guardando() ? 'Guardando…' : ('APP.GUARDAR' | translate) }}
+  </button>
+</mat-dialog-actions>

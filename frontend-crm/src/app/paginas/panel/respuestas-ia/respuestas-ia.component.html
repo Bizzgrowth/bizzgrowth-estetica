@@ -1,0 +1,268 @@
+@if (enCategoria) {
+  <p class="ria-intro">
+    Lo que respondió la IA por WhatsApp y a qué pregunta. Marca lo que haya que corregir.
+  </p>
+} @else {
+  <app-cabecera-pagina
+    titulo="Respuestas de la IA"
+    descripcion="Lo que respondió la IA por WhatsApp y a qué pregunta. Marca lo que haya que corregir."
+  />
+}
+
+<div class="ria-pestanas" role="tablist" aria-label="Respuestas de la IA">
+  <button
+    type="button"
+    role="tab"
+    class="ria-pestana"
+    data-prueba="pestana-respuestas"
+    [attr.aria-selected]="vista() === 'respuestas'"
+    [class.ria-pestana--activa]="vista() === 'respuestas'"
+    (click)="elegirVista('respuestas')"
+  >
+    Respuestas
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="ria-pestana"
+    data-prueba="pestana-correcciones"
+    [attr.aria-selected]="vista() === 'correcciones'"
+    [class.ria-pestana--activa]="vista() === 'correcciones'"
+    (click)="elegirVista('correcciones')"
+  >
+    Correcciones pendientes
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="ria-pestana"
+    data-prueba="pestana-informe"
+    [attr.aria-selected]="vista() === 'informe'"
+    [class.ria-pestana--activa]="vista() === 'informe'"
+    (click)="elegirVista('informe')"
+  >
+    Informe mensual
+  </button>
+</div>
+
+@if (vista() === 'correcciones') {
+  <app-correcciones-ia />
+} @else if (vista() === 'informe') {
+  <app-informe-ia [bandejas]="bandejas()" />
+} @else {
+  <form class="ria-filtros crm-form-rejilla crm-form-rejilla--filtros" data-prueba="filtros" (submit)="filtrar($event)">
+    <label class="crm-campo ria-campo">
+      <span>Desde</span>
+      <input type="date" name="desde" data-prueba="desde" [value]="filtros().desde ?? ''" />
+    </label>
+    <label class="crm-campo ria-campo">
+      <span>Hasta</span>
+      <input type="date" name="hasta" data-prueba="hasta" [value]="filtros().hasta ?? ''" />
+    </label>
+    <label class="crm-campo ria-campo">
+      <span>Línea</span>
+      <app-selector [valor]="filtros().bandeja" name="bandeja" data-prueba="bandeja">
+        <app-opcion value="">Todas</app-opcion>
+        @for (b of bandejas(); track b.id) {
+          <app-opcion [value]="b.id">{{ b.nombre }}</app-opcion>
+        }
+      </app-selector>
+    </label>
+    <label class="crm-campo ria-campo ria-campo--corto">
+      <span>Conversación</span>
+      <input type="text" inputmode="numeric" name="conversacion" data-prueba="filtro-conversacion" placeholder="N.º" [value]="filtros().conversacion ?? ''" />
+    </label>
+    <label class="crm-campo ria-campo ria-campo--cliente">
+      <span>Cliente</span>
+      <input
+        type="search"
+        name="cliente"
+        data-prueba="filtro-cliente"
+        autocomplete="off"
+        maxlength="80"
+        placeholder="Nombre o teléfono"
+        title="El teléfono completo (con o sin +57) o parte del nombre."
+        [value]="filtros().cliente ?? ''"
+      />
+    </label>
+    <label class="crm-campo ria-campo">
+      <span>¿La tomó una asesora?</span>
+      <app-selector name="persona" data-prueba="persona" [valor]="filtros().persona ?? 'todas'">
+        <app-opcion value="todas">Todas</app-opcion>
+        <app-opcion value="con_persona">Sí, una asesora</app-opcion>
+        <app-opcion value="solo_ia">Solo la IA</app-opcion>
+      </app-selector>
+    </label>
+    <label class="crm-campo ria-campo">
+      <span>Marca</span>
+      <app-selector name="marca" data-prueba="marca" [valor]="filtros().marca ?? 'todas'">
+        <app-opcion value="todas">Todas</app-opcion>
+        <app-opcion value="sin_marcar">Sin marcar</app-opcion>
+        <app-opcion value="marcadas">Marcadas</app-opcion>
+        <app-opcion value="pendientes">Marcadas sin atender</app-opcion>
+      </app-selector>
+    </label>
+    <div class="crm-form-acciones">
+      <button matButton="filled" type="submit" data-prueba="filtrar">Filtrar</button>
+    </div>
+  </form>
+
+  @if (fallo(); as mensaje) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar las respuestas" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="cargar()" />
+  } @else if (cargando()) {
+    <app-cargando-marca texto="Cargando las respuestas de la IA…" />
+  } @else if (sincronizacion()?.configurado === false) {
+    <app-estado-vacio icono="bot" titulo="Chatwoot no está conectado al CRM" descripcion="Sin Chatwoot no hay respuestas que leer." />
+  } @else if (grupos().length === 0 && sincronizacion()?.disponible === false && sincronizacion()?.conversaciones === 0) {
+    <app-estado-vacio
+      icono="reloj"
+      data-prueba="sin-lectura"
+      titulo="El CRM todavía no ha leído las conversaciones de Chatwoot"
+      [descripcion]="sincronizacion()?.error || 'Vuelve a intentarlo en un minuto.'"
+      textoAccion="Reintentar"
+      (accion)="cargar()"
+    />
+  } @else if (grupos().length === 0 && busqueda()?.conversaciones === 0) {
+    <app-estado-vacio
+      icono="sin-resultados"
+      data-prueba="sin-cliente"
+      titulo="No encontramos conversaciones de esa persona"
+      [descripcion]="
+        busqueda()?.tipo === 'telefono'
+          ? 'Ese teléfono no tiene conversaciones entre las que lee el CRM. Revisa el número.'
+          : busqueda()?.truncada
+            ? 'Por nombre solo se buscó entre los ' + personasBusquedaMax + ' leads y clientes más recientes del CRM: búscala por teléfono.'
+            : 'Por nombre se busca entre los leads y clientes del CRM. Si la persona no tiene ficha, búscala por teléfono.'
+      "
+    />
+  } @else if (grupos().length === 0) {
+    <app-estado-vacio
+      icono="sin-resultados"
+      titulo="No hay respuestas de la IA con estos filtros"
+      [descripcion]="siguiente() ? 'Puede haber más en las conversaciones siguientes.' : 'Prueba con otro rango de fechas.'"
+      [textoAccion]="siguiente() ? 'Seguir buscando' : ''"
+      (accion)="cargarMas()"
+    />
+  } @else {
+    @if (busqueda(); as b) {
+      <p class="ria-resumen" data-prueba="busqueda">
+        Búsqueda por {{ b.tipo === 'telefono' ? 'teléfono (exacto)' : 'nombre' }}: {{ b.conversaciones }}
+        {{ b.conversaciones === 1 ? 'conversación' : 'conversaciones' }} de esa persona entre las que lee el CRM.
+        @if (b.truncada) {
+          <strong data-prueba="busqueda-truncada">Solo se buscó entre los {{ personasBusquedaMax }} leads y clientes más recientes: si no aparece, búscala por teléfono.</strong>
+        }
+      </p>
+    }
+    <p class="ria-resumen" data-prueba="resumen">
+      {{ conversacionesLeidas() }} de {{ conversacionesEnRango() }} conversaciones con respuestas de la IA entre el {{ filtros().desde }} y el
+      {{ filtros().hasta }} (hora del negocio).
+      @if (conversacionesConError() > 0) {
+        <strong data-prueba="con-error">Chatwoot no devolvió {{ conversacionesConError() }}: recarga para reintentar.</strong>
+      }
+    </p>
+
+    <div class="ria-lista" data-prueba="lista">
+      @for (grupo of grupos(); track grupo.conversacion) {
+        <section class="ria-conversacion" data-prueba="conversacion" [attr.data-conversacion]="grupo.conversacion">
+          <header class="ria-conversacion__cabecera">
+            <h2 class="ria-conversacion__titulo">Conversación {{ grupo.conversacion }}</h2>
+            <span class="ria-suave">{{ grupo.bandeja }}</span>
+            <app-badge-estado
+              data-prueba="persona-badge"
+              [etiqueta]="grupo.conPersona ? 'La tomó una asesora' : 'Solo la IA'"
+              [tonoBadge]="grupo.conPersona ? 'aviso' : 'info'"
+            />
+            @if (grupo.enlace) {
+              <a class="ria-enlace" [href]="grupo.enlace" target="_blank" rel="noopener">Abrir en Chatwoot</a>
+            }
+          </header>
+
+          @for (item of grupo.respuestas; track item.mensajeId) {
+            <article class="ria-respuesta" data-prueba="respuesta" [attr.data-mensaje]="item.mensajeId">
+              <p class="ria-hora">{{ hora(item.respondidaEn) }}</p>
+              <div class="ria-burbuja ria-burbuja--cliente">
+                <span class="ria-quien">Cliente</span>
+                <p data-prueba="pregunta">{{ item.pregunta || '(la IA escribió sin una pregunta nueva)' }}</p>
+              </div>
+              <div class="ria-burbuja ria-burbuja--ia">
+                <span class="ria-quien">IA</span>
+                <p data-prueba="texto-respuesta">{{ item.respuesta || '(sin texto)' }}</p>
+                @if (item.adjuntos > 0) {
+                  <span class="ria-suave">{{ item.adjuntos }} adjunto{{ item.adjuntos === 1 ? '' : 's' }} (nota de voz, imagen…)</span>
+                }
+              </div>
+              @if (item.notas.length > 0) {
+                <details class="ria-notas">
+                  <summary>Notas internas de la IA ({{ item.notas.length }})</summary>
+                  <ul>
+                    @for (nota of item.notas; track $index) {
+                      <li>{{ nota }}</li>
+                    }
+                  </ul>
+                </details>
+              }
+
+              @if (item.marca; as marca) {
+                <div class="ria-marca" data-prueba="marca">
+                  <app-badge-estado
+                    [etiqueta]="marca.atendidaEn ? 'Corrección atendida' : 'Para corregir'"
+                    [tonoBadge]="marca.atendidaEn ? 'exito' : 'error'"
+                  />
+                  <strong>{{ nombreCategoria[marca.categoria] }}</strong>
+                  <p>{{ marca.comentario }}</p>
+                  <span class="ria-suave">Marcó {{ marca.marcadaPor ?? 'un usuario que ya no existe' }}, {{ hora(marca.marcadaEn) }}</span>
+                </div>
+              }
+
+              @if (puedeMarcar) {
+                <button matButton type="button" data-prueba="abrir-marca" [attr.aria-expanded]="marcando() === item.mensajeId" (click)="abrirMarca(item)">
+                  {{ item.marca ? 'Cambiar la marca' : 'Marcar para corregir' }}
+                </button>
+                @if (marcando() === item.mensajeId) {
+                  <form class="ria-formulario crm-form-rejilla" data-prueba="formulario-marca" (submit)="guardarMarca($event, item)">
+                    <label class="crm-campo ria-campo">
+                      <span>Qué pasó</span>
+                      <app-selector [valor]="item.marca?.categoria" name="categoria" data-prueba="categoria" required>
+                        <app-opcion value="">Elige…</app-opcion>
+                        @for (c of categorias; track c) {
+                          <app-opcion [value]="c">{{ nombreCategoria[c] }}</app-opcion>
+                        }
+                      </app-selector>
+                    </label>
+                    <label class="crm-campo ria-campo crm-form-rejilla__completo">
+                      <span>Qué debía decir</span>
+                      <textarea
+                        name="comentario"
+                        data-prueba="comentario"
+                        rows="3"
+                        [attr.minlength]="largoMin"
+                        [attr.maxlength]="largoMax"
+                        required
+                        placeholder="La información correcta. No copies datos del cliente."
+                        [value]="item.marca?.comentario ?? ''"
+                      ></textarea>
+                    </label>
+                    <div class="crm-form-acciones">
+                      <button matButton type="button" (click)="abrirMarca(item)">Cancelar</button>
+                      <button matButton="filled" type="submit" data-prueba="guardar-marca" [disabled]="guardando()">
+                        {{ item.marca ? 'Sustituir la marca' : 'Guardar la marca' }}
+                      </button>
+                    </div>
+                  </form>
+                }
+              }
+            </article>
+          }
+        </section>
+      }
+    </div>
+
+    @if (siguiente()) {
+      <div class="ria-mas">
+        <button matButton type="button" data-prueba="cargar-mas" [disabled]="cargandoMas()" (click)="cargarMas()">
+          {{ cargandoMas() ? 'Cargando…' : 'Cargar más conversaciones' }}
+        </button>
+      </div>
+    }
+  }
+}

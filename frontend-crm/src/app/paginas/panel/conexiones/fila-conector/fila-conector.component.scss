@@ -1,0 +1,271 @@
+// la fila de un conector. Todo en rem y con los tokens del panel (`styles/settings/_crm.scss`); sin anchos fijos;
+// los textos se parten. Se ordena por el ancho de la FILA (`container-name: fila`): en angosto, las acciones bajan.
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.fc {
+  display: grid;
+  gap: var(--crm-e3);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--crm-e4);
+  container-type: inline-size;
+  container-name: fila;
+  transition: box-shadow var(--crm-transicion);
+
+  &--abierta {
+    box-shadow: var(--crm-sombra-m);
+  }
+}
+
+// logo | nombre y resumen ; las acciones debajo (angosto) o a la derecha (ancho).
+.fc-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--crm-e3);
+  min-width: 0;
+}
+
+.fc-logo {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+  color: var(--crm-acento);
+  align-self: start;
+}
+
+.fc-logo:empty {
+  display: none;
+}
+
+.fc-fila:has(.fc-logo:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fc-texto {
+  display: grid;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.fc-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  min-width: 0;
+}
+
+.fc-titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+}
+
+.fc-estado--conectado {
+  background: var(--crm-exito-fondo);
+  color: var(--crm-exito);
+}
+
+.fc-estado--falta {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+
+// «Falla»: los datos están, pero la última prueba salió mal. El resumen dice qué hacer.
+.fc-estado--falla {
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+}
+
+// «Sin conectar» y «Apagado»: neutros (el gris de `crm-badge`).
+
+// Corto («0 de 10 en uso») va en una línea; uno largo («3 personas todavía no tienen cuenta en Chatwoot») baja de línea
+// en vez de salirse de la tarjeta en el celular.
+.fc-uso {
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  overflow-wrap: break-word;
+}
+
+.fc-que-es {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.fc-resumen {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.fc-resumen--tenue {
+  color: var(--crm-texto-tenue);
+}
+
+.fc-resumen--error,
+.fc-resumen--falla {
+  color: var(--crm-error);
+}
+
+// El estado de ahora, en el color del texto, para leerse aparte de «qué es» (en gris).
+.fc-resumen--estado {
+  color: var(--crm-texto);
+}
+
+.fc-acciones {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.fc-acciones:empty {
+  display: none;
+}
+
+// QA (5): «Cerrar», con la configuración abierta, al final de la línea del nombre, a cualquier ancho.
+.fc-cerrar {
+  margin-inline-start: auto;
+}
+
+// Por qué «Configurar» está deshabilitado (p. ej. Facebook sin la app de Meta): debajo de los botones. QA (5):
+// `order` la deja después de todos los botones aunque venga antes (la razón del interruptor sale de su componente).
+.fc-razon {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+@container fila (min-width: 46rem) {
+  .fc-fila {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .fc-fila:has(.fc-logo:empty) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .fc-acciones {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+
+  .fc-razon {
+    text-align: end;
+  }
+}
+
+.fc-cuerpo {
+  display: grid;
+  gap: var(--crm-e3);
+  min-width: 0;
+}
+
+.fc-cuerpo:empty {
+  display: none;
+}
+
+.fc-resultado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+  overflow-wrap: anywhere;
+}
+
+.fc-resultado--ok {
+  background: var(--crm-exito-fondo);
+  color: var(--crm-exito);
+}
+
+.fc-cuando {
+  color: var(--crm-texto-tenue);
+  white-space: nowrap;
+}
+
+// El panel de configuración, dentro de la fila: separado por una raya, sin otra tarjeta encima.
+.fc-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4);
+  min-width: 0;
+  padding-top: var(--crm-e4);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+.fc-panel[hidden] {
+  display: none;
+}
+
+.fc-como {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  summary {
+    cursor: pointer;
+    inline-size: fit-content;
+    font-weight: 600;
+    color: var(--crm-acento);
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.fc-pasos {
+  display: grid;
+  gap: var(--crm-e3);
+  margin: var(--crm-e3) 0 0;
+  padding-left: 1.25rem;
+
+  li {
+    display: grid;
+    gap: 0.125rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    color: var(--crm-texto);
+  }
+}
+
+.fc-paso-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  inline-size: fit-content;
+  font-weight: 600;
+  color: var(--crm-acento);
+}

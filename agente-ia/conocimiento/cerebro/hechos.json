@@ -1,0 +1,44 @@
+[
+  {
+    "id": "H-001",
+    "nombre": "Horario de atención",
+    "valor": "De lunes a viernes de 9:00 a. m. a 6:00 p. m. Sábados de 9:00 a. m. a 1:00 p. m.",
+    "estado": "VIGENTE",
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "confirma": "gerencia"
+  },
+  {
+    "id": "H-002",
+    "nombre": "Ubicación",
+    "valor": "Calle Ejemplo 123, Ciudad Ejemplo. Hay parqueadero cerca.",
+    "estado": "VIGENTE",
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "confirma": "gerencia"
+  },
+  {
+    "id": "H-003",
+    "nombre": "Cómo se agenda",
+    "valor": "Se agenda por este chat: el asistente propone los horarios libres y reserva el que elijas.",
+    "estado": "VIGENTE",
+    "fuentes": [
+      {
+        "tipo": "decision",
+        "ref": "Ejemplo inicial del negocio",
+        "fecha": "2026-01-01"
+      }
+    ],
+    "confirma": "recepcion"
+  }
+]

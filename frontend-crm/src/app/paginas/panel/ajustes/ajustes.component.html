@@ -1,0 +1,370 @@
+<app-cabecera-pagina
+  [titulo]="'AJUSTES.TITULO' | translate"
+  [descripcion]="'AJUSTES.DESCRIPCION' | translate"
+/>
+
+@if (fallo()) {
+  <section class="crm-tarjeta">
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+      [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+      [textoAccion]="'APP.REINTENTAR' | translate"
+      (accion)="cargar()"
+    />
+  </section>
+} @else if (cargando()) {
+  <div class="cuenta" aria-busy="true">
+    <section class="crm-tarjeta perfil">
+      <span class="crm-skeleton perfil__esqueleto-foto"></span>
+      <div class="perfil__identidad">
+        <span class="crm-skeleton perfil__esqueleto-linea"></span>
+        <span class="crm-skeleton perfil__esqueleto-linea perfil__esqueleto-linea--corta"></span>
+      </div>
+    </section>
+    <!-- Mismo frame que las secciones, con su cabecera, para que la pantalla
+         no salte cuando llegan los datos. -->
+    <section class="crm-tarjeta seccion">
+      <div class="seccion__cabecera">
+        <span class="crm-skeleton perfil__esqueleto-linea perfil__esqueleto-linea--corta"></span>
+      </div>
+      <div class="tarjeta__cuerpo">
+        @for (hueco of [1, 2, 3]; track hueco) {
+          <span class="crm-skeleton esqueleto-campo"></span>
+        }
+      </div>
+    </section>
+  </div>
+} @else if (perfil(); as p) {
+  <div class="cuenta">
+    <!--*****************************************************************-->
+    <!-- Perfil: quién eres y tu foto                                     -->
+    <!--*****************************************************************-->
+    <section class="crm-tarjeta perfil" aria-label="Tu perfil" data-seccion="perfil">
+      <div class="perfil__foto" [class.perfil__foto--ocupada]="subiendoFoto()">
+        <!-- La foto propia si la hay (066); si no, el avatar generado del nombre. -->
+        <app-avatar [nombre]="p.nombreCompleto" [foto]="p.foto" [tamano]="96" animar="always" [mirada]="true" />
+        @if (subiendoFoto()) {
+          <span class="perfil__foto-carga" role="status" aria-label="Guardando la foto">
+            <mat-spinner diameter="28" />
+          </span>
+        }
+      </div>
+
+      <div class="perfil__identidad">
+        <h2 class="perfil__nombre">{{ p.nombreCompleto }}</h2>
+        <p class="perfil__email">{{ p.email }}</p>
+        <div class="perfil__etiquetas">
+          <span class="crm-badge crm-badge--info">{{ etiquetaRol() }}</span>
+          @if (p.cargo) {
+            <span class="crm-badge">{{ p.cargo }}</span>
+          }
+        </div>
+        @if (ultimoAcceso(); as acceso) {
+          <p class="perfil__acceso">
+            <app-icono nombre="reloj" [tamanoIcono]="14" />
+            <span>Último acceso: {{ acceso }}</span>
+          </p>
+        }
+      </div>
+
+      <div class="perfil__acciones">
+        <input
+          #selectorFoto
+          class="perfil__selector"
+          type="file"
+          [accept]="tiposFoto"
+          (change)="elegirFoto($event)"
+          tabindex="-1"
+          aria-hidden="true"
+          data-selector-foto
+        />
+        <div class="perfil__botones">
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="subiendoFoto()"
+            (click)="selectorFoto.click()"
+            data-cambiar-foto
+          >
+            <span class="boton">
+              <app-icono [nombre]="p.foto ? 'editar' : 'mas'" [tamanoIcono]="18" />
+              <span>{{ p.foto ? 'Cambiar foto' : 'Subir una foto' }}</span>
+            </span>
+          </button>
+          @if (p.foto) {
+            <button matButton type="button" [disabled]="subiendoFoto()" (click)="quitarFoto()" data-quitar-foto>
+              <span class="boton">
+                <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                <span>Quitar foto</span>
+              </span>
+            </button>
+          }
+        </div>
+        @if (errorFoto(); as mensaje) {
+          <p class="campo__error" role="alert" data-error-foto>{{ mensaje }}</p>
+        } @else {
+          <p class="campo__pista">JPG, PNG o WEBP de hasta 5 MB. Luego la ajustas al círculo.</p>
+        }
+      </div>
+    </section>
+
+    <!--*****************************************************************-->
+    <!-- Tus datos                                                        -->
+    <!--*****************************************************************-->
+    <!-- Cada sección es un frame con su título y su descripción arriba
+         (pedido): antes el título iba en una columna a la
+         izquierda y los campos perdían ese ancho. -->
+    <section class="crm-tarjeta seccion" aria-labelledby="titulo-datos" data-seccion="datos">
+      <header class="seccion__cabecera">
+        <h2 class="seccion__titulo" id="titulo-datos">{{ 'AJUSTES.BLOQUE_PERFIL' | translate }}</h2>
+        <p class="seccion__ayuda">{{ 'AJUSTES.BLOQUE_PERFIL_AYUDA' | translate }}</p>
+      </header>
+
+      <form class="seccion__formulario" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+        <div class="tarjeta__cuerpo campos crm-form-rejilla">
+          <div class="campo campos__ancho" [class.campo--error]="invalido('nombreCompleto')">
+            <label class="campo__etiqueta" for="cuenta-nombre">{{ 'AJUSTES.NOMBRE' | translate }}</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+              <input
+                id="cuenta-nombre"
+                class="campo__input"
+                formControlName="nombreCompleto"
+                autocomplete="name"
+                [attr.aria-invalid]="invalido('nombreCompleto')"
+                [attr.aria-describedby]="invalido('nombreCompleto') ? 'cuenta-nombre-error' : null"
+              />
+            </div>
+            @if (invalido('nombreCompleto')) {
+              <p class="campo__error" id="cuenta-nombre-error">{{ 'AJUSTES.NOMBRE_INVALIDO' | translate }}</p>
+            }
+          </div>
+
+          <div class="campo" [class.campo--error]="invalido('nombreCorto')">
+            <label class="campo__etiqueta" for="cuenta-nombre-corto">
+              {{ 'AJUSTES.NOMBRE_CORTO' | translate }} <span class="campo__opcional">(opcional)</span>
+            </label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+              <input
+                id="cuenta-nombre-corto"
+                class="campo__input"
+                formControlName="nombreCorto"
+                autocomplete="nickname"
+                aria-describedby="cuenta-nombre-corto-pista"
+              />
+            </div>
+            @if (invalido('nombreCorto')) {
+              <p class="campo__error" id="cuenta-nombre-corto-pista">Máximo 60 caracteres.</p>
+            } @else {
+              <p class="campo__pista" id="cuenta-nombre-corto-pista">{{ 'AJUSTES.NOMBRE_CORTO_AYUDA' | translate }}</p>
+            }
+          </div>
+
+          <div class="campo" [class.campo--error]="invalido('cargo')">
+            <label class="campo__etiqueta" for="cuenta-cargo">
+              {{ 'AJUSTES.CARGO' | translate }} <span class="campo__opcional">(opcional)</span>
+            </label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+              <input
+                id="cuenta-cargo"
+                class="campo__input"
+                formControlName="cargo"
+                autocomplete="organization-title"
+                aria-describedby="cuenta-cargo-pista"
+                [placeholder]="'AJUSTES.CARGO_EJEMPLO' | translate"
+              />
+            </div>
+            @if (invalido('cargo')) {
+              <p class="campo__error" id="cuenta-cargo-pista">Máximo 80 caracteres.</p>
+            } @else {
+              <p class="campo__pista" id="cuenta-cargo-pista">{{ 'AJUSTES.CARGO_AYUDA' | translate }}</p>
+            }
+          </div>
+
+          <!-- El correo es el identificador de la sesión: cambiarlo es
+               administrar usuarios, no editar el propio perfil. A lo ancho,
+               como el nombre: sin el teléfono quedaba sola en
+               media fila. -->
+          <div class="campo campos__ancho">
+            <label class="campo__etiqueta" for="cuenta-email">{{ 'AJUSTES.EMAIL' | translate }}</label>
+            <div class="campo__caja campo__caja--bloqueada">
+              <app-icono class="campo__icono" nombre="correo" [tamanoIcono]="18" />
+              <input
+                id="cuenta-email"
+                class="campo__input"
+                type="email"
+                [value]="p.email"
+                readonly
+                aria-readonly="true"
+                aria-describedby="cuenta-email-pista"
+              />
+              <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="16" />
+            </div>
+            <p class="campo__pista" id="cuenta-email-pista">{{ 'AJUSTES.EMAIL_AYUDA' | translate }}</p>
+          </div>
+        </div>
+
+        <div class="tarjeta__pie">
+          <button matButton="filled" type="submit" [disabled]="guardando()">
+            <span class="boton">
+              @if (guardando()) {
+                <mat-spinner diameter="18" />
+              }
+              <span>Guardar cambios</span>
+            </span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!--*****************************************************************-->
+    <!-- Seguridad: contraseña y segundo factor                           -->
+    <!--*****************************************************************-->
+    <section id="seguridad" class="crm-tarjeta seccion" aria-labelledby="titulo-seguridad" data-seccion="seguridad">
+      <header class="seccion__cabecera">
+        <h2 class="seccion__titulo" id="titulo-seguridad">Seguridad</h2>
+      </header>
+
+      <!-- Contraseña y segundo factor son dos partes del mismo frame,
+           separadas por una línea, cada una con su subtítulo. -->
+      <form class="bloque" [formGroup]="formularioClave" (ngSubmit)="cambiarClave()" novalidate>
+        <header class="bloque__cabecera">
+          <div>
+            <h3 class="bloque__titulo">{{ 'AJUSTES.BLOQUE_CLAVE' | translate }}</h3>
+            <p class="bloque__ayuda">{{ 'AJUSTES.CLAVE_DESDE' | translate: { fecha: claveCambiada() } }}</p>
+          </div>
+        </header>
+
+        <div class="tarjeta__cuerpo">
+          @if (p.debeCambiarContrasena) {
+            <p class="aviso aviso--error" role="alert">
+              <app-icono nombre="alerta" [tamanoIcono]="18" />
+              <span>{{ 'AJUSTES.DEBE_CAMBIAR' | translate }}</span>
+            </p>
+          }
+
+          <!-- El usuario oculto ayuda al gestor de contraseñas a saber de qué cuenta es. -->
+          <input class="oculto" type="email" autocomplete="username" [value]="p.email" tabindex="-1" aria-hidden="true" readonly />
+
+          <!-- Con ancho, la actual sola en su fila y la nueva con su repetición
+               lado a lado: una caja de contraseña a todo el frame era demasiado
+               larga para lo que se escribe en ella. -->
+          <div class="campos crm-form-rejilla">
+            <div class="campo campos__inicio" [class.campo--error]="invalidoClave('contrasenaActual')">
+              <label class="campo__etiqueta" for="cuenta-clave-actual">{{ 'AJUSTES.CLAVE_ACTUAL' | translate }}</label>
+              <div class="campo__caja">
+                <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="18" />
+                <input
+                  id="cuenta-clave-actual"
+                  class="campo__input"
+                  [type]="verClave().actual ? 'text' : 'password'"
+                  formControlName="contrasenaActual"
+                  autocomplete="current-password"
+                  aria-describedby="cuenta-clave-actual-pista"
+                  [attr.aria-invalid]="invalidoClave('contrasenaActual')"
+                />
+                <button
+                  type="button"
+                  class="campo__accion"
+                  (click)="alternarVerClave('actual')"
+                  [attr.aria-label]="verClave().actual ? 'Ocultar la contraseña' : 'Mostrar la contraseña'"
+                  [attr.aria-pressed]="verClave().actual"
+                >
+                  <app-icono [nombre]="verClave().actual ? 'ojo-cerrado' : 'ojo'" [tamanoIcono]="18" />
+                </button>
+              </div>
+              @if (invalidoClave('contrasenaActual')) {
+                <p class="campo__error" id="cuenta-clave-actual-pista">Escribe tu contraseña actual.</p>
+              }
+            </div>
+
+            <div class="campo campos__inicio" [class.campo--error]="invalidoClave('contrasenaNueva')">
+              <label class="campo__etiqueta" for="cuenta-clave-nueva">{{ 'AJUSTES.CLAVE_NUEVA' | translate }}</label>
+              <div class="campo__caja">
+                <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="18" />
+                <input
+                  id="cuenta-clave-nueva"
+                  class="campo__input"
+                  [type]="verClave().nueva ? 'text' : 'password'"
+                  formControlName="contrasenaNueva"
+                  autocomplete="new-password"
+                  aria-describedby="cuenta-clave-nueva-pista"
+                  [attr.aria-invalid]="invalidoClave('contrasenaNueva')"
+                />
+                <button
+                  type="button"
+                  class="campo__accion"
+                  (click)="alternarVerClave('nueva')"
+                  [attr.aria-label]="verClave().nueva ? 'Ocultar la contraseña' : 'Mostrar la contraseña'"
+                  [attr.aria-pressed]="verClave().nueva"
+                >
+                  <app-icono [nombre]="verClave().nueva ? 'ojo-cerrado' : 'ojo'" [tamanoIcono]="18" />
+                </button>
+              </div>
+              @if (invalidoClave('contrasenaNueva')) {
+                <p class="campo__error" id="cuenta-clave-nueva-pista">{{ 'AJUSTES.CLAVE_CORTA' | translate }}</p>
+              } @else {
+                <p class="campo__pista" id="cuenta-clave-nueva-pista">{{ 'AJUSTES.CLAVE_AYUDA' | translate }}</p>
+              }
+            </div>
+
+            <div class="campo" [class.campo--error]="invalidoClave('repetir') || clavesDistintas()">
+              <label class="campo__etiqueta" for="cuenta-clave-repetir">{{ 'AJUSTES.CLAVE_REPETIR' | translate }}</label>
+              <div class="campo__caja">
+                <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="18" />
+                <input
+                  id="cuenta-clave-repetir"
+                  class="campo__input"
+                  [type]="verClave().repetir ? 'text' : 'password'"
+                  formControlName="repetir"
+                  autocomplete="new-password"
+                  [attr.aria-invalid]="invalidoClave('repetir') || clavesDistintas()"
+                  [attr.aria-describedby]="invalidoClave('repetir') || clavesDistintas() ? 'cuenta-clave-repetir-error' : null"
+                />
+                <button
+                  type="button"
+                  class="campo__accion"
+                  (click)="alternarVerClave('repetir')"
+                  [attr.aria-label]="verClave().repetir ? 'Ocultar la contraseña' : 'Mostrar la contraseña'"
+                  [attr.aria-pressed]="verClave().repetir"
+                >
+                  <app-icono [nombre]="verClave().repetir ? 'ojo-cerrado' : 'ojo'" [tamanoIcono]="18" />
+                </button>
+              </div>
+              @if (invalidoClave('repetir')) {
+                <p class="campo__error" id="cuenta-clave-repetir-error">Repite la contraseña nueva.</p>
+              } @else if (clavesDistintas()) {
+                <p class="campo__error" id="cuenta-clave-repetir-error">{{ 'AJUSTES.CLAVES_NO_COINCIDEN' | translate }}</p>
+              }
+            </div>
+          </div>
+
+          <p class="aviso" role="note">
+            <app-icono nombre="informacion" [tamanoIcono]="18" />
+            <span>{{ 'AJUSTES.CLAVE_CIERRA_SESION' | translate }}</span>
+          </p>
+
+          <!-- El botón va dentro de su parte, como los de la verificación en dos
+               pasos: un pie a todo el ancho en medio del frame lo partía en dos. -->
+          <div class="bloque__acciones">
+            <button matButton="filled" type="submit" [disabled]="cambiandoClave()">
+              <span class="boton">
+                @if (cambiandoClave()) {
+                  <mat-spinner diameter="18" />
+                }
+                <span>{{ 'AJUSTES.CAMBIAR_CLAVE' | translate }}</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Segundo factor: también es de cada persona. -->
+      <app-seguridad-mfa class="bloque" />
+    </section>
+  </div>
+}

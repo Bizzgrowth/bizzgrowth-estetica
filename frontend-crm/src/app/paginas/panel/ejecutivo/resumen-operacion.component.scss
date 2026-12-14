@@ -1,0 +1,236 @@
+// Arriba de Supervisión: cifras grandes en una rejilla que fluye (todas miden lo mismo, sin huecos) y las barras de la
+// semana. Todo en rem y %.
+:host {
+  container: resumen / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+//**** Cifras ****//
+
+// Las cifras llenan el ancho, sean cuatro o seis: dos por fila en el celular y, en ancho, todas en una fila.
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+  padding: var(--crm-e4);
+  border-top: 0.25rem solid transparent;
+}
+
+.cifra--alerta {
+  border-top-color: var(--crm-error);
+}
+
+.cifra--aviso {
+  border-top-color: var(--crm-aviso);
+}
+
+// En dos o seis columnas un título puede ocupar dos renglones: todos reservan dos para que las cifras queden alineadas.
+.cifra__titulo {
+  min-height: 2.6em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--crm-texto-suave);
+}
+
+.cifra__valor {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--crm-texto-titulo);
+}
+
+.cifra--alerta .cifra__valor {
+  color: var(--crm-error);
+}
+
+.cifra__detalle {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.cifra__partes {
+  display: flex;
+  gap: 0.125rem;
+  height: 0.5rem;
+  border-radius: var(--crm-radio-pildora);
+  overflow: hidden;
+  background: var(--crm-neutro-fondo);
+}
+
+.cifra__parte {
+  flex-basis: 0;
+}
+
+.cifra__parte--error {
+  background: var(--crm-error);
+}
+
+.cifra__parte--aviso {
+  background: var(--crm-aviso);
+}
+
+.cifra__parte--exito {
+  background: var(--crm-exito);
+}
+
+@container resumen (min-width: 36rem) {
+  .cifras {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+}
+
+@container resumen (max-width: 24rem) {
+  .cifra {
+    padding: var(--crm-e3);
+  }
+
+  .cifra__valor {
+    font-size: 1.75rem;
+  }
+}
+
+//**** Semana ****//
+
+.semana {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+.semana__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e4);
+}
+
+.semana__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.semana__vacia {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.semana__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e4);
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.semana__clave {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  white-space: nowrap;
+}
+
+.semana__muestra {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.1875rem;
+}
+
+.semana__muestra--conversaciones,
+.semana__barra--conversaciones {
+  background: var(--crm-acento);
+}
+
+.semana__muestra--agendadas,
+.semana__barra--agendadas {
+  background: var(--crm-exito);
+}
+
+.semana__dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.semana__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.semana__barras {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 9rem;
+  padding-top: 1.25rem;
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+}
+
+.semana__barra {
+  position: relative;
+  flex: 0 1 1.5rem;
+  min-height: 0.125rem;
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+
+.semana__cifra {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  white-space: nowrap;
+}
+
+.semana__nombre {
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  .semana {
+    padding-inline: var(--crm-e4);
+  }
+
+  .semana__barras {
+    height: 7rem;
+    gap: 0.125rem;
+  }
+
+  .semana__cifra {
+    font-size: 0.6875rem;
+  }
+}

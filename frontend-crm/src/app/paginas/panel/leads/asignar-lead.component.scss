@@ -1,0 +1,19 @@
+@use './campo';
+
+// asignar la asesora de un lead.
+.nota {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.aviso {
+  display: flex;
+  gap: var(--crm-e2);
+  align-items: center;
+  margin: 0 0 var(--crm-e3);
+}
+
+.campo {
+  min-width: min(22rem, 80vw);
+}

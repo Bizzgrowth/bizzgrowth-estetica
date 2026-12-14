@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandbox del agente · tu negocio</title>
+<style>
+  :root { --fondo:#f4f1ee; --papel:#fff; --tinta:#1f1d1b; --suave:#6b665f; --linea:#e3ddd6; --pac:#dcf3e4; --ia:#fff; --nota:#fff6d8; --act:#ece8e3; --acento:#8a5a44; --ase:#fdf0e2; --ok:#2f7d4f; --mal:#b3362b; --aviso:#a86a00; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#171615; --papel:#211f1d; --tinta:#efeae4; --suave:#a69f96; --linea:#35312d; --pac:#1f3b2b; --ia:#2a2725; --nota:#3a3216; --act:#2c2926; --acento:#d39a7c; --ase:#3b2c1e; --ok:#5fb884; --mal:#e2776d; --aviso:#d9a441; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fondo); color:var(--tinta); }
+  header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:10px 16px; border-bottom:1px solid var(--linea); background:var(--papel); }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  header .meta { color:var(--suave); font-size:13px; }
+  header .der { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  input, button, textarea { font:inherit; }
+  input[type=text] { padding:6px 10px; border:1px solid var(--linea); border-radius:8px; background:var(--papel); color:var(--tinta); }
+  button { padding:7px 12px; border-radius:8px; border:1px solid var(--linea); background:var(--papel); color:var(--tinta); cursor:pointer; }
+  button.primario { background:var(--acento); border-color:var(--acento); color:#fff; }
+  button.peligro { color:var(--mal); border-color:var(--mal); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 380px; gap:0; height: calc(100vh - 58px); }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; height:auto; } }
+  .chat { display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--linea); }
+  #mensajes { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; min-height:300px; }
+  .b { max-width: 78%; padding:8px 11px; border-radius:12px; white-space:pre-wrap; word-wrap:break-word; box-shadow:0 1px 0 rgba(0,0,0,.05); }
+  .b.cliente { align-self:flex-end; background:var(--pac); border-bottom-right-radius:4px; }
+  .b.saliente { align-self:flex-start; background:var(--ia); border:1px solid var(--linea); border-bottom-left-radius:4px; }
+  .b.asesora { align-self:flex-start; background:var(--ase); border:1px solid var(--aviso); border-bottom-left-radius:4px; }
+  .b.nota { align-self:stretch; max-width:100%; background:var(--nota); border:1px dashed var(--aviso); font-size:13px; }
+  .b.actividad { align-self:center; background:var(--act); font-size:12px; color:var(--suave); padding:3px 10px; border-radius:20px; }
+  .b .quien { display:block; font-size:11px; color:var(--suave); margin-bottom:2px; }
+  #indicador { min-height:30px; padding:4px 16px 6px; color:var(--suave); font-size:13px; display:flex; align-items:center; gap:8px; }
+  #indicador .barra { flex:0 0 90px; height:4px; border-radius:4px; background:var(--linea); overflow:hidden; }
+  #indicador .barra i { display:block; height:100%; background:var(--acento); transition:width .2s linear; }
+  #indicador .seg { font-variant-numeric: tabular-nums; color:var(--tinta); font-weight:600; }
+  #indicador.escribe { font-style:italic; }
+  .vacio { margin:auto; color:var(--suave); text-align:center; max-width:420px; }
+  form { display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--linea); background:var(--papel); }
+  form textarea { flex:1; resize:none; height:44px; padding:10px; border:1px solid var(--linea); border-radius:10px; background:var(--papel); color:var(--tinta); }
+  .rapidas { display:flex; gap:6px; flex-wrap:wrap; padding:8px 12px 0; background:var(--papel); border-top:1px solid var(--linea); }
+  .rapidas button { font-size:12px; padding:4px 9px; border-radius:20px; }
+  aside { overflow-y:auto; padding:14px 16px; background:var(--papel); }
+  aside h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--suave); margin:16px 0 6px; }
+  aside h2:first-child { margin-top:0; }
+  .estado { font-weight:600; }
+  .chip { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; margin:0 4px 4px 0; border:1px solid var(--linea); }
+  .chip.agendar-asesoria { background:#d7f0dc; color:#1e5e35; border-color:#9fd3ad; }
+  .chip.ia-agendando { background:#e2ecfb; color:#24497f; border-color:#a9c1ea; }
+  .chip.agenda-asesora { background:#fbe7d8; color:#7d3d12; border-color:#efb990; }
+  .chip.cita-agendada { background:#e6e0f7; color:#45307f; border-color:#bdaeea; }
+  .chip.riesgo-vital, .chip.consulta-negocio { background:#f8dcd9; color:#7c201a; border-color:#e7a7a1; }
+  @media (prefers-color-scheme: dark) { .chip { filter: brightness(.85); } }
+  .caja { padding:7px 9px; border:1px solid var(--linea); border-radius:8px; margin-bottom:6px; font-size:13px; white-space:pre-wrap; }
+  .nada { color:var(--suave); font-size:13px; }
+  .dato { display:grid; grid-template-columns: 22px minmax(0,1fr); gap:1px 6px; padding:6px 8px; border:1px solid var(--linea); border-left-width:3px; border-radius:8px; margin-bottom:6px; font-size:13px; }
+  .dato.dado { border-left-color:var(--ok); }
+  .dato.pedido { border-left-color:var(--aviso); }
+  .dato.rechazado { border-left-color:var(--mal); }
+  .dato .ico { font-size:14px; line-height:1.35; grid-row: span 3; }
+  .dato .tit { color:var(--suave); font-size:12px; }
+  .dato .val { font-weight:600; font-size:14px; word-break:break-word; }
+  .dato .val.sin { font-weight:400; color:var(--suave); font-size:13px; }
+  .dato .det { font-size:12px; color:var(--suave); }
+  .dato.rechazado .det { color:var(--mal); }
+  .leyenda { font-size:12px; color:var(--suave); margin:2px 0 8px; display:flex; gap:10px; flex-wrap:wrap; }
+  .resumen { font-size:13px; margin:0 0 8px; }
+  .alerta { color:var(--mal); font-size:13px; margin:4px 0; }
+  .error { color:var(--mal); font-size:13px; }
+  .ayuda { font-size:12px; color:var(--suave); }
+  details { font-size:12px; color:var(--suave); margin-top:6px; }
+  details summary { cursor:pointer; }
+  details code { font-size:11px; word-break:break-all; }
+  .control { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .control button { font-size:13px; padding:5px 10px; }
+  .como { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--suave); }
+  .como label { display:flex; align-items:center; gap:3px; cursor:pointer; }
+  form.asesora textarea { border-color:var(--aviso); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sandbox del agente IA</h1>
+  <span class="meta" id="info">cargando…</span>
+  <div class="der">
+    <input type="text" id="nombre" placeholder="Nombre del cliente (inventado)" value="Cliente de prueba" size="22">
+    <button class="primario" id="nueva">Nueva conversación</button>
+    <button class="peligro" id="reiniciar" disabled>Reiniciar (borrar)</button>
+  </div>
+</header>
+<main>
+  <section class="chat">
+    <div id="mensajes"><div class="vacio">Pulsa <b>Nueva conversación</b> y escribe como si fueras un cliente. Lo que escribas va al agente real y al modelo: usa solo datos inventados.</div></div>
+    <div id="indicador" aria-live="polite"></div>
+    <div class="rapidas" id="rapidas"></div>
+    <form id="form"><div class="como" title="Como asesora, el mensaje sale como persona del equipo (la IA no responde mientras la conversación esté abierta)"><label><input type="radio" name="como" value="cliente" checked>cliente</label><label><input type="radio" name="como" value="asesora">asesora</label></div><textarea id="texto" placeholder="Escribe como cliente… (Enter envía, Shift+Enter salto de línea)" disabled></textarea><button class="primario" id="enviar" disabled>Enviar</button></form>
+  </section>
+  <aside>
+    <h2>Conversación</h2><div id="conv" class="nada">—</div>
+    <h2>Quién atiende</h2><div id="estado" class="nada">—</div>
+    <div class="control"><button id="tomar" disabled title="Como una asesora en Chatwoot: la conversación pasa a abierta y la IA deja de responder">Tomar el control (asesora)</button><button id="devolver" disabled title="Vuelve a pendiente, igual que «Que siga la IA»: si lo último es del cliente, la IA lo responde ya">Devolver a la IA</button></div>
+    <h2>Datos para agendar</h2><div id="datos" class="nada">—</div>
+    <h2>Etiquetas</h2><div id="etiquetas" class="nada">—</div>
+    <h2>Lo último que hizo la IA</h2><div id="turno" class="nada">—</div>
+    <h2>Notas internas del agente</h2><div id="notas" class="nada">—</div>
+    <h2>Cómo leerlo</h2>
+    <div class="ayuda">
+      <p><b>Datos para agendar</b>: los seis datos que la IA necesita para dejar la cita, con lo que entendió de cada uno. Es un entorno de prueba con datos inventados; por eso aquí se ven los valores.</p>
+      <p><b>La espera</b>: la IA no responde al instante. Espera unos segundos por si escribes algo más y contesta una sola vez a todo, como haría una asesora. Si escribes de nuevo, la cuenta vuelve a empezar.</p>
+      <p><b>ia-agendando</b>: la IA está agendando; la conversación sigue con ella.<br>
+      <b>agendar-asesoria</b>: la IA dejó la cita <b>confirmada</b> con los datos; pasa a una asesora para registrarla.<br>
+      <b>agenda-asesora</b>: la IA no pudo cerrar (otra persona, sin datos, etc.) y pasa a una asesora.<br>
+      <b>cita-agendada</b>: la pone el CRM al confirmar.</p>
+      <p>Cuando una persona toma la conversación, la IA ya no responde, pero nada se pierde: al <b>devolverla a la IA</b> lee lo que la asesora y el cliente hablaron mientras tanto y sigue desde ahí. Para probarlo: «Tomar el control», escribe como <b>asesora</b> y como <b>cliente</b>, y «Devolver a la IA».</p>
+    </div>
+  </aside>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const RAPIDAS = [
+  'Hola, quiero agendar una asesoría de un servicio',
+  '¿Cuánto cuesta la asesoría?',
+  'la segunda',
+  'Ana Pérez Ruiz, cédula 52123456, tengo 34 años',
+  'sí',
+  'mejor otro día, ¿tienes el sábado?',
+  'déjame pensarlo',
+  'es para mi hija',
+  '¿a las 7 de la noche se puede?',
+  '¿qué día es hoy?',
+];
+// ── Estado de la página ──────────────────────────────────────────────────────────────────────────────────────
+// La conversación abierta: la de la dirección (…/?conv=123, para volver a una concreta) o la última de este navegador.
+let conv = Number(new URLSearchParams(location.search).get('conv') || localStorage.getItem('sandbox.conv') || 0) || null;
+let datos = null;               // la última conversación completa que llegó
+let ultimoVisto = 0;            // el id de la última respuesta que había al enviar
+let esperando = false;          // se envió algo y aún no llega la respuesta
+let enviadoEn = 0;
+let version = null;             // la del último pulso del agente
+let hayPulso = true;            // el agente ofrece el pulso (modo sandbox encendido)
+let pulsoRevisadoEn = 0;
+let ultimaCompletaEn = 0;
+let rafaga = { fase: 'libre', venceEn: 0, mensajes: 0, esperaS: 0 };
+let graciaHasta = 0;            // tras enviar, un pulso «libre» aún no vale: el agente no ha visto el mensaje
+let reloj = null;
+let fallosSeguidos = 0;
+let pintado = '';
+const comoAsesora = () => document.querySelector('input[name=como]:checked')?.value === 'asesora';
+const idRespuesta = (d) => Math.max(0, ...d.mensajes.filter((x) => x.tipo === 'saliente' || x.tipo === 'nota').map((x) => x.id));
+
+async function api(metodo, ruta, cuerpo) {
+  const r = await fetch(ruta, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const d = await r.json();
+  if (!r.ok || d.error) throw new Error(d.error || r.status);
+  return d;
+}
+
+async function cargarInfo() {
+  try {
+    const e = await api('GET', '/api/estado');
+    const sa = e.salud || {};
+    const chip = (nombre, x) => x ? `<span class="${x.ok ? '' : 'error'}" title="${esc(x.detalle)}">${x.ok ? '●' : '✖'} ${nombre}${x.ok ? '' : ': ' + esc(x.detalle)}</span>` : '';
+    $('#info').innerHTML = (e.error ? `<span class="error">${esc(e.error)}</span>` : `bandeja ${e.bandeja.id} «${esc(e.bandeja.nombre)}» (de prueba, no sale a WhatsApp) · ${esc(e.hora)} en Bogotá`)
+      + ` · ${chip('agente', sa.agente)} · ${chip('agente ↔ CRM', sa.crm)} · ${chip('consumo IA', sa.consumo)}${sa.consumo?.ok ? ' ' + esc(sa.consumo.detalle) : ''}`;
+  } catch (err) { $('#info').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
+}
+
+function habilitar(si) {
+  $('#texto').disabled = !si; $('#enviar').disabled = !si; $('#reiniciar').disabled = !conv;
+  if (!si) { $('#tomar').disabled = true; $('#devolver').disabled = true; }
+  $('#rapidas').innerHTML = si ? RAPIDAS.map((t) => `<button type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('') : '';
+}
+
+// ── La espera: cuenta atrás mientras la IA aguarda por si escribes algo más; «escribiendo» solo cuando trabaja ──
+function aplicarRafaga(r) {
+  if (!r) return;
+  if (r.fase === 'libre' && performance.now() < graciaHasta) return;
+  if (r.fase !== 'libre') graciaHasta = 0;
+  rafaga = { fase: r.fase, venceEn: r.fase === 'esperando' ? performance.now() + r.restanteMs : 0, mensajes: r.mensajes, esperaS: r.esperaS };
+  pintarIndicador();
+}
+function pintarIndicador() {
+  const el = $('#indicador');
+  const atiendeIa = !datos || datos.estado === 'pending';
+  let html = '';
+  let escribe = false;
+  if (conv && atiendeIa && rafaga.fase === 'esperando') {
+    const falta = rafaga.venceEn - performance.now();
+    if (falta > 150) {
+      const total = Math.max(1, rafaga.esperaS * 1000);
+      const varios = rafaga.mensajes > 1 ? ` Responderá una sola vez a tus ${rafaga.mensajes} mensajes.` : '';
+      html = `<span class="barra"><i style="width:${Math.max(0, Math.min(100, 100 - (falta / total) * 100)).toFixed(0)}%"></i></span><span>Esperando por si escribes algo más… <span class="seg">${Math.ceil(falta / 1000)} s</span>.${varios}</span>`;
+    } else { html = 'La IA está escribiendo…'; escribe = true; }
+  } else if (conv && atiendeIa && rafaga.fase === 'trabajando') { html = 'La IA está escribiendo…'; escribe = true; }
+  else if (conv && atiendeIa && esperando) { html = hayPulso ? 'Mensaje enviado…' : 'Esperando la respuesta de la IA…'; }
+  el.classList.toggle('escribe', escribe);
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+setInterval(pintarIndicador, 200);
+
+// ── Pintar ───────────────────────────────────────────────────────────────────────────────────────────────────
+function pintar(d) {
+  datos = d;
+  const ultima = idRespuesta(d);
+  if (esperando && (ultima > ultimoVisto || d.estado !== 'pending' || Date.now() - enviadoEn > 90_000)) esperando = false;
+  // Los mensajes solo se vuelven a dibujar si cambiaron (el sondeo no hace parpadear ni mueve el texto seleccionado).
+  const llave = d.mensajes.map((x) => `${x.id}:${x.texto.length}`).join(',');
+  if (llave !== pintado) {
+    pintado = llave;
+    const m = $('#mensajes');
+    const abajo = m.scrollHeight - m.scrollTop - m.clientHeight < 80;
+    m.innerHTML = d.mensajes.map((x) => {
+      if (x.tipo === 'actividad') return `<div class="b actividad">${esc(x.texto)}</div>`;
+      if (x.tipo === 'nota') return `<div class="b nota"><span class="quien">📝 nota interna${x.quien ? ' · ' + esc(x.quien) : ''}</span>${esc(x.texto)}</div>`;
+      if (x.tipo === 'cliente') return `<div class="b cliente">${esc(x.texto)}</div>`;
+      if (x.tipo === 'asesora') return `<div class="b asesora"><span class="quien">asesora · ${esc(x.quien || 'persona')}</span>${esc(x.texto)}</div>`;
+      return `<div class="b saliente"><span class="quien">${esc(x.quien || 'sistema')}</span>${esc(x.texto)}${x.adjuntos.length ? `<br><i>[${esc(x.adjuntos.join(', '))}]</i>` : ''}</div>`;
+    }).join('') || '<div class="vacio">Escribe el primer mensaje.</div>';
+    if (abajo || esperando) m.scrollTop = m.scrollHeight;
+  }
+
+  $('#conv').innerHTML = `#${d.conversacion} · ${esc(d.contacto.nombre)} · ${esc(d.contacto.telefono || '')}`;
+  const quien = d.estado === 'pending' ? '<span class="estado" style="color:var(--ok)">La IA</span>' : d.estado === 'open' ? '<span class="estado" style="color:var(--aviso)">Una persona del equipo</span> (la IA no responde)' : `<span class="estado">${esc(d.estado)}</span>`;
+  $('#tomar').disabled = d.estado === 'open'; $('#devolver').disabled = d.estado === 'pending';
+  $('#estado').innerHTML = `${quien}${d.equipo ? ` · equipo ${esc(d.equipo)}` : ''}${d.asignada ? ` · asignada a ${esc(d.asignada)}` : ''}`;
+  $('#datos').innerHTML = pintarDatos(d.agente, d.errorAgente);
+  $('#turno').innerHTML = pintarTurno(d.agente);
+  $('#etiquetas').innerHTML = d.etiquetas.length ? d.etiquetas.map((l) => `<span class="chip ${esc(l)}">${esc(l)}</span>`).join('') : '<span class="nada">sin etiquetas</span>';
+  const notas = d.mensajes.filter((x) => x.tipo === 'nota');
+  $('#notas').innerHTML = notas.length ? notas.map((n) => `<div class="caja">${esc(n.texto).slice(0, 600)}</div>`).join('') : '<span class="nada">ninguna</span>';
+  if (d.agente?.rafaga) aplicarRafaga(d.agente.rafaga);
+  pintarIndicador();
+}
+
+// Los seis datos, siempre los mismos y en el mismo orden: una fila por dato, con lo que la IA entendió.
+const ICONO = { dado: '✅', pedido: '⏳', falta: '⬜', rechazado: '⚠️' };
+const SIN_VALOR = { dado: 'lo dio', pedido: 'pendiente', falta: 'falta', rechazado: 'no se aceptó' };
+const LEYENDA = '<div class="leyenda"><span>✅ lo dio</span><span>⏳ la IA lo pidió</span><span>⬜ falta</span><span>⚠️ no se aceptó</span></div>';
+function pintarDatos(a, error) {
+  if (!a) return error ? `<span class="error">${esc(error)}</span>` : '<span class="nada">cargando…</span>';
+  const filas = a.filas.map((f) => `<div class="dato ${esc(f.estado)}"><span class="ico" title="${esc(SIN_VALOR[f.estado] ?? '')}">${ICONO[f.estado] ?? '⬜'}</span><span class="tit">${esc(f.titulo)}</span>`
+    + (f.valor ? `<span class="val">${esc(f.valor)}</span>` : f.detalle ? '' : `<span class="val sin">${esc(SIN_VALOR[f.estado] ?? '—')}</span>`)
+    + `${f.detalle ? `<span class="det">${esc(f.detalle)}</span>` : ''}</div>`).join('');
+  const dados = a.filas.filter((f) => f.estado === 'dado').length;
+  // Sandbox del 16-nov (caso 3): con la cita para otra persona, para quién es; las filas son las de ella.
+  const para = a.paraQuien ? `<div class="resumen"><b>Para quién es la cita:</b> ${esc(a.paraQuien)} <span class="nada">(los datos son los de ella)</span></div>` : '';
+  return para + `<div class="resumen">${esc(a.agenda.texto)} <span class="nada">(${dados} de ${a.filas.length} datos)</span></div>`
+    + LEYENDA + filas + a.avisos.map((t) => `<div class="alerta">⚠ ${esc(t)}</div>`).join('');
+}
+const MODO_LECTURA = { modelo: 'los lee el modelo y el sistema los comprueba', reglas: 'los detectan reglas fijas (no se guardan los valores)' };
+const MODO_REVISOR = { apagado: 'apagado', sombra: 'solo observa', encendido: 'encendido' };
+function pintarTurno(a) {
+  if (!a) return '<span class="nada">—</span>';
+  const t = a.ultimoTurno;
+  const lineas = [];
+  if (t) {
+    const seg = t.recibidoEn && t.terminadoEn ? (Date.parse(t.terminadoEn) - Date.parse(t.recibidoEn)) / 1000 : null;
+    const como = t.estado === 'escalado' ? 'Pasó la conversación a una persona' : t.estado === 'omitido' ? 'No respondió (no le tocaba)' : t.estado === 'fallido' || t.estado === 'incierto' ? 'No pudo responder' : t.redactadoPor === 'llm' ? 'Respondió con el modelo' : 'Respondió con un texto fijo';
+    lineas.push(`${como}${seg !== null && seg >= 0 ? ` · tardó ${seg.toLocaleString('es-CO', { maximumFractionDigits: 1 })} s en total` : ''}${t.llamadasModelo ? ` · ${t.llamadasModelo} ${t.llamadasModelo === 1 ? 'consulta' : 'consultas'} al modelo` : ''}.`);
+    if (t.validador) lineas.push(t.validador);
+  } else lineas.push('Todavía no ha respondido nada en esta conversación.');
+  lineas.push(`Datos para agendar: ${MODO_LECTURA[a.modos.extraccion] ?? a.modos.extraccion}. Revisor de respuestas: ${MODO_REVISOR[a.modos.validador] ?? a.modos.validador}.`);
+  const tecnico = t ? `<details><summary>Detalle técnico (para quien desarrolla)</summary><div>mensaje ${esc(t.mensajeId)} · ${esc(t.estado)}${t.motivo ? ' · ' + esc(t.motivo) : ''}</div>${t.flags.map((f) => `<code>${esc(f)}</code>`).join(' · ') || 'sin marcas'}${t.extractor ? `<div>${esc(t.extractor)}</div>` : ''}</details>` : '';
+  return lineas.map((l) => `<div class="caja">${esc(l)}</div>`).join('') + tecnico;
+}
+
+// ── Sondeo ───────────────────────────────────────────────────────────────────────────────────────────────────
+// Barato y rápido: cada vuelta pregunta solo el «pulso» al agente (una lectura). La conversación entera (Chatwoot y el
+// estado del agente) se pide solo cuando el pulso dice que algo cambió, y cada pocos segundos por si cambió algo fuera
+// del agente (una asesora, una etiqueta). Con algo en marcha, cada 0,4 s; en reposo, cada 1,5 s; con la pestaña oculta, 5 s.
+async function completa() {
+  const d = await api('GET', `/api/conversacion?id=${conv}`);
+  ultimaCompletaEn = Date.now();
+  pintar(d);
+}
+async function vuelta() {
+  if (!conv) return;
+  const mia = conv;
+  const activo = esperando || rafaga.fase !== 'libre';
+  try {
+    if (!hayPulso && Date.now() - pulsoRevisadoEn > 15_000) hayPulso = true;
+    let cambio = false;
+    if (hayPulso) {
+      const p = await api('GET', `/api/pulso?id=${conv}`);
+      pulsoRevisadoEn = Date.now();
+      if (mia !== conv) return;
+      if (!p.disponible) hayPulso = false;
+      else { aplicarRafaga(p.rafaga); cambio = p.version !== version; version = p.version; }
+    }
+    const cada = hayPulso ? (activo ? 2000 : 4000) : (activo ? 700 : 1500);
+    if (cambio || !datos || Date.now() - ultimaCompletaEn >= cada) await completa();
+    fallosSeguidos = 0;
+  } catch (err) {
+    // Chatwoot responde 404 o 500 a una conversación borrada: tras 3 fallos seguidos se olvida y se empieza de cero.
+    if (mia === conv && ++fallosSeguidos >= 3) {
+      olvidar();
+      $('#mensajes').innerHTML = `<div class="vacio">No se pudo leer la conversación (${esc(err.message)}). Pulsa <b>Nueva conversación</b>.</div>`;
+      return;
+    }
+  }
+  programar();
+}
+function programar(ms) {
+  clearTimeout(reloj);
+  if (!conv) return;
+  const activo = esperando || rafaga.fase !== 'libre';
+  reloj = setTimeout(vuelta, ms ?? (document.hidden ? 5000 : activo ? 400 : 1500));
+}
+function arrancar() { fallosSeguidos = 0; programar(0); }
+function olvidar() {
+  clearTimeout(reloj); conv = null; datos = null; version = null; esperando = false; pintado = '';
+  rafaga = { fase: 'libre', venceEn: 0, mensajes: 0, esperaS: 0 };
+  localStorage.removeItem('sandbox.conv'); habilitar(false); pintarIndicador();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && conv) programar(0); });
+
+$('#nueva').onclick = async () => {
+  $('#nueva').disabled = true;
+  try {
+    const r = await api('POST', '/api/nueva', { nombre: $('#nombre').value.trim() });
+    olvidar();
+    conv = r.conversacion; localStorage.setItem('sandbox.conv', conv); ultimoVisto = 0;
+    $('#mensajes').innerHTML = '<div class="vacio">Escribe el primer mensaje.</div>';
+    habilitar(true); arrancar(); $('#texto').focus();
+  } catch (err) { alert('No se pudo crear: ' + err.message); }
+  finally { $('#nueva').disabled = false; }
+};
+
+$('#reiniciar').onclick = async () => {
+  if (!conv || !confirm('¿Borrar esta conversación, su contacto y liberar sus reservas?')) return;
+  const borrar = conv;
+  try {
+    const r = await api('POST', '/api/reiniciar', { conversacion: borrar });
+    const avisos = [r.errorCrm, r.errorChatwoot, r.errorContacto].filter(Boolean);
+    if (avisos.length) alert('Hecho con avisos:\n' + avisos.join('\n'));
+  } catch (err) { alert('No se pudo reiniciar: ' + err.message); }
+  olvidar();
+  $('#mensajes').innerHTML = '<div class="vacio">Conversación borrada. Pulsa <b>Nueva conversación</b> para empezar otra.</div>';
+  ['#conv', '#estado', '#datos', '#etiquetas', '#turno', '#notas'].forEach((s) => ($(s).innerHTML = '—'));
+};
+
+async function enviarTexto(texto) {
+  if (!conv || !texto.trim()) return;
+  const estado = datos?.estado ?? 'pending';
+  if (comoAsesora()) {
+    if (estado !== 'open' && !confirm('La IA atiende esta conversación. Una asesora primero toma el control. ¿Tomarlo y enviar?')) return;
+    try {
+      if (estado !== 'open') await api('POST', '/api/asesora', { conversacion: conv, accion: 'tomar' });
+      await api('POST', '/api/asesora', { conversacion: conv, accion: 'escribir', texto });
+    } catch (err) { alert('No se pudo enviar como asesora: ' + err.message); }
+    return programar(0);
+  }
+  // Sin pedir antes la conversación entera: se usa lo que ya se sabe (la última lectura).
+  if (datos) ultimoVisto = idRespuesta(datos);
+  esperando = estado === 'pending'; enviadoEn = Date.now();
+  if (esperando) {
+    // La cuenta atrás empieza ya, con la espera configurada; el siguiente pulso del agente la corrige.
+    const esperaS = datos?.agente?.rafaga?.esperaS ?? rafaga.esperaS ?? 0;
+    graciaHasta = performance.now() + 2000;
+    if (hayPulso && esperaS > 0) rafaga = { fase: 'esperando', venceEn: performance.now() + esperaS * 1000, mensajes: (rafaga.fase === 'esperando' ? rafaga.mensajes : 0) + 1, esperaS };
+  }
+  pintarIndicador();
+  try { await api('POST', '/api/enviar', { conversacion: conv, texto }); }
+  catch (err) { esperando = false; rafaga = { ...rafaga, fase: 'libre' }; pintarIndicador(); alert('No se pudo enviar: ' + err.message); }
+  ultimaCompletaEn = 0; programar(0);
+}
+
+async function control(accion) {
+  if (!conv) return;
+  try {
+    if (datos) ultimoVisto = idRespuesta(datos);
+    await api('POST', '/api/asesora', { conversacion: conv, accion });
+    // Al devolverla, si lo último es del cliente, la IA lo responde ya.
+    esperando = accion === 'devolver' && datos?.mensajes.filter((x) => x.tipo !== 'actividad' && x.tipo !== 'nota').at(-1)?.tipo === 'cliente';
+    enviadoEn = Date.now();
+  } catch (err) { alert('No se pudo: ' + err.message); }
+  ultimaCompletaEn = 0; programar(0);
+}
+$('#tomar').onclick = () => control('tomar');
+$('#devolver').onclick = () => control('devolver');
+document.querySelectorAll('input[name=como]').forEach((r) => r.addEventListener('change', () => {
+  $('#form').classList.toggle('asesora', comoAsesora());
+  $('#texto').placeholder = comoAsesora() ? 'Escribe como asesora… (sale como persona del equipo)' : 'Escribe como cliente… (Enter envía, Shift+Enter salto de línea)';
+}));
+
+$('#form').onsubmit = (e) => { e.preventDefault(); const t = $('#texto').value; $('#texto').value = ''; enviarTexto(t); };
+$('#texto').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#form').requestSubmit(); } });
+$('#rapidas').addEventListener('click', (e) => { const t = e.target.closest('button')?.dataset.t; if (t) { $('#texto').value = t; $('#texto').focus(); } });
+
+cargarInfo(); setInterval(cargarInfo, 30_000);
+if (conv) { habilitar(true); arrancar(); } else habilitar(false);
+</script>
+</body>
+</html>

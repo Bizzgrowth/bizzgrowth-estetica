@@ -1,0 +1,511 @@
+<!-- para qué sirve, cómo se usa, en qué se diferencia de «Promociones» y cómo lo usa la IA. -->
+<app-cabecera-pagina
+  [titulo]="'CAMPANAS.TITULO' | translate"
+  [descripcion]="'CAMPANAS.DESCRIPCION' | translate"
+  [pasos]="pasosCortos"
+  diferencia="La campaña es el mensaje que se envía. Su texto sale de una plantilla aprobada por Meta (pestaña «Plantillas de WhatsApp») y la oferta que anuncia se crea en «Promociones»."
+  [enlaces]="enlaces"
+  usoIa="no envía campañas. Cuando alguien responde, sabe qué campaña le llegó y sigue la conversación; precios, descuentos y códigos solo los confirma si están activos en «Promociones»."
+>
+  @if (puedeCrear) {
+    <button matButton="filled" type="button" (click)="crear()">
+      <app-icono nombre="mas" [tamanoIcono]="18" />
+      {{ 'CAMPANAS.NUEVA' | translate }}
+    </button>
+    <!-- El mensaje automático: su plantilla y su aprobación, sin lista ni «Enviar»; solo lo usan las reglas del pipeline. -->
+    <button matButton="outlined" type="button" data-prueba="nuevo-automatico" (click)="crearAutomatico()">
+      <app-icono nombre="conversaciones" [tamanoIcono]="18" />
+      Nuevo mensaje automático
+    </button>
+  }
+</app-cabecera-pagina>
+
+<div class="pestanas" role="tablist" aria-label="Campañas, plantillas y bases">
+  <button
+    type="button"
+    role="tab"
+    class="pestana"
+    data-prueba="pestana-campanas"
+    [attr.aria-selected]="vista() === 'campanas'"
+    [class.pestana--activa]="vista() === 'campanas'"
+    (click)="vista.set('campanas')"
+  >
+    Campañas
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="pestana"
+    data-prueba="pestana-plantillas"
+    [attr.aria-selected]="vista() === 'plantillas'"
+    [class.pestana--activa]="vista() === 'plantillas'"
+    (click)="vista.set('plantillas')"
+  >
+    Plantillas de WhatsApp
+  </button>
+  <!-- E-P3X: lista de exclusión «ya gestionado». -->
+  <button
+    type="button"
+    role="tab"
+    class="pestana"
+    data-prueba="pestana-ya-gestionados"
+    [attr.aria-selected]="vista() === 'ya-gestionados'"
+    [class.pestana--activa]="vista() === 'ya-gestionados'"
+    (click)="vista.set('ya-gestionados')"
+  >
+    Ya atendidos por el equipo
+  </button>
+  <!-- «Cargar base a Chatwoot» (y la nota de una campaña enviada por fuera del CRM). -->
+  <button
+    type="button"
+    role="tab"
+    class="pestana"
+    data-prueba="pestana-cargar-base"
+    [attr.aria-selected]="vista() === 'cargar-base'"
+    [class.pestana--activa]="vista() === 'cargar-base'"
+    (click)="vista.set('cargar-base')"
+  >
+    Cargar base a Chatwoot
+  </button>
+</div>
+
+@if (vista() === 'campanas') {
+  <!-- el interruptor del envío real, siempre a la vista.: en palabras del negocio; lo técnico, en «Detalles». -->
+  <app-interruptores
+    class="interruptores"
+    pantalla="campanas"
+    titulo="Envío y bajas"
+    ayuda="Lo que decide cuándo salen las campañas y quién no las recibe. Se guarda al instante."
+    (cambio)="alCambiarEnvio()"
+  />
+  <section class="envio" data-prueba="estado-envio" aria-live="polite">
+    @if (franjaEnvio(); as franja) {
+      @if (franja.encendido) {
+        <p class="envio__titulo envio__titulo--encendido">
+          <app-icono nombre="informacion" [tamanoIcono]="16" />
+          {{ franja.titulo }}
+        </p>
+        <p class="envio__detalle">
+          Las campañas aprobadas salen solas, poco a poco, {{ horario }}. Puedes pausarlas cuando quieras.
+        </p>
+        @if (estadoEnvio()?.fueraDeVentana) {
+          <p class="envio__detalle envio__detalle--aviso" data-prueba="fuera-de-ventana">Fuera del horario de envío: lo que está en marcha sigue cuando vuelva a abrir.</p>
+        }
+        @if (estadoEnvio(); as envio) {
+          <details class="detalles" data-prueba="detalles-envio">
+            <summary>Detalles</summary>
+            <ul class="detalles__lista">
+              <li>Ritmo: hasta <span class="crm-tabular">{{ envio.porMinuto }}</span> mensajes por minuto.</li>
+              @if (envio.frenoIa) {
+                <li>Si más de <span class="crm-tabular">{{ envio.frenoIa }}</span> conversaciones esperan respuesta de la IA, el envío espera a que se ponga al día.</li>
+              }
+            </ul>
+          </details>
+        }
+      } @else if (franja.conectando) {
+        <!-- la primera lectura de Chatwoot tras una actualización no es una alarma. -->
+        <p class="envio__titulo envio__titulo--encendido" data-prueba="envio-conectando">
+          <app-icono nombre="informacion" [tamanoIcono]="16" />
+          {{ franja.titulo }}
+        </p>
+        <p class="envio__detalle">{{ franja.texto }}</p>
+      } @else {
+        <p class="envio__titulo envio__titulo--apagado" data-prueba="envio-apagado">
+          <app-icono nombre="alerta" [tamanoIcono]="16" />
+          {{ franja.titulo }}
+        </p>
+        <p class="envio__detalle">{{ franja.texto }}</p>
+      }
+    } @else if (falloEstadoEnvio()) {
+      <p class="envio__titulo envio__titulo--apagado" data-prueba="envio-apagado">
+        <app-icono nombre="alerta" [tamanoIcono]="16" />
+        No pudimos comprobar si el envío está encendido. Recarga la página en un momento para poder enviar.
+      </p>
+    }
+  </section>
+  <!-- presupuesto del mes (alerta 80/100 %) y bajas por WhatsApp. QA (#18): sin campañas, solo el aviso
+       del envío y el estado vacío (antes se apilaban tres avisos); el «Conectando con Chatwoot…» se dice una sola vez. -->
+  @if (!cargando() && items().length > 0) {
+    <app-bajas-presupuesto [conectandoArriba]="!!franjaEnvio()?.conectando" />
+  }
+}
+
+@if (vista() === 'plantillas') {
+  <app-interruptores
+    class="interruptores"
+    pantalla="campanas-plantillas"
+    titulo="Mensajes automáticos de las citas"
+    ayuda="Salen solos, con plantillas aprobadas por Meta. Se guarda al instante."
+  />
+  <app-plantillas-whatsapp />
+} @else if (vista() === 'ya-gestionados') {
+  <app-ya-gestionados />
+} @else if (vista() === 'cargar-base') {
+  <app-interruptores class="interruptores" pantalla="campanas-cargar-base" [ayuda]="null" (cambio)="carga.cargarOpciones()" />
+  <app-cargar-base #carga />
+} @else if (cargando()) {
+  <div aria-busy="true">
+    <div class="esqueleto"></div>
+    <div class="esqueleto"></div>
+  </div>
+} @else if (fallo()) {
+  <app-estado-vacio
+    icono="error"
+    variante="error"
+    [titulo]="'CAMPANAS.FALLO_TITULO' | translate"
+    [descripcion]="'CAMPANAS.FALLO_MENSAJE' | translate"
+    [textoAccion]="'APP.REINTENTAR' | translate"
+    (accion)="cargar()"
+  />
+} @else if (items().length === 0) {
+  <app-estado-vacio
+    icono="conversaciones"
+    [titulo]="'CAMPANAS.VACIO_TITULO' | translate"
+    [descripcion]="'CAMPANAS.VACIO_MENSAJE' | translate"
+  />
+} @else {
+  @if (enRevision() > 0 && puedeAprobar) {
+    <p class="aviso-revision">
+      <app-icono nombre="alerta" [tamanoIcono]="16" />
+      {{ 'CAMPANAS.PENDIENTES_REVISION' | translate: { total: enRevision() } }}
+    </p>
+  }
+
+  <!-- E-P5M: cómo se mide y que son mediciones, no garantías.: plegado. -->
+  @if (reporteMetricas(); as reporte) {
+    <details class="detalles metricas-regla" data-prueba="metricas-regla">
+      <summary>Cómo se mide el resultado de las campañas</summary>
+      <p class="metricas-regla__texto">{{ reporte.regla }}</p>
+      <p class="metricas-regla__texto" data-prueba="aviso-art-55">{{ reporte.aviso }}</p>
+      @for (aviso of reporte.avisos; track aviso) {
+        <p class="metricas-regla__texto metricas-regla__texto--aviso">{{ aviso }}</p>
+      }
+    </details>
+  } @else if (falloMetricas()) {
+    <p class="metricas-regla__texto metricas-regla__texto--aviso" data-prueba="metricas-fallo">No pudimos cargar el resultado de las campañas. Vuelve a intentarlo en un momento.</p>
+  }
+
+  <div class="barra" data-prueba="barra-campanas">
+    <div class="barra__filtros" role="group" aria-label="Estado">
+      <button type="button" class="chip" [attr.aria-pressed]="filtro() === ''" (click)="filtro.set('')" data-filtro="">Todas ({{ items().length }})</button>
+      @for (e of estadosFiltro; track e.clave) {
+        @if (conteo()[e.clave]) {
+          <button type="button" class="chip" [attr.aria-pressed]="filtro() === e.clave" (click)="filtro.set(e.clave)" [attr.data-filtro]="e.clave">
+            {{ e.nombre }} ({{ conteo()[e.clave] }})
+          </button>
+        }
+      }
+    </div>
+    <button type="button" class="chip" [attr.aria-pressed]="verArchivadas()" data-prueba="ver-archivadas" (click)="alternarArchivadas()">
+      {{ verArchivadas() ? 'Volver a la lista' : 'Ver archivadas' }}
+    </button>
+  </div>
+
+  <ul class="lista">
+    @for (campana of visibles(); track campana.id) {
+      <li class="campana" [class.campana--revision]="campana.estado === 'en_revision'" [attr.data-tipo]="campana.tipo ?? 'campana'">
+        <div class="campana__cabecera">
+          <h2 class="campana__nombre">{{ campana.nombre }}</h2>
+          @if (esAutomatico(campana)) {
+            <span class="campana__tipo" data-prueba="tipo-automatico">Mensaje automático</span>
+          }
+          <span class="campana__estado" [class]="'campana__estado--' + estadoVisible(campana)">
+            {{ etiquetaEstado(estadoVisible(campana)) }}
+          </span>
+        </div>
+
+        @if (esAutomatico(campana)) {
+          <p class="campana__segmento" data-prueba="publico">Le llega a quien cumpla una regla del pipeline que lo use, una sola vez.</p>
+          <!-- Cómo va el texto en Meta, en palabras; nada sale sin la aprobación de Meta. -->
+          <div class="campana__meta" [attr.data-meta]="claveMeta(campana)" data-prueba="estado-meta">
+            <p class="campana__meta-estado">
+              <app-icono [nombre]="claveMeta(campana) === 'aprobada' ? 'informacion' : claveMeta(campana) === 'esperando' ? 'reloj' : 'alerta'" [tamanoIcono]="14" />
+              {{ estadoMeta(campana) }}
+            </p>
+            @if (claveMeta(campana) === 'esperando') {
+              <p class="campana__meta-nota">{{ esperaMeta }}</p>
+            }
+            @if (puedeCrear && !campana.archivada) {
+              <div class="campana__meta-acciones">
+                @if (claveMeta(campana) === 'esperando') {
+                  <button matButton type="button" data-prueba="actualizar-meta" (click)="actualizarMeta()">Ver si Meta ya respondió</button>
+                }
+                @if (claveMeta(campana) === 'rechazada') {
+                  <button matButton="filled" type="button" data-prueba="corregir-reenviar" (click)="corregirAutomatico(campana)">Corregir el texto y reenviar</button>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="campana__segmento" data-prueba="publico">{{ publico(campana) }}</p>
+        }
+        @if (campana.plantilla; as plantilla) {
+          <p class="campana__plantilla" data-prueba="plantilla">
+            Plantilla {{ plantilla.nombre }} ·
+            <span class="campana__categoria" [class]="'campana__categoria campana__categoria--' + plantilla.categoria">
+              {{ nombreCategoria[plantilla.categoria] }}
+            </span>
+            <!-- En un mensaje automático, cómo va en Meta ya está arriba, en palabras. -->
+            @if (!esAutomatico(campana)) {
+              · {{ nombreEstadoPlantilla[plantilla.estado] }}
+            }
+          </p>
+        }
+        <p class="campana__mensaje">{{ campana.mensaje }}</p>
+        <!-- lo delicado del texto, en calma, para quien la revisa (los precios y las ofertas no dan aviso). -->
+        @if (campana.estado === 'borrador' || campana.estado === 'en_revision') {
+          @for (aviso of avisosDe(campana); track aviso) {
+            <p class="campana__aviso" data-prueba="aviso-contenido">
+              <app-icono nombre="informacion" [tamanoIcono]="14" />
+              {{ aviso }}
+            </p>
+          }
+        }
+
+        <!-- Quién escribió y quién aprobó, siempre a la vista: una doble firma
+             que nadie mira es una firma sola. -->
+        <dl class="firmas">
+          <div class="firma">
+            <dt class="firma__rotulo">{{ 'CAMPANAS.ESCRITA_POR' | translate }}</dt>
+            <dd class="firma__valor">{{ campana.creadaPor }} · {{ fecha(campana.creadaEn) }}</dd>
+          </div>
+          @if (campana.aprobadaPor || campana.estado !== 'cancelada') {
+            <div class="firma">
+              <dt class="firma__rotulo">{{ 'CAMPANAS.APROBADA_POR' | translate }}</dt>
+              <dd class="firma__valor" [class.firma__valor--pendiente]="!campana.aprobadaPor">
+                @if (campana.aprobadaPor) {
+                  {{ campana.aprobadaPor }} · {{ fecha(campana.aprobadaEn) }}
+                } @else {
+                  {{ 'CAMPANAS.SIN_APROBAR' | translate }}
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+
+        @if (!esAutomatico(campana) && (campana.destinatarios > 0 || campana.excluidosPorControl > 0 || (campana.excluidos ?? 0) > 0)) {
+          <p class="campana__alcance">
+            <span class="crm-tabular">{{ campana.destinatarios }}</span>
+            {{ campana.destinatarios === 1 ? 'persona' : ('CAMPANAS.DESTINATARIOS' | translate) }}
+            <!-- Con el desglose por motivo, quien queda fuera se dice una sola vez, en la misma línea. -->
+            @if (campana.excluidosPorMotivo?.length) {
+              ·
+              <span class="campana__excluidos" data-prueba="excluidos-por-motivo">
+                <span class="crm-tabular">{{ campana.excluidos }}</span> quedan fuera:
+                @for (m of campana.excluidosPorMotivo; track m.clave; let ultimo = $last) {
+                  <span [title]="m.motivo">{{ motivoCorto[m.clave] }} <span class="crm-tabular">{{ m.total }}</span></span>{{ ultimo ? '' : ' · ' }}
+                }
+              </span>
+            } @else if (campana.excluidosPorControl > 0) {
+              ·
+              <span class="campana__excluidos">
+                <span class="crm-tabular">{{ campana.excluidosPorControl }}</span>
+                {{ 'CAMPANAS.EXCLUIDOS' | translate }}
+              </span>
+            }
+          </p>
+        } @else if (campana.excluidosPorMotivo?.length) {
+          <p class="campana__motivos" data-prueba="excluidos-por-motivo">
+            <span class="crm-tabular">{{ campana.excluidos }}</span> quedan fuera:
+            @for (m of campana.excluidosPorMotivo; track m.clave; let ultimo = $last) {
+              <span [title]="m.motivo">{{ motivoCorto[m.clave] }} <span class="crm-tabular">{{ m.total }}</span></span>{{ ultimo ? '' : ' · ' }}
+            }
+          </p>
+        }
+        @if (campana.excluidosPorMotivo?.length) {
+          <!-- antes de aprobar, qué quiere decir cada motivo y qué se puede hacer. -->
+          @if (campana.estado === 'en_revision' || campana.estado === 'borrador') {
+            <ul class="campana__ayudas" data-prueba="ayudas-motivo">
+              @for (m of campana.excluidosPorMotivo; track m.clave) {
+                @if (ayudaMotivo[m.clave]; as ayuda) {
+                  <li [attr.data-prueba]="'ayuda-' + m.clave">
+                    <strong>{{ motivoCorto[m.clave] }} (<span class="crm-tabular">{{ m.total }}</span>):</strong> {{ ayuda }}
+                  </li>
+                }
+              }
+            </ul>
+          }
+        }
+
+        @if (detalleDe(campana); as detalle) {
+          <!-- el avance del envío en segundo plano. Un mensaje automático no avanza hacia un final: se cuenta. -->
+          @if (esAutomatico(campana)) {
+            @if (detalle.enviados + detalle.pendientes + detalle.excluidos + detalle.fallidos > 0) {
+              <p class="campana__envio" data-prueba="conteo-automatico">
+                Le llegó a <span class="crm-tabular">{{ detalle.enviados }}</span> {{ detalle.enviados === 1 ? 'persona' : 'personas' }}
+                · <span class="crm-tabular">{{ detalle.pendientes }}</span> esperando el horario de envío
+                · <span class="crm-tabular">{{ detalle.excluidos }}</span> no cumplían las reglas de envío
+              </p>
+            }
+          } @else if (detalle.automatico; as automatico) {
+            <div class="avance" data-prueba="avance">
+              <div class="avance__cabecera">
+                <span class="avance__titulo">
+                  {{ automatico.terminadoEn ? 'Envío terminado' : detalle.detenida ? 'Envío en pausa' : automatico.espera ? 'Envío en espera' : 'Enviándose' }}
+                </span>
+                <span class="avance__cifra crm-tabular">{{ avance(detalle) }} %</span>
+              </div>
+              <div
+                class="avance__barra"
+                role="progressbar"
+                aria-label="Avance del envío"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="avance(detalle)"
+              >
+                <span class="avance__relleno" [style.width.%]="avance(detalle)"></span>
+              </div>
+              <dl class="avance__cifras">
+                <div><dt>Enviados</dt><dd class="crm-tabular" data-prueba="avance-enviados">{{ detalle.enviados }}</dd></div>
+                <div><dt>Faltan</dt><dd class="crm-tabular" data-prueba="avance-pendientes">{{ detalle.pendientes }}</dd></div>
+                <div><dt>Quedaron fuera</dt><dd class="crm-tabular">{{ detalle.excluidos }}</dd></div>
+                <div><dt>Fallaron</dt><dd class="crm-tabular">{{ detalle.fallidos }}</dd></div>
+              </dl>
+              @if (!automatico.terminadoEn && !detalle.detenida && automatico.espera) {
+                <p class="avance__espera" data-prueba="avance-espera">{{ automatico.espera }}</p>
+              }
+              <p class="avance__nota">Puesta en marcha por {{ automatico.por ?? 'una persona' }} · {{ fecha(automatico.desde) }}</p>
+            </div>
+          } @else {
+            <!-- Sin envío en segundo plano (envíos por lote de antes): las cifras en una línea. -->
+            <p class="campana__envio" data-prueba="detalle-envio">
+              Enviados <span class="crm-tabular">{{ detalle.enviados }}</span> · fallaron
+              <span class="crm-tabular">{{ detalle.fallidos }}</span> · faltan <span class="crm-tabular">{{ detalle.pendientes }}</span>
+            </p>
+          }
+          @if (detalle.enTransito > 0) {
+            <p class="campana__envio" data-prueba="en-transito">
+              <span class="crm-tabular">{{ detalle.enTransito }}</span> {{ detalle.enTransito === 1 ? 'mensaje está saliendo' : 'mensajes están saliendo' }} ahora.
+            </p>
+          }
+          @for (f of detalle.fallidosPorMotivo; track f.motivo) {
+            <p class="campana__fallo" [title]="f.motivo">
+              <span class="crm-tabular">{{ f.total }}</span> fallaron: {{ f.motivo }}
+            </p>
+          }
+          @if (detalle.detenida; as detenida) {
+            <p class="campana__detenida" data-prueba="envio-detenido">
+              <app-icono nombre="alerta" [tamanoIcono]="14" />
+              Envío en pausa por {{ detenida.por ?? 'una persona' }} · {{ fecha(detenida.en) }}{{ detenida.motivo ? ' · ' + detenida.motivo : '' }}
+            </p>
+          }
+        }
+
+        <!-- Envío programado: para cuándo y, si a su hora no salió, por qué. -->
+        @if (campana.programacion; as programacion) {
+          @if (programacion.estado === 'programada') {
+            <p class="campana__programada" data-prueba="programada">
+              <app-icono nombre="reloj" [tamanoIcono]="14" />
+              <span>
+                Sale sola el <strong>{{ fechaHora(programacion.para) }}</strong> (hora local)
+                @if (programacion.por) {
+                  · la programó {{ programacion.por }}
+                }
+              </span>
+            </p>
+          } @else if (programacion.estado === 'no_salio') {
+            <p class="campana__no-salio" data-prueba="programada-no-salio">
+              <app-icono nombre="alerta" [tamanoIcono]="14" />
+              <span>Programada para el {{ fechaHora(programacion.para) }}: {{ programacion.motivo }}</span>
+            </p>
+          } @else if (!enMarcha(campana)) {
+            <p class="campana__envio" data-prueba="programada-salio">Salió sola a la hora programada ({{ fechaHora(programacion.para) }}).</p>
+          }
+        }
+
+        <!-- E-P5M: métricas de la campaña, con su fórmula. -->
+        @if (metricasDe(campana); as metricas) {
+          <app-metricas-campana [metricas]="metricas" />
+        }
+
+        @if (campana.motivoRechazo) {
+          <p class="campana__rechazo">
+            <app-icono nombre="informacion" [tamanoIcono]="14" />
+            {{ campana.motivoRechazo }}
+          </p>
+        }
+
+        <!-- Todas las acciones de la tarjeta en una sola fila: las de cuidar la campaña a la izquierda, las del flujo a la derecha. -->
+        <div class="campana__pie">
+        <div class="campana__gestion" data-prueba="gestion-campana">
+          @if (puedeEditar(campana)) {
+            <button matButton type="button" data-prueba="editar-campana" (click)="editar(campana)">Editar</button>
+          }
+          @if (puedeCrear) {
+            <button matButton type="button" data-prueba="duplicar-campana" (click)="duplicar(campana)">Duplicar</button>
+          }
+          @if (puedeArchivar(campana)) {
+            <button matButton type="button" data-prueba="archivar-campana" (click)="archivar(campana, !campana.archivada)">
+              {{ campana.archivada ? 'Quitar de archivadas' : 'Archivar' }}
+            </button>
+          }
+          @if (puedeBorrar(campana)) {
+            <button matButton type="button" class="campana__borrar" data-prueba="borrar-campana" (click)="borrar(campana)">Borrar</button>
+          }
+        </div>
+
+        <div class="campana__acciones">
+          <button matButton type="button" data-prueba="etapas-excluidas" (click)="etapas(campana)">Etapas excluidas</button>
+          @if (puedeCrear && (campana.estado === 'borrador' || campana.estado === 'rechazada')) {
+            <button matButton type="button" data-prueba="preparar" (click)="preparar(campana)">
+              {{ esAutomatico(campana) ? 'Mandar a revisión' : ('CAMPANAS.PREPARAR' | translate) }}
+            </button>
+          }
+          @if (puedeAprobarEsta(campana)) {
+            <button matButton type="button" (click)="rechazar(campana)">
+              {{ 'CAMPANAS.RECHAZAR' | translate }}
+            </button>
+            <button matButton="filled" type="button" data-prueba="aprobar" (click)="aprobar(campana)">
+              {{ 'CAMPANAS.APROBAR' | translate }}
+            </button>
+          } @else if (campana.estado === 'en_revision' && puedeAprobar) {
+            <span class="campana__nota">{{ 'CAMPANAS.NO_TU_PROPIA' | translate }}</span>
+          }
+          @if ((puedeAprobar || puedeEnviar) && campana.estado === 'aprobada' && !esAutomatico(campana)) {
+            <!-- pausar es de quien administra (campana:administrar); enviar y reanudar, de campana:enviar. -->
+            @if (detalleDe(campana)?.detenida) {
+              @if (puedeEnviar) {
+                <button matButton type="button" data-prueba="reanudar-envio" (click)="reanudarEnvio(campana)">Reanudar envío</button>
+              }
+            } @else {
+              @if (envioDisponible() && puedeAprobar && campana.programacion?.estado !== 'programada') {
+                <button matButton type="button" data-prueba="detener-envio" (click)="detenerEnvio(campana)">Pausar envío</button>
+              }
+              @if (campana.programacion?.estado === 'programada') {
+                @if (puedeAprobar) {
+                  <button matButton type="button" data-prueba="cancelar-programacion" (click)="cancelarProgramacion(campana)">Cancelar programación</button>
+                }
+                @if (puedeEnviar) {
+                  <button matButton type="button" data-prueba="cambiar-programacion" (click)="programar(campana)">Cambiar fecha</button>
+                }
+              } @else if (puedeEnviar && !enMarcha(campana) && envioDisponible()) {
+                <button matButton type="button" data-prueba="programar" (click)="programar(campana)">Programar envío</button>
+              }
+              @if (puedeEnviar && !enMarcha(campana)) {
+                <button
+                  matButton="filled"
+                  type="button"
+                  data-prueba="enviar"
+                  [disabled]="!envioDisponible() || enviando() !== null"
+                  [matTooltip]="envioDisponible() ? '' : (estadoEnvio()?.motivo ?? textoApagado)"
+                  (click)="enviar(campana)"
+                >
+                  {{ enviando() === campana.id ? 'Iniciando el envío…' : envioDisponible() ? 'Enviar campaña' : ('CAMPANAS.ENVIAR' | translate) }}
+                </button>
+              }
+            }
+            @if (puedeAprobar && !puedeEnviar) {
+              <span class="campana__nota" data-prueba="solo-admin-envia">Solo Gestión del negocio o Supervisión pueden enviarla.</span>
+            }
+          }
+        </div>
+        </div>
+      </li>
+    }
+  </ul>
+
+  <p class="nota-regla">
+    <app-icono nombre="informacion" [tamanoIcono]="16" />
+    {{ 'CAMPANAS.NOTA_REGLA' | translate }}
+  </p>
+}

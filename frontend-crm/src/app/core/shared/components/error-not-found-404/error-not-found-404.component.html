@@ -1,0 +1,8 @@
+<div class="not-found-container">
+  <span class="not-found-container__icono">
+    <app-icono nombre="sin-resultados" [tamanoIcono]="34" />
+  </span>
+  <h2>{{ 'APP.NO_ENCONTRADO.TITULO' | translate }}</h2>
+  <p>{{ 'APP.NO_ENCONTRADO.TEXTO' | translate }}</p>
+  <a matButton="filled" routerLink="/panel">{{ 'APP.VOLVER' | translate }}</a>
+</div>

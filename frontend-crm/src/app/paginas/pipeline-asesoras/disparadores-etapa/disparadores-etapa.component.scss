@@ -1,0 +1,147 @@
+// «Disparadores» de una etapa. Las tarjetas de acción, los avisos, los
+// campos y los botones de icono vienen de `../configuracion/configuracion.scss`
+// (los mismos de la configuración del pipeline); aquí solo el marco del
+// diálogo. Todo se acomoda a su propio ancho (container query): en el celular
+// el diálogo mide casi toda la pantalla.
+
+.de-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e4) 0 var(--crm-e5);
+}
+
+.de-cabecera__texto {
+  min-width: 0;
+}
+
+// Sin el relleno ni la línea fantasma del título de Material (va con la etapa debajo).
+.de-cabecera .de-cabecera__titulo {
+  margin: 0;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+
+  &::before {
+    display: none;
+  }
+}
+
+.de-cabecera__etapa {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.de-cabecera__nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.de-color {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+.de {
+  container: seccion / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e2) 0;
+
+  code {
+    padding: 0 0.3125rem;
+    font-size: 0.8125rem;
+    color: var(--crm-texto);
+    background-color: var(--crm-neutro-fondo);
+    border: 1px solid var(--crm-borde-suave);
+    border-radius: var(--crm-radio-s);
+    overflow-wrap: anywhere;
+  }
+}
+
+.de-ayuda,
+.de-nota {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// Una acción: texto y botones en una fila; si no caben, los botones bajan.
+.de-accion {
+  flex-wrap: wrap;
+  // a 360 px la fila llegaba a medir 2 px más que la lista (borde + relleno sobre el 100 %).
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.de-botones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e1);
+  margin-left: auto;
+  max-inline-size: 100%;
+}
+
+.de-renombrar {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.de-renombrar__campo {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.de-caja {
+  height: 2.5rem;
+}
+
+.de-nuevo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding-top: var(--crm-e4);
+  border-top: 1px solid var(--crm-borde-suave);
+
+  .campo {
+    margin: 0;
+  }
+}
+
+.de-nuevo__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.de-pie {
+  justify-content: flex-end;
+}
+
+@media (max-width: 30rem) {
+  .de-cabecera {
+    padding-left: var(--crm-e4);
+  }
+
+  .de-pie button {
+    width: 100%;
+  }
+}

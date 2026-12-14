@@ -1,0 +1,380 @@
+<!-- una fila de la lista de lo «ocupado»: los datos a la izquierda; la IA y las acciones a la derecha (debajo en angosto). -->
+<ng-template #fila let-l>
+  <li class="lc-fila" [attr.data-bandeja]="l.bandejaId" data-prueba="cw-linea">
+    <div class="lc-datos">
+      <p class="lc-nombre">{{ l.nombre }}</p>
+      <div class="lc-chips">
+        <span class="lc-numero">{{ l.numero ?? 'Sin número todavía' }}</span>
+        <span class="lc-chip" data-prueba="cw-tipo">{{ textoTipo(l) }}</span>
+        <span
+          class="lc-chip"
+          [class.lc-chip--ok]="l.conexion.estado === 'conectada'"
+          [class.lc-chip--aviso]="l.conexion.estado === 'revisar'"
+          [attr.title]="l.conexion.motivo"
+          data-prueba="cw-conexion"
+          >{{ textoConexion(l) }}</span
+        >
+        <span class="lc-chip" [class.lc-chip--ok]="l.crm.entrada === 'fija' || l.crm.entrada === 'si'" data-prueba="cw-crm">{{ textoEntrada(l) }}</span>
+      </div>
+      @if (l.conexion.estado === 'revisar') {
+        <p class="lc-nota" data-prueba="cw-motivo">{{ l.conexion.motivo }}</p>
+      }
+    </div>
+
+    <div class="lc-lado">
+      <div class="lc-ia">
+        @if (l.ia.disponible) {
+          <span class="lc-ia__texto" [id]="'cw-ia-' + l.bandejaId">La atiende la IA</span>
+          @if (puedeEditar() && l.ia.encendida !== null) {
+            <button
+              type="button"
+              role="switch"
+              class="lc-switch"
+              [attr.aria-checked]="l.ia.encendida"
+              [attr.aria-labelledby]="'cw-ia-' + l.bandejaId"
+              [disabled]="cambiandoIa() !== null"
+              data-prueba="cw-ia"
+              (click)="alternarIa(l)"
+            >
+              <span class="lc-switch__perilla" aria-hidden="true"></span>
+            </button>
+          } @else {
+            <span data-prueba="cw-ia-estado">{{ l.ia.encendida === null ? 'sin dato' : l.ia.encendida ? 'sí' : 'no' }}</span>
+          }
+        } @else {
+          <span class="lc-ia__nota" data-prueba="cw-sin-ia">{{ textoSinIa(l) }}</span>
+        }
+      </div>
+      <!-- «Enviar citas a Meta» en esta línea y si de verdad se envía (General, Cuenta y Línea). -->
+      <div class="lc-meta" data-prueba="cw-meta">
+        <div class="lc-ia">
+          <span class="lc-ia__texto" [id]="'cw-meta-' + l.bandejaId">Enviar citas a Meta</span>
+          <app-ayuda tema="enviar citas a Meta" [texto]="TEXTO_META" />
+          @if (puedeCambiarMeta) {
+            <mat-slide-toggle
+              [checked]="l.meta.activo"
+              [disabled]="metaBloqueada(l)"
+              [attr.aria-labelledby]="'cw-meta-' + l.bandejaId"
+              data-prueba="cw-meta-interruptor"
+              (change)="alternarMeta(l, $event)"
+            />
+          } @else {
+            <span data-prueba="cw-meta-estado">{{ l.meta.activo ? 'Activo' : 'Inactivo' }}</span>
+          }
+          <span class="lc-chip" [class.lc-chip--ok]="l.meta.envioReal" data-prueba="cw-meta-real">{{ l.meta.envioReal ? 'Sale a Meta' : 'No sale' }}</span>
+        </div>
+        @if (!l.meta.envioReal) {
+          <p class="lc-ia__nota" data-prueba="cw-meta-falta">{{ textoFaltaMeta(l) }}</p>
+        }
+        @if (avisoMeta(); as a) {
+          @if (a.bandejaId === l.bandejaId) {
+            <p class="lc-nota lc-nota--aviso" role="status" data-prueba="cw-meta-aviso">{{ a.texto }}</p>
+          }
+        }
+      </div>
+      <div class="lc-acciones">
+        @if (puedeCambiarMeta) {
+          <button type="button" class="lc-accion" data-prueba="cw-meta-probar" [disabled]="!!probandoMeta()?.enviando" (click)="abrirProbar(l)">Probar envío a Meta</button>
+        }
+        @if (puedeEditar() && l.editar.disponible) {
+          <button type="button" class="lc-accion" data-prueba="cw-editar" (click)="abrirEditar(l, 'nombre')">Editar</button>
+          <button type="button" class="lc-accion" data-prueba="cw-cambiar" (click)="abrirEditar(l, 'clave')">Cambiar la clave</button>
+        }
+        @if (puedeEditar() && l.crm.cambiable) {
+          <button type="button" class="lc-accion" data-prueba="cw-crm-cambiar" [disabled]="cambiandoCrm() !== null" (click)="alternarCrm(l)">
+            {{ l.crm.entrada === 'no' ? 'Registrar en el CRM' : 'Dejar de registrar' }}
+          </button>
+        }
+        @if (l.enlaceChatwoot) {
+          <a class="lc-accion" [href]="l.enlaceChatwoot" target="_blank" rel="noopener noreferrer" data-prueba="cw-enlace">Abrir en Chatwoot</a>
+        }
+        @if (puedeEditar() && l.quitar.disponible) {
+          <button type="button" class="lc-accion lc-accion--peligro" data-prueba="cw-quitar" [disabled]="!!quitando()?.enviando" (click)="abrirQuitar(l)">Quitar</button>
+        }
+      </div>
+    </div>
+
+    @if (editando(); as e) {
+      @if (e.bandejaId === l.bandejaId) {
+        <form class="lc-panel" data-prueba="cw-editar-panel" novalidate (submit)="$event.preventDefault(); guardarEditar()">
+          <div class="campo" [class.campo--error]="!!e.error">
+            <label class="campo__etiqueta" [for]="'cw-editar-' + l.bandejaId">{{ e.modo === 'nombre' ? 'Nombre de la línea en Chatwoot' : 'Clave de acceso nueva' }}</label>
+            <div class="campo__caja">
+              <input
+                class="campo__control"
+                [id]="'cw-editar-' + l.bandejaId"
+                data-prueba="cw-editar-valor"
+                autocomplete="off"
+                spellcheck="false"
+                [type]="e.modo === 'clave' ? 'password' : 'text'"
+                [maxLength]="e.modo === 'nombre' ? NOMBRE_MAX : 2048"
+                [value]="e.valor"
+                (input)="escribirEditar($event)"
+              />
+            </div>
+            @if (e.error) {
+              <p class="campo__error">{{ e.error }}</p>
+            } @else if (e.modo === 'clave') {
+              <p class="lc-nota">{{ AYUDAS.claveWhatsapp }} Meta la comprueba antes de cambiarla.</p>
+            }
+          </div>
+          <div class="lc-pie">
+            <button matButton type="button" data-prueba="cw-editar-cancelar" [disabled]="e.guardando" (click)="cerrarEditar()">Cancelar</button>
+            <button matButton="filled" type="submit" data-prueba="cw-editar-guardar" [disabled]="e.guardando">{{ e.guardando ? 'Guardando…' : 'Guardar' }}</button>
+          </div>
+        </form>
+      }
+    }
+
+    @if (probandoMeta(); as p) {
+      @if (p.bandejaId === l.bandejaId) {
+        <form class="lc-panel" data-prueba="cw-meta-panel" novalidate (submit)="$event.preventDefault(); enviarPrueba()">
+          <p class="lc-panel__titulo">Probar el envío a Meta</p>
+          <p class="lc-nota">Envía un evento de prueba con el contacto de prueba del equipo, nunca con un cliente. Se ve en Meta, en el Administrador de eventos › Probar eventos.</p>
+          @if (faltaParaProbar(); as falta) {
+            <p class="lc-nota" data-prueba="cw-meta-no-probar">{{ falta }}</p>
+          }
+          <div class="campo" [class.campo--error]="!!p.error">
+            <div class="cw-etiqueta">
+              <label class="campo__etiqueta" [for]="'cw-meta-codigo-' + l.bandejaId">Código de prueba de Meta</label>
+              <app-ayuda tema="el código de prueba" texto="En Meta: Administrador de eventos › tu conjunto de datos › Probar eventos. Copia el código (empieza por TEST)." />
+            </div>
+            <div class="campo__caja">
+              <input
+                class="campo__control"
+                [id]="'cw-meta-codigo-' + l.bandejaId"
+                data-prueba="cw-meta-codigo"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="40"
+                [value]="p.codigo"
+                (input)="escribirCodigo($event)"
+              />
+            </div>
+            @if (p.error) {
+              <p class="campo__error" data-prueba="cw-meta-error">{{ p.error }}</p>
+            }
+          </div>
+          @if (p.resultado; as r) {
+            <ul class="lc-nota cw-resultado" data-prueba="cw-meta-resultado">
+              <li data-prueba="cw-meta-pagina">{{ textoPagina(r) }}</li>
+              <li data-prueba="cw-meta-meta">{{ textoMeta(r) }}</li>
+              @if (r.meta?.fbtraceId; as traza) {
+                <li data-prueba="cw-meta-traza">Referencia de Meta: {{ traza }}</li>
+              }
+            </ul>
+          }
+          <div class="lc-pie">
+            <button matButton type="button" data-prueba="cw-meta-cerrar" [disabled]="p.enviando" (click)="cerrarProbar()">Cerrar</button>
+            <button matButton="filled" type="submit" data-prueba="cw-meta-enviar" [disabled]="p.enviando || !!faltaParaProbar()">{{ p.enviando ? 'Enviando…' : 'Enviar prueba' }}</button>
+          </div>
+        </form>
+      }
+    }
+
+    @if (quitando(); as q) {
+      @if (q.linea.bandejaId === l.bandejaId) {
+        <div class="lc-panel lc-panel--peligro" role="group" [attr.aria-label]="'Quitar ' + l.nombre" data-prueba="cw-quitar-panel">
+          @if (q.informe; as inf) {
+            <p class="lc-panel__titulo" data-prueba="cw-quitar-resultado">{{ inf.completo ? 'Línea quitada.' : 'No se terminó. Lo hecho se conserva: vuelve a intentarlo.' }}</p>
+            <ul class="lc-nota">
+              @for (p of inf.pasos; track p.paso) {
+                <li [attr.data-estado]="p.estado">
+                  {{ PASO_QUITAR[p.paso] }}: {{ p.estado === 'hecho' ? 'hecho' : p.estado === 'ya_estaba' ? 'no hacía falta' : p.estado === 'fallo' ? 'falló' : 'no se hizo' }}
+                  @if (p.detalle) {
+                    ({{ p.detalle }})
+                  }
+                </li>
+              }
+            </ul>
+            <div class="lc-pie">
+              <button matButton="filled" type="button" data-prueba="cw-quitar-cerrar" (click)="cerrarQuitar()">Cerrar</button>
+            </div>
+          } @else if (q.cargando) {
+            <p class="lc-nota">Contando lo que se borra…</p>
+          } @else if (q.resumen; as r) {
+            <p class="lc-panel__titulo">
+              Se borrarán {{ r.conversaciones }} {{ r.conversaciones === 1 ? 'conversación' : 'conversaciones' }}, {{ r.contactos }}
+              {{ r.contactos === 1 ? 'contacto' : 'contactos' }} y {{ r.leads }} {{ r.leads === 1 ? 'lead' : 'leads' }} de esta línea. No se puede deshacer.
+            </p>
+            <p class="lc-nota">{{ AYUDAS.quitarLinea }}</p>
+            <div class="campo" [class.campo--error]="!!q.error">
+              <label class="campo__etiqueta" [for]="'cw-quitar-' + l.bandejaId">Escribe «{{ r.nombre }}» para confirmar</label>
+              <div class="campo__caja">
+                <input class="campo__control" [id]="'cw-quitar-' + l.bandejaId" data-prueba="cw-quitar-nombre" autocomplete="off" [value]="q.escrito" (input)="escribirQuitar($event)" />
+              </div>
+              @if (q.error) {
+                <p class="campo__error">{{ q.error }}</p>
+              }
+            </div>
+            <div class="lc-pie">
+              <button matButton type="button" data-prueba="cw-quitar-cancelar" [disabled]="q.enviando" (click)="cerrarQuitar()">Cancelar</button>
+              <button matButton="filled" type="button" class="cw-boton-peligro" data-prueba="cw-quitar-confirmar" [disabled]="q.enviando || !nombreCoincide()" (click)="confirmarQuitar()">
+                {{ q.enviando ? 'Quitando…' : 'Quitar la línea' }}
+              </button>
+            </div>
+          } @else {
+            <p class="campo__error">{{ q.error }}</p>
+            <div class="lc-pie">
+              <button matButton type="button" (click)="cerrarQuitar()">Cerrar</button>
+            </div>
+          }
+        </div>
+      }
+    }
+  </li>
+</ng-template>
+
+<div class="cw-columna">
+  <!-- El envío a Meta: el interruptor de todo el negocio (la capa Cuenta) y el estado real, arriba de las líneas. -->
+  @if (puedeCambiarMeta) {
+    <div class="crm-tarjeta cw-meta-cuenta" data-prueba="cw-meta-cuenta">
+      <div class="cw-meta-cuenta__textos">
+        <span class="cw-meta-cuenta__titulo" id="cw-meta-cuenta-titulo">Envío a Meta del negocio</span>
+        <span class="cw-meta-cuenta__nota">{{ textoMetaCapi }}</span>
+        @if (!whatsapp().meta.cuenta.activo && whatsapp().meta.general.estado === 'inactivo') {
+          <span class="cw-meta-cuenta__nota" data-prueba="cw-meta-cuenta-falta">No se puede encender todavía: falta activar el nivel General.</span>
+        }
+        @if (ultimoCambioCuenta(); as cambio) {
+          <span class="cw-meta-cuenta__nota" data-prueba="cw-meta-cuenta-cambio">{{ cambio }}</span>
+        }
+      </div>
+      <mat-slide-toggle
+        [checked]="whatsapp().meta.cuenta.activo"
+        [disabled]="cuentaMetaBloqueada()"
+        aria-labelledby="cw-meta-cuenta-titulo"
+        (change)="alternarMetaCuenta($event)"
+        data-prueba="cw-meta-cuenta-interruptor"
+      />
+    </div>
+  }
+  <app-estado-envio-meta
+    [general]="whatsapp().meta.general.estado"
+    [cuenta]="whatsapp().meta.cuenta.activo"
+    [lineasActivas]="lineasMetaActivas()"
+  />
+
+  <!-- 1. API oficial: lo ocupado y «Agregar otra línea» -->
+  <app-fila-conector
+    clave="whatsapp-oficial"
+    titulo="WhatsApp API oficial"
+    [estado]="estadoOficial()"
+    [uso]="usoOficial()"
+    [resumen]="resumenOficial()"
+    [textoBoton]="puedeEditar() && whatsapp().agregarOficial.activo && !formulario() ? 'Agregar otra línea' : ''"
+    [puedeProbar]="true"
+    [probando]="formulario() ? probando() : midiendo()"
+    [resultado]="resultadoOficial()"
+    [pasos]="PASOS.whatsappOficial"
+    (principal)="abrirFormulario()"
+    (probar)="probarOficial()"
+  >
+    <app-logo-canal logo canal="whatsapp" [tamano]="28" />
+    @if (oficiales().length) {
+      <ul class="lc-lista" data-prueba="cw-lista-oficial" aria-label="Líneas de la API oficial">
+        @for (l of oficiales(); track l.bandejaId) {
+          <ng-container *ngTemplateOutlet="fila; context: { $implicit: l }" />
+        }
+      </ul>
+    }
+    @if (formulario(); as f) {
+      <form class="lc-panel cw-form" data-prueba="cw-form" novalidate (submit)="$event.preventDefault(); conectarOficial()">
+        <p class="lc-panel__titulo">Agregar otra línea de la API oficial</p>
+        <div class="cw-campos crm-form-rejilla">
+          <div class="campo" [class.campo--error]="errores()['phoneNumberId']">
+            <div class="cw-etiqueta">
+              <label class="campo__etiqueta" for="cw-numero">Identificador del número</label>
+              <app-ayuda tema="el identificador del número" [texto]="AYUDAS.phoneNumberId" />
+            </div>
+            <div class="campo__caja">
+              <input class="campo__control" id="cw-numero" data-prueba="cw-numero" autocomplete="off" inputmode="numeric" [value]="f.phoneNumberId" (input)="escribir('phoneNumberId', $event)" />
+            </div>
+            @if (errores()['phoneNumberId']; as m) {
+              <p class="campo__error">{{ m }}</p>
+            }
+          </div>
+          <div class="campo" [class.campo--error]="errores()['wabaId']">
+            <div class="cw-etiqueta">
+              <label class="campo__etiqueta" for="cw-waba">Identificador de la cuenta de WhatsApp Business</label>
+              <app-ayuda tema="el identificador de la cuenta" [texto]="AYUDAS.wabaId" />
+            </div>
+            <div class="campo__caja">
+              <input class="campo__control" id="cw-waba" data-prueba="cw-waba" autocomplete="off" inputmode="numeric" [value]="f.wabaId" (input)="escribir('wabaId', $event)" />
+            </div>
+            @if (errores()['wabaId']; as m) {
+              <p class="campo__error">{{ m }}</p>
+            }
+          </div>
+          <div class="campo cw-campo--ancho" [class.campo--error]="errores()['clave']">
+            <div class="cw-etiqueta">
+              <label class="campo__etiqueta" for="cw-clave">Clave de acceso</label>
+              <app-ayuda tema="la clave de acceso" [texto]="AYUDAS.claveWhatsapp" />
+            </div>
+            <div class="campo__caja">
+              <input class="campo__control" id="cw-clave" data-prueba="cw-clave" type="password" autocomplete="off" spellcheck="false" [value]="f.clave" (input)="escribir('clave', $event)" />
+            </div>
+            @if (errores()['clave']; as m) {
+              <p class="campo__error">{{ m }}</p>
+            }
+          </div>
+        </div>
+        <details class="cw-opcional" [open]="!!f.nombre || !!errores()['nombre']">
+          <summary>Nombre de la línea (opcional)</summary>
+          <div class="campo" [class.campo--error]="errores()['nombre']">
+            <div class="cw-etiqueta">
+              <label class="campo__etiqueta" for="cw-nombre">Nombre en Chatwoot</label>
+              <app-ayuda tema="el nombre de la línea" [texto]="AYUDAS.nombreLinea" />
+            </div>
+            <div class="campo__caja">
+              <input class="campo__control" id="cw-nombre" data-prueba="cw-nombre" autocomplete="off" [maxLength]="NOMBRE_MAX" [value]="f.nombre" (input)="escribir('nombre', $event)" />
+            </div>
+            @if (errores()['nombre']; as m) {
+              <p class="campo__error">{{ m }}</p>
+            }
+          </div>
+        </details>
+        <div class="lc-pie">
+          <button matButton type="button" data-prueba="cw-cancelar" [disabled]="conectando()" (click)="cancelar()">Cancelar</button>
+          <button matButton="filled" type="submit" data-prueba="cw-conectar" [disabled]="conectando() || probando()">{{ conectando() ? 'Conectando…' : 'Conectar' }}</button>
+        </div>
+      </form>
+    }
+  </app-fila-conector>
+
+  <!-- 2. Por QR: lo ocupado, «2 de 10 en uso» y «Agregar otra línea» (se escanea en Chatwoot) -->
+  <app-fila-conector
+    clave="whatsapp-qr"
+    titulo="WhatsApp por QR"
+    [estado]="estadoQr()"
+    [uso]="usoQr()"
+    [resumen]="resumenQr()"
+    [textoBoton]="whatsapp().enlaceChatwoot && !qrLleno() ? 'Agregar otra línea' : ''"
+    [enlace]="whatsapp().enlaceChatwoot"
+    [pasos]="PASOS.whatsappQr"
+  >
+    <app-logo-canal logo canal="whatsapp" [tamano]="28" />
+    @if (qr().length) {
+      <ul class="lc-lista" data-prueba="cw-lista-qr" aria-label="Números por QR">
+        @for (l of qr(); track l.bandejaId) {
+          <ng-container *ngTemplateOutlet="fila; context: { $implicit: l }" />
+        }
+      </ul>
+    }
+    <p class="lc-nota" data-prueba="cw-qr-como">Se agregan en Chatwoot, en «Números por QR»: se escanea el código con el WhatsApp del celular.</p>
+  </app-fila-conector>
+
+  <!-- 3. La de pruebas y las de otro proveedor, si hay -->
+  @if (otras().length) {
+    <app-fila-conector clave="whatsapp-otras" titulo="Otras líneas" [estado]="null" resumen="No entran al CRM.">
+      <app-logo-canal logo canal="whatsapp" [tamano]="28" />
+      <ul class="lc-lista" data-prueba="cw-lista-otras" aria-label="Otras líneas">
+        @for (l of otras(); track l.bandejaId) {
+          <ng-container *ngTemplateOutlet="fila; context: { $implicit: l }" />
+        }
+      </ul>
+    </app-fila-conector>
+  }
+
+  <!-- 4. Quién puede conectar números, aquí y en Chatwoot: compacto, se recalcula de los usuarios -->
+  <app-quien-conecta [quien]="whatsapp().quienConecta" />
+</div>

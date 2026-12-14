@@ -1,0 +1,636 @@
+<header class="er-cabecera">
+  <div>
+    <h2 class="er-cabecera__titulo" mat-dialog-title>{{ esEdicion ? 'Cambiar la regla' : 'Nueva regla' }}</h2>
+    <p class="er-cabecera__ayuda">Elige qué tiene que pasar y qué hace el CRM. Abajo ves la regla en una frase antes de guardar.</p>
+  </div>
+  <button matIconButton type="button" class="accion" aria-label="Cerrar" data-prueba="cerrar" (click)="cerrar()">
+    <app-icono nombre="cerrar" [tamanoIcono]="20" />
+  </button>
+</header>
+
+<mat-dialog-content class="crm-scroll er-contenido">
+  <div class="campo">
+    <label class="campo__etiqueta" for="er-nombre">Nombre de la regla</label>
+    <div class="campo__caja">
+      <input
+        id="er-nombre"
+        class="campo__control"
+        maxlength="80"
+        autocomplete="off"
+        placeholder="Por ejemplo: Seguimiento a quien no respondió"
+        data-prueba="nombre"
+        [value]="nombre()"
+        (input)="nombre.set(valor($event))"
+      />
+    </div>
+  </div>
+
+  <!-- ── Cuándo ── -->
+  <section class="er-bloque" aria-labelledby="er-cuando">
+    <h3 class="er-bloque__titulo" id="er-cuando"><span class="er-paso" aria-hidden="true">1</span>Cuándo</h3>
+    <div class="campo">
+      <label class="campo__etiqueta" for="er-cuando-tipo">Qué tiene que pasar</label>
+      <div class="campo__caja">
+        <app-selector [valor]="cuando()" id="er-cuando-tipo" class="campo__control campo__control--select" data-prueba="cuando" (cambio)="elegirCuando($event)">
+          @for (c of cuandos; track c) {
+            <app-opcion [value]="c">{{ cuandoEnPalabras[c] }}</app-opcion>
+          }
+        </app-selector>
+      </div>
+      <p class="campo__pista">{{ ejemploCuando[cuando()] }}</p>
+    </div>
+
+    <div class="er-rejilla">
+      @switch (cuando()) {
+        @case ('en_etapa') {
+          <div class="campo">
+            <label class="campo__etiqueta" for="er-etapa">En la etapa</label>
+            <div class="campo__caja">
+              <app-selector [valor]="etapaCuando()" id="er-etapa" class="campo__control campo__control--select" data-prueba="etapa-cuando" (cambio)="etapaCuando.set($event)">
+                <app-opcion value="">Elige la etapa</app-opcion>
+                @for (e of etapas(); track e.id) {
+                  <app-opcion [value]="e.id">{{ e.texto }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        }
+        @case ('mensaje') {
+          <div class="campo er-rejilla__ancho">
+            <div class="eq-etiqueta-ayuda">
+              <label class="campo__etiqueta" for="er-palabras">Palabras o frases (una por línea)</label>
+              <app-ayuda
+                tema="las palabras"
+                texto="No importan las mayúsculas ni las tildes. Tiene que estar la palabra completa: «precio» no se cumple con «preciosa»."
+              />
+            </div>
+            <div class="campo__caja">
+              <textarea
+                id="er-palabras"
+                class="campo__control eq-texto-largo"
+                rows="3"
+                placeholder="precio&#10;cuánto cuesta"
+                data-prueba="palabras"
+                [value]="palabras()"
+                (input)="palabras.set(valor($event))"
+              ></textarea>
+            </div>
+          </div>
+          <div class="campo">
+            <label class="campo__etiqueta" for="er-modo">Basta con</label>
+            <div class="campo__caja">
+              <app-selector [valor]="modo()" id="er-modo" class="campo__control campo__control--select" (cambio)="modo.set($any($event))">
+                <app-opcion value="alguna">Una de las palabras</app-opcion>
+                <app-opcion value="todas">Todas las palabras</app-opcion>
+              </app-selector>
+            </div>
+          </div>
+        }
+        @case ('temperatura') {
+          <div class="campo">
+            <label class="campo__etiqueta" for="er-temperatura">Temperatura</label>
+            <div class="campo__caja">
+              <app-selector [valor]="temperatura()" id="er-temperatura" class="campo__control campo__control--select" (cambio)="temperatura.set($any($event))">
+                @for (n of niveles; track n) {
+                  <app-opcion [value]="n">{{ nombreNivel[n] }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        }
+        @case ('fecha_hora') {
+          <div class="campo">
+            <label class="campo__etiqueta" for="er-fecha">El día</label>
+            <div class="campo__caja">
+              <input id="er-fecha" class="campo__control" type="date" data-prueba="fecha" [min]="hoy" [value]="fecha()" (input)="fecha.set(valor($event))" />
+            </div>
+          </div>
+        }
+        @case ('recurrente') {
+          <div class="campo">
+            <label class="campo__etiqueta" for="er-frecuencia">Cada cuánto</label>
+            <div class="campo__caja">
+              <app-selector [valor]="frecuencia()" id="er-frecuencia" class="campo__control campo__control--select" data-prueba="frecuencia" (cambio)="frecuencia.set($any($event))">
+                @for (f of frecuencias; track f) {
+                  <app-opcion [value]="f">{{ nombreFrecuencia[f] }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+          @if (frecuencia() === 'semana') {
+            <div class="campo">
+              <label class="campo__etiqueta" for="er-dia-semana">El día</label>
+              <div class="campo__caja">
+                <app-selector [valor]="'' + diaSemana()" id="er-dia-semana" class="campo__control campo__control--select" data-prueba="dia-semana" (cambio)="diaSemana.set(+$event)">
+                  @for (d of diasSemana; track d) {
+                    <app-opcion [value]="'' + d">{{ nombreDiaSemana[d] }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            </div>
+          }
+          @if (frecuencia() === 'mes') {
+            <div class="campo">
+              <div class="eq-etiqueta-ayuda">
+                <label class="campo__etiqueta" for="er-dia-mes">El día del mes</label>
+                <app-ayuda tema="el día del mes" texto="Si el mes es más corto (por ejemplo, el 31 en abril), se hace el último día de ese mes." />
+              </div>
+              <div class="campo__caja">
+                <input id="er-dia-mes" class="campo__control" type="number" min="1" step="1" data-prueba="dia-mes" [max]="diaMesMax" [value]="diaMes()" (input)="diaMes.set(numero($event))" />
+              </div>
+            </div>
+          }
+        }
+        @case ('origen') {
+          <div class="campo">
+            <label class="campo__etiqueta" for="er-origen">Llega por</label>
+            <div class="campo__caja">
+              <app-selector [valor]="origen()" id="er-origen" class="campo__control campo__control--select" (cambio)="origen.set($any($event))">
+                @for (o of origenes; track o) {
+                  <app-opcion [value]="o">{{ nombreOrigen[o] }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        }
+      }
+      @if (usaPlazo()) {
+        <div class="campo">
+          <label class="campo__etiqueta" for="er-plazo">{{ cuando() === 'en_etapa' ? 'Durante' : 'Por más de' }}</label>
+          <div class="er-plazo">
+            <div class="campo__caja">
+              <input id="er-plazo" class="campo__control" type="number" min="1" step="1" data-prueba="plazo" [max]="plazoMax()" [value]="plazo()" (input)="plazo.set(numero($event))" />
+            </div>
+            <div class="campo__caja">
+              <app-selector [valor]="unidad()" class="campo__control campo__control--select" aria-label="Horas o días" data-prueba="unidad" (cambio)="unidad.set($any($event))">
+                <app-opcion value="dias">Días</app-opcion>
+                <app-opcion value="horas">Horas</app-opcion>
+              </app-selector>
+            </div>
+          </div>
+        </div>
+      }
+      @if (programada()) {
+        <div class="campo">
+          <label class="campo__etiqueta" for="er-hora">A la hora</label>
+          <div class="campo__caja">
+            <input id="er-hora" class="campo__control" type="time" step="300" data-prueba="hora" [value]="hora()" (input)="hora.set(valor($event))" />
+          </div>
+        </div>
+        <div class="campo">
+          <div class="eq-etiqueta-ayuda">
+            <label class="campo__etiqueta" for="er-tope">Como mucho, personas cada vez</label>
+            <app-ayuda
+              tema="el tope"
+              texto="Si cumplen más personas, las demás quedan para la vez siguiente, empezando por quien la regla no ha tocado todavía."
+            />
+          </div>
+          <div class="campo__caja">
+            <input id="er-tope" class="campo__control" type="number" step="1" data-prueba="tope" [min]="topeMin" [max]="topeMax" [value]="tope()" (input)="tope.set(numero($event))" />
+          </div>
+        </div>
+      }
+      @if (cuando() === 'en_etapa') {
+        <div class="campo">
+          <div class="eq-etiqueta-ayuda">
+            <label class="campo__etiqueta" for="er-salvo">Salvo si tiene la etiqueta (opcional)</label>
+            <app-ayuda tema="la etiqueta de excepción" texto="Si al cumplirse el plazo su conversación tiene esta etiqueta, no se hace nada. Ejemplo: «confirmada»." />
+          </div>
+          <div class="campo__caja">
+            <input id="er-salvo" class="campo__control" maxlength="50" autocomplete="off" placeholder="confirmada" [value]="salvo()" (input)="salvo.set(valor($event))" />
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (eligeUnaVez()) {
+      <label class="eq-check" data-prueba="una-vez">
+        <input type="checkbox" [checked]="unaVez()" (change)="unaVez.set(marcado($event))" />
+        <span>Solo una vez por conversación</span>
+      </label>
+    }
+    @if (eligeLineas()) {
+      <details class="er-lineas">
+        <summary>Solo en algunas líneas de WhatsApp ({{ lineas().length === 0 ? 'ahora: todas' : 'ahora: ' + lineas().length }})</summary>
+        <div class="eq-casillas__lista">
+          @for (l of datos.lineas; track l.id) {
+            <label class="eq-casilla"><input type="checkbox" [checked]="lineas().includes(l.id)" (change)="alternarLinea(l.id, marcado($event))" />{{ l.nombre }}</label>
+          }
+        </div>
+      </details>
+    }
+  </section>
+
+  <!-- ── Y además / A quién ── -->
+  <section class="er-bloque" aria-labelledby="er-ademas" data-prueba="bloque-ademas">
+    @if (programada()) {
+      <h3 class="er-bloque__titulo" id="er-ademas"><span class="er-paso" aria-hidden="true">2</span>A quién</h3>
+      <p class="campo__pista">Cuando llega la hora, la regla actúa sobre las personas del pipeline que cumplen esto. Elige al menos una condición.</p>
+    } @else {
+      <h3 class="er-bloque__titulo" id="er-ademas"><span class="er-paso" aria-hidden="true">2</span>Y además <span class="er-opcional">(opcional)</span></h3>
+    }
+    @if (condiciones().length > 1) {
+      <div class="campo er-combinar">
+        <label class="campo__etiqueta" for="er-combinar">Tienen que cumplirse</label>
+        <div class="campo__caja">
+          <app-selector [valor]="combinar()" id="er-combinar" class="campo__control campo__control--select" (cambio)="combinar.set($any($event))">
+            <app-opcion value="y">Todas</app-opcion>
+            <app-opcion value="o">Al menos una</app-opcion>
+          </app-selector>
+        </div>
+      </div>
+    }
+    <ul class="er-filas">
+      @for (c of condiciones(); track c.clave; let i = $index) {
+        <li class="er-fila" data-prueba="condicion">
+          <div class="campo">
+            <label class="visualmente-oculto" [for]="'er-cond-' + c.clave">Condición {{ i + 1 }}</label>
+            <div class="campo__caja">
+              <app-selector [valor]="c.tipo" [id]="'er-cond-' + c.clave" class="campo__control campo__control--select" (cambio)="cambiarCondicion(c.clave, { tipo: $any($event) })">
+                @for (t of tiposCondicion; track t) {
+                  <app-opcion [value]="t">{{ nombreCondicion[t] }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+          <div class="campo">
+            @switch (c.tipo) {
+              @case ('etapa') {
+                <label class="visualmente-oculto" [for]="'er-cond-etapa-' + c.clave">Etapa</label>
+                <div class="campo__caja">
+                  <app-selector [valor]="c.etapaId" [id]="'er-cond-etapa-' + c.clave" class="campo__control campo__control--select" data-prueba="condicion-etapa" (cambio)="cambiarCondicion(c.clave, { etapaId: $event })">
+                    <app-opcion value="">Elige la etapa</app-opcion>
+                    @for (e of etapas(); track e.id) {
+                      <app-opcion [value]="e.id">{{ e.texto }}</app-opcion>
+                    }
+                  </app-selector>
+                </div>
+              }
+              @case ('temperatura') {
+                <label class="visualmente-oculto" [for]="'er-cond-temp-' + c.clave">Temperatura</label>
+                <div class="campo__caja">
+                  <app-selector [valor]="c.temperatura" [id]="'er-cond-temp-' + c.clave" class="campo__control campo__control--select" (cambio)="cambiarCondicion(c.clave, { temperatura: $any($event) })">
+                    @for (n of niveles; track n) {
+                      <app-opcion [value]="n">{{ nombreNivel[n] }}</app-opcion>
+                    }
+                  </app-selector>
+                </div>
+              }
+              @default {
+                <label class="visualmente-oculto" [for]="'er-cond-etq-' + c.clave">Etiqueta</label>
+                <div class="campo__caja">
+                  <input [id]="'er-cond-etq-' + c.clave" class="campo__control" maxlength="50" autocomplete="off" placeholder="vip" [value]="c.etiqueta" (input)="cambiarCondicion(c.clave, { etiqueta: valor($event) })" />
+                </div>
+              }
+            }
+          </div>
+          <button matButton type="button" class="er-quitar" [attr.aria-label]="'Quitar la condición ' + (i + 1)" (click)="quitarCondicion(c.clave)">Quitar</button>
+        </li>
+      }
+    </ul>
+    @if (condiciones().length < condicionesMax) {
+      <button matButton type="button" class="er-agregar" data-prueba="agregar-condicion" (click)="agregarCondicion()">
+        <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Agregar una condición</span>
+      </button>
+    }
+    @if (programada()) {
+      <!-- Vista previa: a cuántas personas tocaría hoy, sin guardar nada. -->
+      <div class="er-alcance" role="status" aria-live="polite" data-prueba="alcance">
+        <app-icono nombre="usuarios" [tamanoIcono]="18" />
+        @if (falta(); as motivo) {
+          <span>{{ motivo }}</span>
+        } @else if (calculandoAlcance() && !alcance()) {
+          <span>Contando a cuántas personas tocaría…</span>
+        } @else if (alcance(); as a) {
+          <span>
+            <strong>{{ textoAlcance() }}</strong>
+            @if (a.proximaTexto) {
+              La próxima vez: {{ a.proximaTexto }}.
+            } @else {
+              Ese día y esa hora ya pasaron.
+            }
+            @if (a.aviso) {
+              {{ a.aviso }}
+            }
+          </span>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ── Entonces / Si no se cumple ── -->
+  @for (b of bloques(); track b.rama) {
+    <section class="er-bloque" [attr.aria-labelledby]="'er-rama-' + b.rama" [attr.data-prueba]="'acciones-' + b.rama">
+      <h3 class="er-bloque__titulo" [id]="'er-rama-' + b.rama"><span class="er-paso" aria-hidden="true">{{ b.rama === 'si' ? 3 : 4 }}</span>{{ b.titulo }}</h3>
+      <ol class="er-filas">
+        @for (a of b.lista; track a.clave; let i = $index) {
+          <li class="er-fila er-fila--accion" data-prueba="accion">
+            <div class="campo">
+              <label class="visualmente-oculto" [for]="'er-acc-' + a.clave">Acción {{ i + 1 }}</label>
+              <div class="campo__caja">
+                <app-selector [valor]="a.tipo" [id]="'er-acc-' + a.clave" class="campo__control campo__control--select" data-prueba="tipo-accion" (cambio)="cambiarAccion(b.rama, a.clave, { tipo: $any($event) })">
+                  @for (t of entoncesPosibles(); track t) {
+                    <app-opcion [value]="t">{{ entoncesEnPalabras[t] }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            </div>
+            <div class="campo er-fila__valor">
+              @switch (a.tipo) {
+                @case ('mover_etapa') {
+                  <label class="visualmente-oculto" [for]="'er-acc-etapa-' + a.clave">Etapa destino</label>
+                  <div class="campo__caja">
+                    <app-selector [valor]="a.etapaId" [id]="'er-acc-etapa-' + a.clave" class="campo__control campo__control--select" data-prueba="etapa-destino" (cambio)="cambiarAccion(b.rama, a.clave, { etapaId: $event })">
+                      <app-opcion value="">Elige la etapa</app-opcion>
+                      @for (e of etapas(); track e.id) {
+                        <app-opcion [value]="e.id">{{ e.texto }}</app-opcion>
+                      }
+                    </app-selector>
+                  </div>
+                }
+                @case ('etiqueta') {
+                  <label class="visualmente-oculto" [for]="'er-acc-etq-' + a.clave">Etiqueta</label>
+                  <div class="campo__caja">
+                    <input [id]="'er-acc-etq-' + a.clave" class="campo__control" maxlength="50" autocomplete="off" placeholder="seguimiento" data-prueba="etiqueta" [value]="a.etiqueta" (input)="cambiarAccion(b.rama, a.clave, { etiqueta: valor($event) })" />
+                  </div>
+                  <p class="campo__pista">Minúsculas y sin espacios. Sirve para encontrarla en Chatwoot o incluirla en una campaña.</p>
+                }
+                @case ('nota') {
+                  <label class="visualmente-oculto" [for]="'er-acc-nota-' + a.clave">Nota para el equipo</label>
+                  <div class="campo__caja">
+                    <textarea [id]="'er-acc-nota-' + a.clave" class="campo__control eq-texto-largo" rows="2" placeholder="Escríbele para confirmar la asesoría." data-prueba="nota" [attr.maxlength]="notaMax" [value]="a.nota" (input)="cambiarAccion(b.rama, a.clave, { nota: valor($event) })"></textarea>
+                  </div>
+                  <p class="campo__pista">La ve el equipo en Chatwoot. El cliente no la recibe.</p>
+                }
+                @case ('equipo') {
+                  <label class="visualmente-oculto" [for]="'er-acc-eq-' + a.clave">Equipo</label>
+                  <div class="campo__caja">
+                    <app-selector [valor]="a.equipoId" [id]="'er-acc-eq-' + a.clave" class="campo__control campo__control--select" (cambio)="cambiarAccion(b.rama, a.clave, { equipoId: $event })">
+                      <app-opcion value="">Elige el equipo</app-opcion>
+                      @for (e of equiposElegibles(); track e.id) {
+                        <app-opcion [value]="'' + e.id">{{ e.nombre }}</app-opcion>
+                      }
+                    </app-selector>
+                  </div>
+                  @if (equiposElegibles().length === 0) {
+                    <p class="campo__pista">No hay equipos de Chatwoot sin asignación automática. Créalos en Chatwoot › Equipos.</p>
+                  }
+                }
+                @case ('plantilla') {
+                  @if (motivoSinWhatsapp(); as motivo) {
+                    <p class="er-whatsapp er-whatsapp--no" role="status" data-prueba="whatsapp-no-disponible">{{ motivo }}</p>
+                  } @else {
+                    @if (mensajesListos().length > 0) {
+                      <label class="visualmente-oculto" [for]="'er-acc-campana-' + a.clave">Mensaje automático</label>
+                      <div class="campo__caja">
+                        <app-selector [valor]="a.campanaId" [id]="'er-acc-campana-' + a.clave" class="campo__control campo__control--select" data-prueba="campana" (cambio)="cambiarAccion(b.rama, a.clave, { campanaId: $event })">
+                          <app-opcion value="">Elige el mensaje automático</app-opcion>
+                          @for (c of mensajesListos(); track c.id) {
+                            <app-opcion [value]="c.id">{{ c.nombre }}</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                      @if (cuerpoCampana(a.campanaId); as cuerpo) {
+                        <p class="er-whatsapp__cuerpo" data-prueba="cuerpo-campana">«{{ cuerpo }}»</p>
+                      }
+                    } @else {
+                      <p class="er-whatsapp" data-prueba="sin-mensajes-listos">Todavía no hay un mensaje automático listo para elegir.</p>
+                    }
+                    @if (mensajesEnEspera().length > 0) {
+                      <ul class="er-espera" data-prueba="mensajes-en-espera">
+                        @for (c of mensajesEnEspera(); track c.id) {
+                          <li><strong>{{ c.nombre }}</strong>: {{ c.falta }}</li>
+                        }
+                      </ul>
+                      <p class="er-whatsapp">{{ esperaMeta }}</p>
+                    }
+                    @if (campanas()?.puedeCrear) {
+                      <button type="button" class="er-enlace" data-prueba="crear-mensaje-automatico" (click)="crearMensajeAutomatico()">
+                        <app-icono nombre="mas" [tamanoIcono]="18" /><span>Crear un mensaje automático</span>
+                      </button>
+                    } @else if (mensajesListos().length === 0) {
+                      <p class="er-whatsapp" data-prueba="pedir-mensaje">Los mensajes automáticos se crean en Campañas: pídeselo a quien las maneja.</p>
+                    }
+                  }
+                }
+                @case ('asignar') {
+                  <div class="er-subrejilla">
+                    <div class="campo__caja">
+                      <label class="visualmente-oculto" [for]="'er-acc-modo-' + a.clave">A quién se asigna</label>
+                      <app-selector [valor]="a.modoAsignar" [id]="'er-acc-modo-' + a.clave" class="campo__control campo__control--select" data-prueba="modo-asignar" (cambio)="cambiarAccion(b.rama, a.clave, { modoAsignar: $any($event) })">
+                        <app-opcion value="persona">A una persona</app-opcion>
+                        <app-opcion value="equipo">A quien menos leads tenga de un equipo</app-opcion>
+                      </app-selector>
+                    </div>
+                    @if (a.modoAsignar === 'persona') {
+                      <div class="campo__caja">
+                        <label class="visualmente-oculto" [for]="'er-acc-persona-' + a.clave">Persona</label>
+                        <app-selector [valor]="a.usuarioId" [id]="'er-acc-persona-' + a.clave" class="campo__control campo__control--select" data-prueba="persona-asignar" (cambio)="cambiarAccion(b.rama, a.clave, { usuarioId: $event })">
+                          <app-opcion value="">Elige la persona</app-opcion>
+                          @for (p of personasConLeads; track p.id) {
+                            <app-opcion [value]="p.id">{{ p.nombre }}</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                    } @else {
+                      <div class="campo__caja">
+                        <label class="visualmente-oculto" [for]="'er-acc-equipo-crm-' + a.clave">Equipo</label>
+                        <app-selector [valor]="a.equipoCrmId" [id]="'er-acc-equipo-crm-' + a.clave" class="campo__control campo__control--select" data-prueba="equipo-asignar" (cambio)="cambiarAccion(b.rama, a.clave, { equipoCrmId: $event })">
+                          <app-opcion value="">Elige el equipo</app-opcion>
+                          @for (e of equiposCrm; track e.id) {
+                            <app-opcion [value]="e.id">{{ e.nombre }} ({{ e.personas }})</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                    }
+                  </div>
+                  @if (sinChatwoot(a.usuarioId) && a.modoAsignar === 'persona') {
+                    <p class="campo__pista er-pista-aviso">No tiene su usuario de Chatwoot vinculado: a los leads con conversación no se les asigna. Vincúlalo en Equipos › Asesoras en Chatwoot.</p>
+                  } @else {
+                    <p class="campo__pista">
+                      Solo leads. {{ a.modoAsignar === 'equipo' ? 'Solo a quien no tiene asesora, según los leads abiertos de cada persona hoy.' : '' }} Si su conversación ya la tiene alguien en Chatwoot, no se la quita.
+                    </p>
+                  }
+                }
+                @case ('tarea') {
+                  <label class="visualmente-oculto" [for]="'er-acc-titulo-' + a.clave">Qué dice la tarea</label>
+                  <div class="campo__caja">
+                    <input [id]="'er-acc-titulo-' + a.clave" class="campo__control" autocomplete="off" placeholder="Llamar para confirmar la asesoría" data-prueba="titulo-tarea" [attr.maxlength]="tituloTareaMax" [value]="a.titulo" (input)="cambiarAccion(b.rama, a.clave, { titulo: valor($event) })" />
+                  </div>
+                  <div class="er-subrejilla">
+                    <div class="campo">
+                      <label class="campo__etiqueta" [for]="'er-acc-dias-' + a.clave">Para dentro de (días)</label>
+                      <div class="campo__caja">
+                        <input [id]="'er-acc-dias-' + a.clave" class="campo__control" type="number" min="0" step="1" data-prueba="dias-tarea" [max]="diasTareaMax" [value]="a.dias" (input)="cambiarAccion(b.rama, a.clave, { dias: numero($event) })" />
+                      </div>
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" [for]="'er-acc-resp-' + a.clave">De quién</label>
+                      <div class="campo__caja">
+                        <app-selector [valor]="valorResponsable(a)" [id]="'er-acc-resp-' + a.clave" class="campo__control campo__control--select" data-prueba="responsable-tarea" (cambio)="elegirResponsable(b.rama, a.clave, $event)">
+                          <app-opcion value="asesora">Su asesora</app-opcion>
+                          <app-opcion value="equipo">Cualquiera del equipo</app-opcion>
+                          @for (p of personasEquipo; track p.id) {
+                            <app-opcion [value]="'persona:' + p.id">{{ p.nombre }}</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="campo__pista">0 es el mismo día. Aparece en «Para hoy» y en su ficha; si no tiene asesora, la ve todo el equipo.</p>
+                }
+                @case ('cambiar_dato') {
+                  <div class="er-subrejilla">
+                    <div class="campo__caja">
+                      <label class="visualmente-oculto" [for]="'er-acc-campo-' + a.clave">Qué dato</label>
+                      <app-selector [valor]="a.campo" [id]="'er-acc-campo-' + a.clave" class="campo__control campo__control--select" data-prueba="campo-dato" (cambio)="elegirCampoDato(b.rama, a.clave, $any($event))">
+                        @for (c of camposDato; track c) {
+                          <app-opcion [value]="c">{{ nombreCampoDato[c] }}</app-opcion>
+                        }
+                      </app-selector>
+                    </div>
+                    @if (a.campo === 'quitar_etiqueta') {
+                      <div class="campo__caja">
+                        <label class="visualmente-oculto" [for]="'er-acc-valor-' + a.clave">Etiqueta que se quita</label>
+                        <input [id]="'er-acc-valor-' + a.clave" class="campo__control" maxlength="50" autocomplete="off" placeholder="seguimiento" data-prueba="valor-dato" [value]="a.valor" (input)="cambiarAccion(b.rama, a.clave, { valor: valor($event) })" />
+                      </div>
+                    } @else {
+                      <div class="campo__caja">
+                        <label class="visualmente-oculto" [for]="'er-acc-valor-' + a.clave">Valor nuevo</label>
+                        <app-selector [valor]="a.valor" [id]="'er-acc-valor-' + a.clave" class="campo__control campo__control--select" data-prueba="valor-dato" (cambio)="cambiarAccion(b.rama, a.clave, { valor: $event })">
+                          <app-opcion value="">Elige el valor</app-opcion>
+                          @for (v of valoresDato(a.campo); track v) {
+                            <app-opcion [value]="v">{{ nombreValorDato[v] }}</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                    }
+                  </div>
+                  <p class="campo__pista">
+                    @switch (a.campo) {
+                      @case ('temperatura') { Queda fija, como si la pusiera una persona. Con «Volver a automática» se suelta. }
+                      @case ('quitar_etiqueta') { Se la quita de su conversación en Chatwoot. }
+                      @case ('trato') { Solo clientes. No cambia a quien pidió que no se le escriba. }
+                      @case ('estado_cliente') { Solo clientes. No cambia a quien pidió que no la contacten. }
+                      @default { Solo leads que no son clientes todavía. }
+                    }
+                  </p>
+                }
+                @case ('webhook') {
+                  <label class="visualmente-oculto" [for]="'er-acc-url-' + a.clave">Dirección del otro sistema</label>
+                  <div class="campo__caja">
+                    <input [id]="'er-acc-url-' + a.clave" class="campo__control" type="url" maxlength="500" placeholder="https://…" [value]="a.url" (input)="cambiarAccion(b.rama, a.clave, { url: valor($event) })" />
+                  </div>
+                  <label class="campo__etiqueta" [for]="'er-acc-clave-' + a.clave">Clave para firmar (16 o más caracteres)</label>
+                  <div class="campo__caja">
+                    <input [id]="'er-acc-clave-' + a.clave" class="campo__control" type="password" autocomplete="new-password" maxlength="200" [value]="a.secreto" (input)="cambiarAccion(b.rama, a.clave, { secreto: valor($event) })" />
+                  </div>
+                  <div class="eq-casillas__lista">
+                    @for (campo of camposWebhook; track campo) {
+                      <label class="eq-casilla"><input type="checkbox" [checked]="a.campos.includes(campo)" (change)="marcarCampo(b.rama, a.clave, campo, marcado($event))" />{{ nombreCampo[campo] }}</label>
+                    }
+                  </div>
+                  <p class="campo__pista">Nunca se mandan nombres, teléfonos ni mensajes.</p>
+                }
+              }
+            </div>
+            @if (b.lista.length > (b.rama === 'si' ? 1 : 0)) {
+              <button matButton type="button" class="er-quitar" [attr.aria-label]="'Quitar la acción ' + (i + 1)" (click)="quitarAccion(b.rama, a.clave)">Quitar</button>
+            }
+          </li>
+        }
+      </ol>
+      @if (b.lista.length < accionesMax) {
+        <div class="er-agregar-fila">
+          <button matButton type="button" class="er-agregar" [attr.data-prueba]="'agregar-accion-' + b.rama" (click)="agregarAccion(b.rama)">
+            <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />{{ b.lista.length === 0 ? 'Agregar una acción' : 'Y además hacer…' }}</span>
+          </button>
+          @if (b.rama === 'si' && !conWhatsapp()) {
+            <!-- Apagado por defecto: el WhatsApp al cliente solo se agrega a propósito. -->
+            <button type="button" class="er-enlace" data-prueba="agregar-whatsapp" (click)="agregarWhatsapp()">
+              <app-icono nombre="conversaciones" [tamanoIcono]="18" /><span>Que además le llegue un WhatsApp</span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ── Probar con una persona ── -->
+  <details class="er-prueba" data-prueba="probar-persona">
+    <summary>Probar con una persona</summary>
+    <p class="er-prueba__ayuda">Mira qué haría esta regla con alguien de verdad, hoy. No se guarda ni se ejecuta nada.</p>
+    <div class="er-rejilla">
+      <div class="campo">
+        <label class="campo__etiqueta" for="er-prueba-etapa">Busca en la etapa</label>
+        <div class="campo__caja">
+          <app-selector [valor]="etapaPrueba()" id="er-prueba-etapa" class="campo__control campo__control--select" data-prueba="etapa-prueba" (cambio)="elegirEtapaPrueba($event)">
+            <app-opcion value="">Elige una etapa</app-opcion>
+            @for (e of etapas(); track e.id) {
+              <app-opcion [value]="e.id">{{ e.texto }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+      <div class="campo">
+        <label class="campo__etiqueta" for="er-prueba-persona">Persona</label>
+        <div class="campo__caja">
+          <app-selector
+            [valor]="personaPrueba()"
+            id="er-prueba-persona"
+            class="campo__control campo__control--select"
+            data-prueba="persona-prueba"
+            [disabled]="!personas()?.length"
+            (cambio)="personaPrueba.set($event); simulacion.set(null)"
+          >
+            @if (personas() === null) {
+              <app-opcion value="">{{ etapaPrueba() ? 'Cargando…' : 'Elige primero la etapa' }}</app-opcion>
+            } @else if (personas()!.length === 0) {
+              <app-opcion value="">Nadie en esta etapa</app-opcion>
+            }
+            @for (p of personas() ?? []; track p.id) {
+              <app-opcion [value]="p.id">{{ p.nombre || 'Sin nombre' }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+    </div>
+    <button matButton="outlined" type="button" data-prueba="probar" [disabled]="probando() || !personaPrueba()" (click)="probar()">
+      {{ probando() ? 'Mirando…' : 'Probar' }}
+    </button>
+    @if (simulacion(); as s) {
+      <div class="er-resultado" role="status" data-prueba="resultado-prueba">
+        <p class="er-resultado__resumen">{{ s.resumen }}</p>
+        <p class="er-resultado__donde">{{ s.persona.nombre }} · {{ s.persona.donde }}</p>
+        <ul class="er-resultado__pasos">
+          @for (p of s.pasos; track $index) {
+            <li [class]="'er-resultado__paso er-resultado__paso--' + p.estado">
+              <app-icono [nombre]="p.estado === 'si' ? 'exito' : p.estado === 'no' ? 'cerrar' : p.estado === 'espera' ? 'reloj' : 'informacion'" [tamanoIcono]="16" />
+              <span>{{ p.texto }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </details>
+</mat-dialog-content>
+
+<!-- La frase de la regla siempre a la vista, junto a Guardar. -->
+<footer class="er-pie">
+  <div class="er-frase" role="status" aria-live="polite" data-prueba="frase">
+    <span class="er-frase__titulo">Así queda:</span>
+    <span>{{ frase() }}</span>
+    @if (aclaracion(); as texto) {
+      <span class="er-frase__aclaracion" data-prueba="aviso-whatsapp">{{ texto }}</span>
+    }
+  </div>
+  @if (error(); as mensaje) {
+    <p class="er-error" role="alert" data-prueba="error">{{ mensaje }}</p>
+  }
+  <div class="er-pie__botones">
+    <button matButton type="button" (click)="cerrar()">Cancelar</button>
+    <button matButton="filled" type="button" data-prueba="guardar" [disabled]="guardando()" (click)="guardar()">
+      {{ guardando() ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Guardar regla' }}
+    </button>
+  </div>
+</footer>

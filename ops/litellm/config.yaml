@@ -1,0 +1,179 @@
+# Gateway LiteLLM del agente de IA (ADR-005). Lo monta docker-compose.yml en
+# /app/config.yaml. Sin base de datos: solo enruta y autentica con la clave
+# maestra; no guarda claves virtuales, gasto ni mensajes.
+#
+# Claves verificadas en la documentación oficial (consultada):
+#  · model_list / litellm_params / `os.environ/…`:
+#      https://docs.litellm.ai/docs/proxy/docker_quick_start
+#  · proveedor DeepSeek, prefijo `deepseek/` y DEEPSEEK_API_KEY:
+#      https://docs.litellm.ai/docs/providers/deepseek
+#  · general_settings.master_key (debe empezar por `sk-`):
+#      https://docs.litellm.ai/docs/proxy/virtual_keys
+#  · turn_off_message_logging, redact_user_api_key_info, json_logs,
+#    disable_spend_logs, store_prompts_in_spend_logs:
+#      https://docs.litellm.ai/docs/proxy/config_settings
+#      https://docs.litellm.ai/docs/proxy/logging
+#  · timeout por modelo: https://docs.litellm.ai/docs/proxy/timeout
+#  · num_retries en litellm_settings: https://docs.litellm.ai/docs/proxy/reliability
+#
+# T3 (PLAN-CONTEXTO fase T): cuatro proveedores intercambiables.
+# Un alias por proveedor; el agente elige a cuál llama con LLM_PROVEEDOR (y,
+# si se enciende, el respaldo con LLM_RESPALDO) en el .env de la raíz; ver
+# agente-ia/src/llm/proveedores.ts. Aquí no hay router de respaldo a
+# propósito: el gateway no conoce el plazo del turno del agente.
+# la lista de proveedores, su orden, «en orden» o
+# «rotar», la pausa del que falla y el modelo de cada uno los decide el CRM en
+# caliente (agente-ia/src/llm/selector-proveedor.ts); el .env solo es el
+# respaldo si el CRM no dice nada. Sigue sin `fallbacks` de router aquí: el
+# orden sale del CRM en cada turno, no de este archivo.
+#
+# Los valores `os.environ/…` los resuelve el proxy al cargar, en cualquier
+# nivel del archivo (también dentro de `thinking`): LiteLLM v1.104.2,
+# proxy/proxy_server.py:5508-5546 (`_check_for_os_environ_vars`, recursivo).
+# Los valores por defecto de las variables LLM_MODELO_* , LLM_PENSAMIENTO_* y
+# LLM_RAZONAMIENTO_* están en docker-compose.yml (`${VAR:-…}`), no aquí: sin ellos el
+# proxy recibiría `None`. Una clave de un proveedor que no esté en el .env
+# deja su alias sin funcionar (401 al llamarlo), pero el proxy arranca igual
+# (medido con la imagen fijada).
+
+model_list:
+  # DeepSeek, el PRINCIPAL. El agente
+  # pide «agente» (LLM_MODELO) mientras LLM_PROVEEDOR sea deepseek o no esté.
+  - model_name: agente
+    litellm_params:
+      # deepseek/deepseek-flash por defecto (docker-compose.yml), el de siempre.
+      model: os.environ/LLM_MODELO_DEEPSEEK
+      api_key: os.environ/DEEPSEEK_API_KEY
+      # Sin modo pensamiento. DeepSeek lo trae encendido por defecto y, con
+      # herramientas, exige devolver `reasoning_content` en cada mensaje del
+      # asistente o responde 400 (api-docs.deepseek.com/guides/thinking_mode,
+      # consultada). Aquí vale para cualquier cliente del
+      # gateway; el agente además lo envía en cada petición a DeepSeek
+      # (src/llm/cliente.ts, parametrosDelProveedor), y SOLO a DeepSeek.
+      # LiteLLM v1.104.2: lo admite en litellm_params (types/router.py:521-527,
+      # extra="allow"), lo une a la petición (router.py:3666-3672) y lo pasa a
+      # DeepSeek tal cual (llms/deepseek/chat/transformation.py:54-56). Un
+      # cliente que envíe `reasoning_effort` lo anula (router.py:2418-2432).
+      thinking:
+        type: disabled
+      # Por debajo de los 20 s que da el agente al ciclo entero del modelo
+      # (hasta 3 llamadas): así el gateway corta una llamada lenta a DeepSeek
+      # en vez de dejarla viva cuando el agente ya respondió con el motor.
+      timeout: 15
+
+  # Anthropic (Claude). Modelo por defecto en docker-compose.yml: anthropic/claude-haiku-5-5
+  # (identificador del skill claude-api, tabla «Current Models»;
+  # prefijo `anthropic/` y ANTHROPIC_API_KEY en
+  # https://docs.litellm.ai/docs/providers/anthropic).
+  - model_name: agente-anthropic
+    litellm_params:
+      model: os.environ/LLM_MODELO_ANTHROPIC
+      api_key: os.environ/ANTHROPIC_API_KEY
+      # Pensamiento: `disabled` por defecto (docker-compose.yml), como el agente con
+      # DeepSeek: el agente no devuelve bloques de pensamiento en el historial y
+      # da 400 tokens por respuesta. Claude Haiku 5.5 lo acepta con el esfuerzo
+      # por defecto (medium). Claude Sonnet 5.5 responde 400 a `disabled`: con
+      # él, LLM_PENSAMIENTO_ANTHROPIC=between_tools [VERIFICAR en vivo antes de
+      # usarlo]. Claude Opus 5.5 no permite apagarlo: no sirve con 400 tokens.
+      # El agente nunca envía `thinking` ni `temperature` a este alias.
+      thinking:
+        type: os.environ/LLM_PENSAMIENTO_ANTHROPIC
+      timeout: 15
+
+  # OpenAI. Modelo por defecto en docker-compose.yml: openai/gpt-6-luna
+  # (developers.openai.com/api/docs/models y …/models/gpt-6-luna;
+  # prefijo `openai/` y OPENAI_API_KEY en
+  # https://docs.litellm.ai/docs/providers/openai).
+  - model_name: agente-openai
+    litellm_params:
+      model: os.environ/LLM_MODELO_OPENAI
+      api_key: os.environ/OPENAI_API_KEY
+      # `none` por defecto (docker-compose.yml): gpt-6-luna solo llama herramientas por
+      # Chat Completions con reasoning_effort `none` (su página),
+      # y sin razonamiento no gasta los 400 tokens de la respuesta.
+      reasoning_effort: os.environ/LLM_RAZONAMIENTO_OPENAI
+      timeout: 15
+
+  # Google Gemini (API de Gemini, no Vertex). Modelo por defecto en docker-compose.yml:
+  # gemini/gemini-3.6-flash, estable (aistudio.google.com/docs/models,
+  # prefijo `gemini/` y GEMINI_API_KEY en
+  # https://docs.litellm.ai/docs/providers/gemini).
+  - model_name: agente-gemini
+    litellm_params:
+      model: os.environ/LLM_MODELO_GEMINI
+      api_key: os.environ/GEMINI_API_KEY
+      # `minimal` por defecto (docker-compose.yml): «near-off thinking, lowest latency»
+      # (aistudio.google.com/docs/thinking). LiteLLM v1.104.2 lo
+      # pasa a `thinkingLevel` en Gemini 3 (vertex_and_google_ai_studio_gemini.py:880-910).
+      reasoning_effort: os.environ/LLM_RAZONAMIENTO_GEMINI
+      timeout: 15
+
+  # el MODELO de cada proveedor se elige en el CRM («Modelo y protección») y el agente lo
+  # usa en el siguiente turno sin tocar este archivo. El agente pide `modelo-<proveedor>/<modelo>` y estas rutas comodín
+  # lo pasan al proveedor como `<prefijo>/<modelo>`, con la MISMA clave, los mismos parámetros y el mismo tope que el
+  # alias de ese proveedor. Sin modelo elegido en el CRM, el agente sigue pidiendo los alias de arriba.
+  # Verificado en LiteLLM v1.104.2 (wheel de PyPI descargado): litellm/router.py:9498 registra cada
+  # `model_name` con `*` en `PatternMatchRouter`, y litellm/router_utils/pattern_match_deployments.py (`route`,
+  # `set_deployment_model_name`) copia el despliegue y cambia solo `litellm_params.model` por el valor del comodín
+  # («model_name: llmengine/* · model: openai/* → llmengine/foo = openai/foo»). Los alias exactos de arriba ganan.
+  # Qué modelos se ofrecen lo decide el catálogo del CRM (backend/src/modulos/agente/catalogo-modelos.ts): solo los
+  # que llaman herramientas y aceptan estos parámetros.
+  - model_name: "modelo-deepseek/*"
+    litellm_params:
+      model: "deepseek/*"
+      api_key: os.environ/DEEPSEEK_API_KEY
+      thinking:
+        type: disabled
+      timeout: 15
+
+  - model_name: "modelo-anthropic/*"
+    litellm_params:
+      model: "anthropic/*"
+      api_key: os.environ/ANTHROPIC_API_KEY
+      thinking:
+        type: os.environ/LLM_PENSAMIENTO_ANTHROPIC
+      timeout: 15
+
+  - model_name: "modelo-openai/*"
+    litellm_params:
+      model: "openai/*"
+      api_key: os.environ/OPENAI_API_KEY
+      reasoning_effort: os.environ/LLM_RAZONAMIENTO_OPENAI
+      timeout: 15
+
+  - model_name: "modelo-gemini/*"
+    litellm_params:
+      model: "gemini/*"
+      api_key: os.environ/GEMINI_API_KEY
+      reasoning_effort: os.environ/LLM_RAZONAMIENTO_GEMINI
+      timeout: 15
+
+litellm_settings:
+  # Ni mensajes ni respuestas hacia ningún registro o callback. No se configura ningún callback de observabilidad.
+  turn_off_message_logging: true
+  redact_user_api_key_info: true
+  json_logs: true
+  # Sin reintentos en el gateway: si el proveedor falla, el agente responde
+  # con su respaldo (si LLM_RESPALDO lo autoriza y queda plazo) o con el motor
+  # en ese mismo turno. Un reintento aquí solo alargaría la espera más allá
+  # del tope del agente. Tampoco hay `fallbacks` de router (ver arriba).
+  num_retries: 0
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # (alerta de saldo del agente, agente-ia/src/llm/saldo.ts): ruta de paso al saldo de DeepSeek
+  # (GET https://api.deepseek.com/user/balance). El agente la pide con la clave del gateway; la de DeepSeek la pone el
+  # gateway y el agente nunca la ve. Pass-through endpoints con cabeceras `os.environ/…`:
+  # https://docs.litellm.ai/docs/proxy/pass_through [VERIFICAR] contra la imagen fijada (v1.104.2) antes de desplegar:
+  # sin esta ruta el agente sigue igual y /salud dice «error HTTP 404» en el saldo. DEEPSEEK_AUTORIZACION es «Bearer »
+  # seguido de la misma clave de DEEPSEEK_API_KEY, en el .env del gateway (la agrega quien despliega).
+  pass_through_endpoints:
+    - path: /deepseek/user/balance
+      target: https://api.deepseek.com/user/balance
+      headers:
+        Authorization: os.environ/DEEPSEEK_AUTORIZACION
+      auth: true
+  # Sin base de datos no hay registros de gasto; se dejan explícitos para que
+  # añadir una base no empiece a guardar mensajes sin decidirlo.
+  disable_spend_logs: true
+  store_prompts_in_spend_logs: false

@@ -1,0 +1,71 @@
+<button
+  #disparador
+  type="button"
+  class="selector__disparador"
+  role="combobox"
+  aria-haspopup="listbox"
+  [id]="idDisparador()"
+  [disabled]="estaDeshabilitado()"
+  [attr.aria-expanded]="abierto()"
+  [attr.aria-controls]="idLista"
+  [attr.aria-activedescendant]="abierto() && !conBuscador() ? activa()?.id : null"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-labelledby]="ariaLabelledby() || null"
+  [attr.aria-describedby]="ariaDescribedby() || null"
+  [attr.aria-invalid]="conError() || null"
+  [attr.aria-required]="required() || null"
+  (click)="alternar()"
+  (keydown)="teclaEnDisparador($event)"
+>
+  <span class="selector__valor" [class.selector__valor--vacio]="esVacio()">{{ etiqueta() || placeholder() }}</span>
+  <svg class="selector__flecha" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+</button>
+
+@if (name()) {
+  <!-- Para los formularios que se leen con FormData: el valor viaja como el de un select nativo. -->
+  <input type="hidden" [name]="name()" [value]="value" [disabled]="estaDeshabilitado()" />
+}
+
+<!-- El clic dentro de la lista no debe llegar a un <label> que envuelva el campo: lo reabriría. -->
+<div #capa class="selector__capa" popover="manual" (click)="$event.preventDefault()">
+  @if (conBuscador()) {
+    <div class="selector__buscar">
+      <svg class="selector__lupa" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path d="M10.5 10.5L14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </svg>
+      <input
+        #buscador
+        type="text"
+        class="selector__buscar-campo"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-label="Buscar en la lista"
+        autocomplete="off"
+        placeholder="Buscar…"
+        [attr.aria-expanded]="abierto()"
+        [attr.aria-controls]="idLista"
+        [attr.aria-activedescendant]="activa()?.id ?? null"
+        (input)="alBuscar($event)"
+        (keydown)="teclaEnBuscador($event)"
+      />
+    </div>
+  }
+  <div
+    class="selector__lista crm-scroll crm-scroll--fina"
+    role="listbox"
+    [id]="idLista"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-labelledby]="ariaLabel() ? null : idDisparador()"
+    (mousedown)="$event.preventDefault()"
+  >
+    <ng-content />
+    @if (!hayOpciones()) {
+      <p class="selector__aviso">No hay opciones.</p>
+    } @else if (visibles().length === 0) {
+      <p class="selector__aviso">Nada coincide con «{{ filtro() }}».</p>
+    }
+  </div>
+</div>

@@ -1,0 +1,814 @@
+@use '@angular/material' as mat;
+
+// Pantalla de entrada.
+//
+// - Ocupa toda la ventana (sin franjas): dos columnas desde 768px (cualquier
+//   portátil, aunque la ventana no esté maximizada). Por debajo, vista móvil
+//   propia: sin el costado azul, logo arriba y formulario centrado.
+// - Tamaños proporcionales con clamp(): crecen con la ventana dentro de un
+//   mínimo y un máximo, en lugar de saltar entre valores fijos.
+// Campos con la especificación (etiqueta fija arriba, caja
+//   de 50px con icono, borde #efe4e4, radio 12px, halo azul al enfocar).
+// - Animación de entrada corta (≤ 700 ms) que se apaga si la persona pidió
+//   menos movimiento en su sistema.
+
+$ancho-formulario: 26rem;
+$curva: cubic-bezier(0.2, 0, 0.2, 1);
+
+.entrar {
+  display: grid;
+  grid-template-columns: minmax(20rem, 42%) minmax(0, 1fr);
+  // El documento no scrollea (styles.scss): esta pantalla ocupa la ventana y
+  // se desplaza por dentro si la altura no alcanza.
+  height: 100dvh;
+  overflow-y: auto;
+  background-color: var(--crm-fondo-claro);
+}
+
+// ── Marca ─────────────────────────────────────────────────────────────────
+
+.entrar__marca {
+  // El relleno se reutiliza para que el pulso llegue de borde a borde.
+  --marca-relleno: clamp(2rem, 5vw, 4.5rem);
+
+  position: relative;
+  display: grid;
+  // Contenido centrado arriba; el pulso, en su propia fila al pie. Así, en una
+  // pantalla baja de portátil el pulso baja con el contenido y nunca lo cruza.
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  isolation: isolate;
+  padding: var(--marca-relleno);
+  color: var(--crm-texto-titulo, #2B1A21);
+  // Mismo degradado que el sidebar (azul de marca → `#2B1A21`), para que
+  // entrar y trabajar se vean como la misma aplicación (a prueba).
+  background: linear-gradient(180deg, #fdfaf7 0%, #f6e4ea 100%);
+}
+
+// Halos de luz que se mueven despacio: dan profundidad sin distraer.
+.entrar__halo {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(4px);
+  pointer-events: none;
+  animation: entrar-flotar 16s ease-in-out infinite alternate;
+
+  &--uno {
+    top: -18%;
+    right: -22%;
+    width: clamp(18rem, 38vw, 34rem);
+    aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(176, 87, 122, 0.1), transparent 68%);
+  }
+
+  &--dos {
+    bottom: -24%;
+    left: -18%;
+    width: clamp(16rem, 30vw, 28rem);
+    aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(176, 87, 122, 0.07), transparent 70%);
+    animation-delay: -8s;
+  }
+}
+
+// El pulso del isotipo, en grande: se dibuja al entrar.
+.entrar__pulso {
+  display: block;
+  width: calc(100% + 2 * var(--marca-relleno));
+  height: clamp(3.5rem, 11vh, 7rem);
+  margin: 1.5rem calc(-1 * var(--marca-relleno)) calc(-0.5 * var(--marca-relleno));
+  pointer-events: none;
+
+  path {
+    fill: none;
+    stroke: rgba(176, 87, 122, 0.22);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 900;
+    stroke-dashoffset: 900;
+    animation: entrar-trazar 1.6s $curva 0.2s forwards;
+  }
+}
+
+.entrar__marca-contenido {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.25rem, 2.5vw, 1.75rem);
+  max-width: 28rem;
+
+  > * {
+    animation: entrar-aparecer 600ms $curva both;
+  }
+  > :nth-child(2) {
+    animation-delay: 90ms;
+  }
+  > :nth-child(3) {
+    animation-delay: 180ms;
+  }
+}
+
+// Logo más grande que en el panel; «CRM» en el celeste de la paleta.
+// El nombre se ajusta al ancho para que en un portátil estrecho no se salga.
+.entrar__logo {
+  display: inline-flex;
+  --logotipo-espacio: 1rem;
+  --logotipo-nombre: clamp(1.375rem, 0.9rem + 1vw, 1.75rem);
+  --logotipo-sufijo: 0.9375rem;
+  --logotipo-sufijo-color: #B0577A;
+  --logotipo-sufijo-opacidad: 1;
+}
+
+.entrar__lema {
+  margin: 0;
+  font-size: clamp(1.375rem, 0.95rem + 1.25vw, 2rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.entrar__puntos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: clamp(0.9375rem, 0.88rem + 0.2vw, 1.0625rem);
+    opacity: 0.92;
+  }
+
+  // Cada icono en una pastilla translúcida: menos «lista», más producto.
+  app-icono {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--crm-radio-m);
+    background-color: rgba(176, 87, 122, 0.1);
+  }
+}
+
+// ── Formulario ────────────────────────────────────────────────────────────
+
+.entrar__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  // `safe`: si el formulario no cabe en alto, arranca arriba y se desplaza
+  // en lugar de recortarse por encima.
+  justify-content: safe center;
+  gap: 2rem;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3rem);
+}
+
+.entrar__caja {
+  width: 100%;
+  max-width: $ancho-formulario;
+
+  // Botón con la misma altura y radio que los campos.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--crm-campo-radio),
+      filled-container-height: var(--crm-campo-alto),
+      text-container-shape: var(--crm-campo-radio),
+    )
+  );
+
+  // Entrada escalonada: encabezado, aviso y formulario.
+  > * {
+    animation: entrar-aparecer 560ms $curva both;
+  }
+  > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+  > :nth-child(3) {
+    animation-delay: 160ms;
+  }
+}
+
+.entrar__formulario {
+  display: flex;
+  flex-direction: column;
+  // 16px entre el bloque de Correo y el de Contraseña.
+  gap: 1rem;
+}
+
+.entrar__encabezado {
+  margin-bottom: clamp(1.5rem, 3vw, 2rem);
+}
+
+// «Bienvenido»: rótulo corto en el azul principal, encima del título.
+// Las mayúsculas van por CSS: el lector de pantalla lo lee como frase normal.
+.entrar__saludo {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem; // 13px
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-acento);
+}
+
+.entrar__titulo {
+  margin: 0 0 0.5rem;
+  font-size: 2.25rem; // 36px
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--crm-texto-titulo);
+}
+
+.entrar__subtitulo {
+  margin: 0;
+  font-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.entrar__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--crm-error);
+  background-color: var(--crm-error-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+// Aviso informativo (sesión cerrada por inactividad). Misma forma y sitio que
+// el de error para no mover el diseño aprobado, en los colores de información:
+// no es un fallo de quien entra.
+.entrar__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--crm-info);
+  background-color: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+// ── Campo de formulario ───────────────────────────────────────────────────
+// Etiqueta fija arriba y una caja que lleva el borde; el input va sin borde
+// propio dentro de ella. El foco se marca en la caja (`:focus-within`).
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.campo__cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.campo__etiqueta {
+  font-size: 0.8125rem; // 13px
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--crm-campo-etiqueta);
+}
+
+.campo__caja {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem; // 10px entre icono y texto
+  box-sizing: border-box; // 50px con el borde incluido
+  height: var(--crm-campo-alto); // 50px
+  padding: 0 0.875rem; // 14px
+  background-color: #fff;
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio); // 12px
+  transition:
+    border-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+}
+
+// Con el botón del ojo, el relleno derecho lo pone el propio botón.
+.campo__caja:has(.campo__accion) {
+  padding-right: 0.25rem;
+}
+
+.campo__icono {
+  display: inline-flex;
+  flex: none;
+  color: var(--crm-campo-icono);
+}
+
+.campo__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9375rem; // 15px
+  color: var(--crm-texto-titulo);
+
+  &::placeholder {
+    color: var(--crm-campo-icono);
+    opacity: 1;
+  }
+
+  // El autocompletado del navegador pinta el campo de celeste: se mantiene blanco.
+  &:-webkit-autofill,
+  &:-webkit-autofill:hover,
+  &:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px #fff inset;
+    -webkit-text-fill-color: var(--crm-texto-titulo);
+    caret-color: var(--crm-texto-titulo);
+    transition: background-color 9999s;
+  }
+
+  &--select {
+    cursor: pointer;
+    appearance: auto;
+  }
+}
+
+// Ojo de mostrar/ocultar: 40×40, sin fondo, en el gris de acción.
+.campo__accion {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--crm-campo-radio) - 4px);
+  background: none;
+  color: var(--crm-campo-accion);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+.campo__error,
+.campo__pista {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.campo__error {
+  color: var(--crm-error);
+}
+
+.campo__pista {
+  color: var(--crm-texto-suave);
+}
+
+.campo--error .campo__caja {
+  border-color: var(--crm-error);
+
+  &:focus-within {
+    box-shadow: 0 0 0 4px rgba(99, 45, 0, 0.12);
+  }
+}
+
+// ── Botones ───────────────────────────────────────────────────────────────
+
+.entrar__boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  transition:
+    transform var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:not([disabled]):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(176, 87, 122, 0.28);
+  }
+
+  &:not([disabled]):active {
+    transform: translateY(0);
+    box-shadow: none;
+  }
+}
+
+.entrar__volver {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+// aviso de que se registran los accesos. Pequeño y con el contraste del pie (WCAG AA).
+.entrar__aviso-legal {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+  animation: entrar-aparecer 560ms $curva 260ms both;
+
+  app-icono {
+    flex: none;
+    margin-top: 0.0625rem;
+  }
+}
+
+.entrar__pie {
+  margin: 0;
+  font-size: 0.8125rem;
+  // Contraste WCAG AA (axe, e2e): el gris tenue daba unos 3:1 sobre el fondo.
+  color: var(--crm-texto-suave);
+  animation: entrar-aparecer 560ms $curva 260ms both;
+}
+
+// ── Portátil y escritorio (≥ 1024px): lado derecho más grande ─────────────
+// Pedido: en portátil el formulario se sentía pequeño. Desde
+// 1024px hay ancho de sobra, así que crecen el formulario, los textos, los
+// campos y el botón en la misma proporción. Entre 768 y 1023px se queda como
+// está (el ancho es justo) y en móvil manda su propia especificación.
+
+@media (min-width: 64rem) {
+  .entrar__caja {
+    max-width: 30rem; // 480px (antes 416px)
+    --crm-campo-alto: 3.5rem; // campos y botón a 56px (antes 50px)
+  }
+
+  .entrar__encabezado {
+    margin-bottom: 2.25rem;
+  }
+
+  .entrar__saludo {
+    margin-bottom: 0.625rem;
+    font-size: 0.875rem; // 14px (antes 13px)
+  }
+
+  .entrar__titulo {
+    margin-bottom: 0.625rem;
+    font-size: 2.625rem; // 42px (antes 36px)
+  }
+
+  .entrar__subtitulo {
+    font-size: 1.0625rem; // 17px (antes 15-16px)
+  }
+
+  .entrar__formulario {
+    gap: 1.25rem; // 20px entre campos (antes 16px)
+  }
+
+  .campo__etiqueta {
+    font-size: 0.875rem; // 14px (antes 13px)
+  }
+
+  .campo__input {
+    font-size: 1rem; // 16px (antes 15px)
+  }
+
+  .campo__accion {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .entrar__error,
+  .entrar__info {
+    font-size: 0.9375rem;
+  }
+
+  .entrar__boton {
+    font-size: 1.0625rem; // 17px (antes 16px)
+  }
+
+  .entrar__pie {
+    font-size: 0.875rem;
+  }
+}
+
+// ── Elementos que solo existen en la vista móvil ──────────────────────────
+// En escritorio no se ven y el contenedor de centrado no altera el diseño.
+
+.entrar__logo-movil,
+.entrar__pulso-movil {
+  display: none;
+}
+
+.entrar__centro {
+  display: contents;
+}
+
+// ── Vista móvil (< 768px), especificación ─────────────────
+// El costado azul se oculta; una sola columna blanca: logo arriba, formulario
+// centrado en el alto libre, pulso de borde a borde y pie.
+
+@media (max-width: 47.99rem) {
+  .entrar {
+    grid-template-columns: minmax(0, 1fr);
+    background-color: #fff;
+  }
+
+  .entrar__marca {
+    display: none;
+  }
+
+  .entrar__panel {
+    box-sizing: border-box;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    min-height: 100dvh;
+    padding: 28px 24px 0;
+  }
+
+  // 1. Logo: cuadro azul de 40px con el pulso en blanco y el nombre al lado.
+  .entrar__logo-movil {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: entrar-aparecer 560ms $curva both;
+  }
+
+  .entrar__logo-movil-cuadro {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    color: #fff;
+    background-color: var(--crm-acento);
+  }
+
+  .entrar__logo-movil-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .entrar__logo-movil-nombre {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--crm-texto-titulo);
+  }
+
+  .entrar__logo-movil-sufijo {
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--crm-acento);
+  }
+
+  // 2. Formulario centrado en el alto libre, con al menos 40px de aire.
+  .entrar__centro {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: safe center;
+    padding-block: 40px;
+  }
+
+  .entrar__caja {
+    max-width: none;
+    // Campos y botón a 52px en móvil.
+    --crm-campo-alto: 3.25rem;
+  }
+
+  .entrar__encabezado {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 22px;
+  }
+
+  .entrar__saludo {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+
+  .entrar__titulo {
+    margin: 0;
+    font-size: 28px;
+  }
+
+  .entrar__subtitulo {
+    font-size: 14px;
+    color: var(--crm-campo-accion);
+  }
+
+  // Error de credenciales: entre el encabezado y los campos.
+  .entrar__error {
+    align-items: center;
+    margin: 0 0 22px;
+    font-size: 13px;
+    color: var(--crm-aviso-error-texto);
+    background-color: var(--crm-aviso-error-fondo);
+    border: 1px solid var(--crm-aviso-error-borde);
+    border-radius: 10px;
+
+    app-icono {
+      margin-top: 0;
+    }
+  }
+
+  // Igual que el de error en móvil (medidas y radio), con los colores de información.
+  .entrar__info {
+    align-items: center;
+    margin: 0 0 22px;
+    font-size: 13px;
+    // Borde suave del mismo tono, como el del error (no hay token de borde informativo).
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 10px;
+
+    app-icono {
+      margin-top: 0;
+    }
+  }
+
+  .campo {
+    gap: 6px;
+  }
+
+  // 16px para que el iPhone no haga zoom al tocar el campo.
+  .campo__input {
+    font-size: 16px;
+  }
+
+  .campo__accion {
+    width: 44px;
+    height: 44px;
+  }
+
+  // 22px entre los campos y el botón (16px del espacio del formulario + 6px).
+  .entrar__boton {
+    margin-top: 6px;
+    font-size: 16px;
+    font-weight: 700;
+
+    &:not([disabled]):hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    &:not([disabled]):active {
+      --mat-button-filled-container-color: var(--crm-acento-presionado);
+    }
+  }
+
+  // 3. Pulso decorativo de borde a borde (anula el margen lateral) y pie.
+  .entrar__pulso-movil {
+    display: block;
+    width: calc(100% + 48px);
+    height: 34px;
+    margin: 0 -24px;
+
+    path {
+      fill: none;
+      stroke: var(--crm-acento);
+      stroke-opacity: 0.35;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+  }
+
+  .entrar__pie {
+    margin: 12px 0 24px;
+    font-size: 12px;
+    text-align: center;
+    color: var(--crm-campo-accion);
+  }
+}
+
+// ── Animaciones ───────────────────────────────────────────────────────────
+
+@keyframes entrar-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes entrar-trazar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes entrar-flotar {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-4%, 6%, 0) scale(1.08);
+  }
+}
+
+// Quien pidió menos movimiento ve la pantalla ya compuesta.
+@media (prefers-reduced-motion: reduce) {
+  .entrar__marca-contenido > *,
+  .entrar__caja > *,
+  .entrar__pie,
+  .entrar__halo,
+  .entrar__logo-movil {
+    animation: none;
+  }
+
+  .entrar__pulso path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .entrar__boton,
+  .campo__caja {
+    transition: none;
+  }
+}
+
+// «Recordar este equipo durante 30 días», debajo del código.
+.entrar__recordar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+
+  input {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+    cursor: pointer;
+  }
+}
+
+
+/* Aura: pantalla de entrada sobria (sin halos, pulso ni animaciones decorativas). */
+.entrar, .entrar * { animation: none !important; }
+.entrar__pulso, .entrar__pulso-movil, .entrar__halo { display: none !important; }
+.entrar__marca--aura {
+  background: #FBF6F1 !important;
+  background-image: none !important;
+  border-right: 1px solid #EFE6E1;
+  color: #3B1F2B;
+}
+.entrar__marca--aura .entrar__marca-contenido { display: flex; flex-direction: column; gap: 1.25rem; }
+.entrar__logo-aura { width: 72px; height: 72px; }
+.entrar__nombre-aura { margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 2.25rem; line-height: 1.15; color: #3B1F2B; }
+.entrar__marca--aura .entrar__lema { margin: 0; font-size: 1.0625rem; font-weight: 400; line-height: 1.5; color: #8A7178; max-width: 26rem; }
+.entrar__marca--aura .entrar__lema::before { content: ''; display: block; width: 2.5rem; height: 2px; background: #C9A46A; margin-bottom: 1.25rem; }
+.entrar__logo-movil-aura { width: 28px; height: 28px; }

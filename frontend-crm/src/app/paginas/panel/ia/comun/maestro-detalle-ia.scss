@@ -1,0 +1,118 @@
+// Lista + detalle de la IA. La lista y el detalle se pegan arriba del área que se desplaza (como el menú interno) y
+// miden como mucho el alto de la ventana: cada uno se desplaza por dentro y el detalle nunca se va de la vista.
+
+:host {
+  display: block;
+  min-width: 0;
+  --ia-md-alto: calc(100dvh - 7rem);
+}
+
+.ia-md {
+  display: grid;
+  grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr);
+  gap: var(--crm-e4);
+  align-items: start;
+  min-width: 0;
+}
+
+.ia-md__maestro,
+.ia-md__detalle {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-block-size: var(--ia-md-alto);
+}
+
+.ia-md__detalle {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: var(--crm-radio-l, var(--crm-radio-m));
+}
+
+.ia-md__vacio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 12rem;
+  padding: var(--crm-e5);
+  border-style: solid;
+  box-shadow: none;
+  text-align: center;
+
+  p {
+    margin: 0;
+    max-inline-size: 28ch;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--crm-texto-suave);
+  }
+}
+
+// Angosto: la lista sola, a lo alto de la página; el detalle va en la capa.
+:host(.ia-md--angosto) {
+  .ia-md {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ia-md__maestro {
+    position: static;
+    max-block-size: none;
+  }
+}
+
+// ── La capa del celular ───────────────────────────────────────
+
+.ia-md-capa {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-height: 0;
+  background: var(--crm-fondo, var(--crm-superficie-tenue));
+}
+
+.ia-md-capa__barra {
+  position: sticky;
+  top: 0;
+  z-index: var(--crm-capa-fija);
+  display: flex;
+  align-items: center;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde);
+  background: var(--crm-superficie);
+}
+
+.ia-md-capa__volver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-block-size: 2.75rem;
+  padding: 0 var(--crm-e3);
+  border: 0;
+  border-radius: var(--crm-radio-m);
+  background: none;
+  color: var(--crm-acento);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--crm-acento-suave);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.ia-md-capa__cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--crm-e3);
+}

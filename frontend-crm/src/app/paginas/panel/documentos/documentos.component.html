@@ -1,0 +1,445 @@
+<!-- El módulo «Documentos»: esta pestaña y, para quien puede configurarlo, «Configuración». -->
+<app-pestanas-modulo
+  titulo="Documentos"
+  [pestanas]="pestanas"
+  descripcion="Los vencimientos con su semáforo, la búsqueda y la carga de documentos. Cada apertura, descarga y cambio queda en Auditoría."
+>
+  @if (puedeCargar && tieneCategorias()) {
+    <!-- La carga se abre en un panel encima de la pantalla. -->
+    <button matButton="filled" type="button" data-abrir-carga (click)="abrirCarga()">
+      <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Cargar documento</span>
+    </button>
+  }
+</app-pestanas-modulo>
+<!-- Sin botón «Actualizar»: los vencimientos y el listado se refrescan solos (core/shared/datos/recurso.ts). -->
+
+<!-- Todo mide su propio ancho (container query): el sidebar abierto o plegado
+     cambia el espacio útil más que el tamaño de la ventana. -->
+<div class="documentos">
+  @if (catalogo() && !tieneCategorias()) {
+    <!-- Sin categorías para su rol no hay nada que buscar ni cargar: se dice quién las asigna y dónde. -->
+    <section class="crm-tarjeta bloque" data-sin-categorias>
+      <div class="bloque__cuerpo">
+        <p class="motivo motivo--inicio">
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>
+            Tu rol todavía no ve ninguna categoría de documentos.
+            @if (puedeConfigurar) {
+              Elige qué ve cada rol en «Configuración».
+            } @else {
+              Quien administra Documentos las elige en «Configuración». Aquí verás los vencimientos que tengas a cargo.
+            }
+          </span>
+        </p>
+        @if (puedeConfigurar) {
+          <a matButton="outlined" routerLink="/panel/documentos/configuracion" data-ir-configuracion>Elegir categorías por rol</a>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ── Vencimientos ── -->
+  <section class="crm-tarjeta tabla-caja bloque" data-bloque="vencimientos" aria-labelledby="doc-venc-titulo">
+    <div class="bloque__cuerpo">
+      <h2 class="bloque__titulo" id="doc-venc-titulo">Vencimientos</h2>
+      <!-- El semáforo con su texto: el color nunca va solo. -->
+      <ul class="semaforo" aria-label="Cómo se lee el semáforo">
+        <li><app-badge-estado [tonoBadge]="semaforo.verde.tono" [etiqueta]="semaforo.verde.etiqueta" /> más de {{ diasPorVencer }} días</li>
+        <li><app-badge-estado [tonoBadge]="semaforo.amarillo.tono" [etiqueta]="semaforo.amarillo.etiqueta" /> {{ diasPorVencer }} días o menos</li>
+        <!-- El umbral del rojo (15 días) no está en el contrato: es el de la API (reglas-documental.ts). -->
+        <li><app-badge-estado [tonoBadge]="semaforo.rojo.tono" [etiqueta]="semaforo.rojo.etiqueta" /> 15 días o menos, o un aviso con {{ horasCheck }} h sin check</li>
+      </ul>
+      <p class="bloque__ayuda">
+        Cada responsable confirma «en trámite» o «resuelto»; sin confirmación, el aviso escala al siguiente nivel.
+      </p>
+
+      <!-- Filtros repartidos a lo ancho. -->
+      <div class="filtros">
+        <div class="filtros__campos crm-form-rejilla crm-form-rejilla--filtros">
+          <div class="campo" [class.campo--activo]="filtroResponsable()">
+            <label class="campo__etiqueta" for="doc-filtro-responsable">Responsable</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+              <app-selector [valor]="filtroResponsable()" id="doc-filtro-responsable" class="campo__control campo__control--select" data-filtro-responsable (cambio)="filtrarVencimientos('responsable', $event)">
+                <app-opcion value="">Todos</app-opcion>
+                @for (p of catalogo()?.responsables ?? []; track p.id) {
+                  <app-opcion [value]="p.id">{{ p.nombre }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+          <div class="campo" [class.campo--activo]="filtroCategoria()">
+            <label class="campo__etiqueta" for="doc-filtro-categoria">Categoría</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+              <app-selector [valor]="filtroCategoria()" id="doc-filtro-categoria" class="campo__control campo__control--select" data-filtro-categoria (cambio)="filtrarVencimientos('categoria', $event)">
+                <app-opcion value="">Todas</app-opcion>
+                @for (c of categoriasPermitidas(); track c.codigo) {
+                  <app-opcion [value]="c.codigo">{{ c.nombre }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+          <div class="campo" [class.campo--activo]="filtroEstado() === 'todos'">
+            <label class="campo__etiqueta" for="doc-filtro-estado">Mostrar</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="filtro" [tamanoIcono]="18" />
+              <app-selector [valor]="filtroEstado()" id="doc-filtro-estado" class="campo__control campo__control--select" data-filtro-estado (cambio)="filtrarVencimientos('estado', $event)">
+                <app-opcion value="abiertos">Abiertos</app-opcion>
+                <app-opcion value="todos">Todos, también resueltos</app-opcion>
+              </app-selector>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (recursoVencimientos.primeraCarga()) {
+      <app-cargando-marca variante="linea" texto="Cargando los vencimientos…" />
+    } @else if (recursoVencimientos.error() && !recursoVencimientos.tieneDatos()) {
+      <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer los vencimientos" [descripcion]="recursoVencimientos.error() ?? ''" textoAccion="Reintentar" (accion)="recursoVencimientos.recargar()" />
+    } @else if (vencimientos().length === 0) {
+      <app-estado-vacio
+        icono="reloj"
+        titulo="No hay vencimientos"
+        [descripcion]="!tieneCategorias() ? 'No tienes vencimientos a cargo.' : categoriasConVencimiento() ? 'Registra uno al cargar un documento (' + categoriasConVencimiento() + ').' : 'Registra uno al cargar un documento.'"
+      />
+    } @else {
+      <div class="tabla-envoltura" appAparecer>
+        <table class="tabla tabla--vencimientos">
+          <colgroup>
+            <col class="col-semaforo" />
+            <col />
+            <col class="col-fecha" />
+            <col class="col-responsables" />
+            <col class="col-estado" />
+            @if (hayCheck()) {
+              <col class="col-check" />
+            }
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Semáforo</th>
+              <th scope="col">Qué vence</th>
+              <th scope="col">Fecha límite</th>
+              <th scope="col">Responsables</th>
+              <th scope="col">Estado</th>
+              @if (hayCheck()) {
+                <th scope="col" class="tabla__acciones-columna"><span class="visualmente-oculto">Check</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of vencimientos(); track v.id) {
+              <!-- `data-etiqueta` da el rótulo de cada dato cuando la fila se
+                   ve como tarjeta (celular), donde no hay cabecera. -->
+              <tr
+                [attr.data-vencimiento]="v.id"
+                [attr.data-semaforo]="v.semaforo"
+                [class.fila--resaltada]="resaltado() === v.id"
+                tabindex="-1"
+              >
+                <td class="celda-semaforo">
+                  <app-badge-estado [tonoBadge]="semaforo[v.semaforo].tono" [etiqueta]="semaforo[v.semaforo].etiqueta" />
+                  @if (v.sinAtender) {
+                    <span class="secundario alerta" data-sin-atender>{{ nombreTipoAviso.sin_atender }}</span>
+                  }
+                  @if (v.incidente) {
+                    <span class="secundario alerta" data-incidente>{{ nombreTipoAviso.incidente }}</span>
+                  }
+                </td>
+                <th scope="row" class="tabla__nombre celda-titulo">
+                  <span class="titulo">{{ v.titulo }}</span>
+                  <span class="secundario">{{ v.categoriaNombre }} · {{ nombreCriticidad[v.criticidad] }}</span>
+                </th>
+                <td class="celda-fecha" data-etiqueta="Fecha límite">
+                  <span>
+                    <span class="crm-cifra">{{ fecha(v.fechaLimite) }}</span>
+                    <span class="secundario" data-cuenta>{{ cuenta(v.diasRestantes) }}</span>
+                  </span>
+                </td>
+                <td class="celda-responsables" data-etiqueta="Responsables">
+                  <span>
+                    @for (r of v.responsables; track r.usuarioId) {
+                      <span class="persona" [title]="r.nombre">{{ r.nombre }}</span>
+                    }
+                    @if (v.faltanResponsables) {
+                      @if (v.puedeConfirmar) {
+                        <button type="button" class="enlace-accion" data-faltan-responsables (click)="asignarResponsables(v)">
+                          <app-icono nombre="alerta" [tamanoIcono]="14" />Faltan responsables: asignar
+                        </button>
+                      } @else {
+                        <span class="secundario alerta" data-faltan-responsables>Faltan responsables: los asigna la dirección</span>
+                      }
+                    }
+                  </span>
+                </td>
+                <td class="celda-estado" data-etiqueta="Estado">
+                  <span>
+                    {{ nombreEstadoVencimiento[v.estado] }}
+                    @if (v.avisosPorConfirmar > 0) {
+                      <span class="secundario alerta" data-por-confirmar>
+                        {{ v.avisosPorConfirmar }} {{ v.avisosPorConfirmar === 1 ? 'aviso sin check' : 'avisos sin check' }}
+                      </span>
+                    }
+                  </span>
+                </td>
+                @if (hayCheck()) {
+                  <td class="tabla__acciones celda-check">
+                    @if (v.puedeConfirmar) {
+                      <div class="check">
+                        <button matButton="outlined" type="button" class="check__boton" data-en-tramite [disabled]="confirmando() === v.id" (click)="confirmar(v, 'en_tramite')">
+                          En trámite
+                        </button>
+                        <button matButton="filled" type="button" class="check__boton" data-resuelto [disabled]="confirmando() === v.id" (click)="confirmar(v, 'resuelto')">
+                          Resuelto
+                        </button>
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (recursoVencimientos.error()) {
+        <p class="tabla-caja__pie" role="status">No pudimos actualizar los vencimientos: lo que ves es lo último que llegó.</p>
+      }
+    }
+  </section>
+
+  <!-- ── Búsqueda y «Preguntar a la IA» (dos pestañas del mismo bloque) ── -->
+  @if (tieneCategorias()) {
+  <section class="crm-tarjeta bloque" data-bloque="buscar" aria-labelledby="doc-buscar-titulo">
+    <div class="bloque__cuerpo">
+      <h2 class="visualmente-oculto" id="doc-buscar-titulo">Buscar o preguntar</h2>
+      <div class="pestanas" role="tablist" aria-label="Buscar o preguntar">
+        <button type="button" role="tab" class="pestana" id="doc-pestana-buscar" aria-controls="doc-panel-buscar" data-pestana="buscar"
+          [attr.aria-selected]="pestanaBusqueda() === 'buscar'" [class.pestana--activa]="pestanaBusqueda() === 'buscar'" (click)="pestanaBusqueda.set('buscar')">
+          <app-icono nombre="buscar" [tamanoIcono]="18" />Buscar un documento
+        </button>
+        <button type="button" role="tab" class="pestana" id="doc-pestana-preguntar" aria-controls="doc-panel-preguntar" data-pestana="preguntar"
+          [attr.aria-selected]="pestanaBusqueda() === 'preguntar'" [class.pestana--activa]="pestanaBusqueda() === 'preguntar'" (click)="pestanaBusqueda.set('preguntar')">
+          <app-icono nombre="bot" [tamanoIcono]="18" />Preguntar a la IA
+        </button>
+      </div>
+      @if (pestanaBusqueda() === 'preguntar') {
+        <div id="doc-panel-preguntar" role="tabpanel" aria-labelledby="doc-pestana-preguntar">
+          <app-asistente-documental [categorias]="categoriasPermitidas()" />
+        </div>
+      } @else {
+      <div id="doc-panel-buscar" role="tabpanel" aria-labelledby="doc-pestana-buscar">
+      <p class="bloque__ayuda">
+        Escribe como lo pedirías. Salen los {{ resultadosBusqueda }} más parecidos de las categorías de tu rol.
+      </p>
+      <form class="buscador" (submit)="buscar($event)">
+        <div class="campo buscador__campo">
+          <label class="visualmente-oculto" for="doc-consulta">Qué documento buscas</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="buscar" [tamanoIcono]="18" />
+            <input
+              id="doc-consulta"
+              class="campo__control"
+              type="search"
+              data-consulta
+              autocomplete="off"
+              [attr.maxlength]="largoConsulta"
+              [placeholder]="ejemploBusqueda() ? 'Por ejemplo: ' + ejemploBusqueda() : 'Qué documento buscas'"
+              [value]="consulta()"
+              (input)="escribirConsulta($event)"
+            />
+          </div>
+        </div>
+        <button matButton="filled" type="submit" class="buscador__boton" data-buscar [disabled]="buscando() || !consulta().trim()">Buscar</button>
+      </form>
+
+      @if (buscando()) {
+        <app-cargando-marca variante="linea" texto="Buscando…" />
+      } @else if (falloBusqueda(); as mensaje) {
+        <p class="motivo" role="alert" data-fallo-busqueda>
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>{{ mensaje }}</span>
+        </p>
+      } @else if (busqueda(); as r) {
+        @if (r.items.length === 0) {
+          <p class="nota" data-sin-resultados>
+            No encontramos documentos para «{{ r.consulta }}».
+            @if (r.sugerencias.length > 0) {
+              Prueba con: {{ r.sugerencias.join(', ') }}.
+            }
+          </p>
+        } @else {
+          <ol class="resultados" data-resultados>
+            @for (d of r.items; track d.id) {
+              <li class="resultado" [attr.data-resultado]="d.id">
+                <span class="resultado__icono"><app-icono nombre="documento" [tamanoIcono]="18" /></span>
+                <div class="resultado__texto">
+                  <span class="resultado__titulo">{{ d.titulo }}</span>
+                  <span class="secundario">{{ d.categoriaNombre }} · {{ personas(d) }} · {{ fecha(d.fechaExpedicion) }}</span>
+                </div>
+                <app-badge-estado [tonoBadge]="tonoEstado[d.estado]" [etiqueta]="nombreEstadoDocumento[d.estado]" />
+                @if (d.archivo) {
+                  <button
+                    matIconButton
+                    type="button"
+                    class="accion"
+                    data-descargar
+                    aria-label="Descargar"
+                    matTooltip="Descargar"
+                    [disabled]="descargando() === d.id"
+                    (click)="descargar(d)"
+                  >
+                    <app-icono nombre="descargar" [tamanoIcono]="18" />
+                  </button>
+                }
+              </li>
+            }
+          </ol>
+        }
+      }
+      </div>
+      }
+    </div>
+  </section>
+
+  }
+
+  <!-- ── Todos los documentos: el archivo completo. Lo que además vence pronto o venció lleva una marca que lleva a su
+       fila de «Vencimientos»; no se repite como otra cosa. ── -->
+  @if (tieneCategorias()) {
+  <section class="crm-tarjeta tabla-caja bloque" data-bloque="documentos" aria-labelledby="doc-lista-titulo">
+    <div class="bloque__cuerpo bloque__cuerpo--fila">
+      <div>
+        <h2 class="bloque__titulo" id="doc-lista-titulo">Todos los documentos</h2>
+        <p class="bloque__ayuda">Para buscar, editar, enviar o descargar. Los que tienen un vencimiento también salen arriba, en «Vencimientos».</p>
+      </div>
+      <!-- Las opciones salen de los estados del contrato (los mismos que acepta la API). -->
+      <div class="campo campo--vigencia" [class.campo--activo]="filtroEstadoDocumento()">
+        <label class="campo__etiqueta" for="doc-filtro-vigencia">Vigencia</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="filtro" [tamanoIcono]="18" />
+          <app-selector [valor]="filtroEstadoDocumento()" id="doc-filtro-vigencia" class="campo__control campo__control--select" data-filtro-vigencia (cambio)="filtrarDocumentos($event)">
+            <app-opcion value="">Todos</app-opcion>
+            @for (e of estadosDocumento; track e) {
+              <app-opcion [value]="e">{{ nombreEstadoDocumento[e] }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+    </div>
+
+    @if (recursoDocumentos.primeraCarga()) {
+      <app-cargando-marca variante="linea" texto="Cargando los documentos…" />
+    } @else if (recursoDocumentos.error() && !recursoDocumentos.tieneDatos()) {
+      <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer los documentos" [descripcion]="recursoDocumentos.error() ?? ''" textoAccion="Reintentar" (accion)="recursoDocumentos.recargar()" />
+    } @else if (documentos().length === 0) {
+      <app-estado-vacio icono="documento" titulo="No hay documentos" descripcion="No hay documentos en las categorías de tu rol con ese filtro." />
+    } @else {
+      <div class="tabla-envoltura" appAparecer>
+        <table class="tabla tabla--documentos">
+          <colgroup>
+            <col />
+            <col class="col-persona" />
+            <col class="col-fecha" />
+            <col class="col-vigencia" />
+            <col class="col-accion" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Documento</th>
+              <th scope="col">Persona</th>
+              <th scope="col">Vence</th>
+              <th scope="col">Vigencia</th>
+              <th scope="col" class="tabla__acciones-columna"><span class="visualmente-oculto">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of documentos(); track d.id) {
+              <tr [attr.data-documento]="d.id">
+                <th scope="row" class="tabla__nombre celda-titulo">
+                  <span class="titulo">{{ d.titulo }}</span>
+                  <span class="secundario">{{ d.categoriaNombre }}</span>
+                  @if (vencimientoDe(d.id); as v) {
+                    <button type="button" class="enlace-accion enlace-accion--vencimiento" data-en-vencimientos (click)="verVencimiento(v.id)">
+                      <app-icono nombre="reloj" [tamanoIcono]="14" />Ver en Vencimientos
+                    </button>
+                  }
+                  @if (d.negocio) {
+                    <span class="secundario" data-referencia>Referencia: {{ d.referenciaExterna }} (no se guarda el contenido)</span>
+                  }
+                  @if (avisoLecturaTexto(d); as aviso) {
+                    <span class="secundario" data-lectura-texto [attr.data-estado]="d.lecturaTexto">{{ aviso }}</span>
+                  }
+                </th>
+                <td class="celda-persona" data-etiqueta="Persona"><span class="recorte" [title]="personas(d)">{{ personas(d) }}</span></td>
+                <td class="celda-fecha crm-cifra" data-etiqueta="Vence">{{ fecha(d.fechaVencimiento) }}</td>
+                <td class="celda-vigencia">
+                  @if (d.anulado) {
+                    <app-badge-estado tonoBadge="neutro" etiqueta="Anulado" data-anulado [attr.title]="'Anulado el ' + fecha(d.anulado.en.slice(0, 10)) + (d.anulado.por ? ' por ' + d.anulado.por : '')" />
+                  } @else {
+                    <app-badge-estado [tonoBadge]="tonoEstado[d.estado]" [etiqueta]="nombreEstadoDocumento[d.estado]" />
+                  }
+                </td>
+                <td class="tabla__acciones celda-accion">
+                  @if (puedeCargar && d.envioChat?.permitido) {
+                    <button
+                      matIconButton
+                      type="button"
+                      class="accion"
+                      data-enviar-chat
+                      aria-label="Enviar por chat"
+                      matTooltip="Enviar por chat"
+                      (click)="enviarPorChat(d)"
+                    >
+                      <app-icono nombre="conversaciones" [tamanoIcono]="18" />
+                    </button>
+                  }
+                  @if (puedeCargar && !d.anulado) {
+                    <button matIconButton type="button" class="accion" data-editar aria-label="Editar datos" matTooltip="Editar datos" (click)="editar(d)">
+                      <app-icono nombre="editar" [tamanoIcono]="18" />
+                    </button>
+                  }
+                  @if (puedeBorrar && !d.anulado) {
+                    <button
+                      matIconButton
+                      type="button"
+                      class="accion accion--peligro"
+                      data-borrar
+                      aria-label="Borrar"
+                      matTooltip="Borrar"
+                      [disabled]="borrando() === d.id"
+                      (click)="borrar(d)"
+                    >
+                      <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                    </button>
+                  }
+                  @if (d.archivo) {
+                    <button
+                      matIconButton
+                      type="button"
+                      class="accion"
+                      data-descargar
+                      aria-label="Descargar"
+                      matTooltip="Descargar"
+                      [disabled]="descargando() === d.id"
+                      (click)="descargar(d)"
+                    >
+                      <app-icono nombre="descargar" [tamanoIcono]="18" />
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="tabla-caja__pie crm-cifra">{{ documentos().length }} {{ documentos().length === 1 ? 'documento' : 'documentos' }}</p>
+      @if (recursoDocumentos.error()) {
+        <p class="tabla-caja__pie" role="status">No pudimos actualizar el listado: lo que ves es lo último que llegó.</p>
+      }
+    }
+  </section>
+
+  }
+</div>

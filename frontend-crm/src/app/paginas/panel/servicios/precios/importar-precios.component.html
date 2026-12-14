@@ -1,0 +1,63 @@
+<h2 mat-dialog-title class="titulo">Importar precios desde un archivo</h2>
+
+<mat-dialog-content>
+  <p class="aviso">
+    <app-icono nombre="informacion" [tamanoIcono]="18" />
+    Primero «Validar». Si hay un error, no se importa nada.
+  </p>
+  <p class="nota">
+    Separador coma o punto y coma (Excel en español), codificación UTF-8, hasta {{ maximoFilas }} filas. Primera línea, exactamente:
+  </p>
+  <pre class="cabecera" data-prueba="cabecera">{{ cabecera }}</pre>
+  <p class="nota">
+    tipo: <code>por_cantidad</code>, <code>por_rango</code> o <code>por_zona</code> · valor_cop: solo números (1500000) · forma_valor:
+    <code>total</code> o <code>por_unidad</code> · fechas AAAA-MM-DD · codigo_servicio: el código del servicio.
+  </p>
+  <details class="nota">
+    <summary>Ver un ejemplo</summary>
+    <pre class="cabecera">{{ ejemplo }}</pre>
+  </details>
+
+  <div class="campo">
+    <span id="ip-archivo-etiqueta">Archivo (CSV)</span>
+    <app-archivo texto="Elegir el archivo">
+      <input data-prueba="archivo" type="file" accept=".csv,text/csv" aria-labelledby="ip-archivo-etiqueta" (change)="elegirArchivo($event)" />
+    </app-archivo>
+  </div>
+  <label class="campo">
+    <span>O pega el contenido</span>
+    <textarea data-prueba="texto-csv" rows="6" [value]="csv()" (input)="escribir($event)"></textarea>
+  </label>
+
+  @if (resultado(); as r) {
+    @if (r.errores.length === 0) {
+      <p class="ok" data-prueba="listo">{{ r.filas }} filas sin errores: listas para importar.</p>
+    } @else {
+      <p class="error" data-prueba="con-errores">{{ r.errores.length }} error(es) en {{ r.filas }} filas. Corrige el archivo y vuelve a validar.</p>
+      <div class="tabla-desplazable errores">
+        <table class="tabla">
+          <thead>
+            <tr><th scope="col">Línea</th><th scope="col">Columna</th><th scope="col">Qué pasa</th></tr>
+          </thead>
+          <tbody>
+            @for (e of r.errores; track $index) {
+              <tr data-prueba="error-fila">
+                <td class="crm-cifra">{{ e.linea || '—' }}</td>
+                <td>{{ e.campo }}</td>
+                <td>{{ e.mensaje }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">Cancelar</button>
+  <button matButton type="button" data-prueba="validar" [disabled]="ocupado() || !csv().trim()" (click)="validar()">Validar</button>
+  <button matButton="filled" type="button" data-prueba="importar-ya" [disabled]="!puedeImportar()" (click)="importar()">
+    Importar {{ resultado()?.filas ?? '' }} precios
+  </button>
+</mat-dialog-actions>

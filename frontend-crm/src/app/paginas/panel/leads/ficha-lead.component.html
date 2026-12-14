@@ -1,0 +1,233 @@
+<header class="ficha__cabecera">
+  <div class="ficha__titulo-fila">
+    <!-- Volver siempre a la izquierda y con texto: un aspa suelta no dice a
+         dónde se vuelve. -->
+    <button
+      matButton
+      type="button"
+      class="ficha__volver"
+      (click)="cerrar()"
+      [attr.aria-label]="'APP.VOLVER' | translate"
+    >
+      <app-icono nombre="volver" [tamanoIcono]="18" />
+      {{ 'APP.VOLVER' | translate }}
+    </button>
+    <app-badge-estado
+      [estado]="lead.estado"
+      [etiqueta]="etiquetaEstado(lead.estado)"
+    />
+  </div>
+  <h2 class="ficha__nombre">{{ lead.nombre }}</h2>
+  <p class="ficha__telefono crm-tabular">{{ telefono(lead.telefono) }}</p>
+</header>
+
+<mat-dialog-content class="crm-scroll">
+  <dl class="datos">
+    <div class="dato">
+      <dt class="dato__rotulo">{{ 'LEADS.CANAL' | translate }}</dt>
+      <dd class="dato__valor">{{ etiquetaCanal(lead.canal) }}</dd>
+    </div>
+    @if (lineas.length > 0) {
+      <!-- por qué línea de WhatsApp escribió (todas, la última primero). -->
+      <div class="dato">
+        <dt class="dato__rotulo">{{ lineas.length === 1 ? 'Línea' : 'Líneas' }}</dt>
+        <dd class="dato__valor" data-prueba="lineas-lead"><app-lineas-whatsapp [lineas]="lineas" [max]="lineas.length" /></dd>
+      </div>
+    }
+    @if (lead.utmOrigen) {
+      <div class="dato">
+        <dt class="dato__rotulo">{{ 'LEADS.ORIGEN' | translate }}</dt>
+        <dd class="dato__valor">{{ origen() }}</dd>
+      </div>
+    }
+    <!-- la asesora (con conversación, la de Chatwoot); se cambia con «Asignar». -->
+    <div class="dato">
+      <dt class="dato__rotulo">Asesora</dt>
+      <dd class="dato__valor" data-prueba="asesora-lead">
+        {{ asesora() }}
+        @if (puedeEditar && lead.estado !== 'convertido') {
+          <button matButton type="button" class="dato__accion" data-accion="asignar-lead" (click)="asignar()">
+            {{ asesora() === 'Sin asignar' ? 'Asignar' : 'Cambiar' }}
+          </button>
+        }
+      </dd>
+    </div>
+    @if (tarjeta; as t) {
+      <div class="dato">
+        <dt class="dato__rotulo">Temperatura</dt>
+        <dd class="dato__valor">{{ etiquetaNivel(t.nivel) }} · {{ t.score }} puntos</dd>
+      </div>
+      <div class="dato">
+        <dt class="dato__rotulo">Tiempo de respuesta</dt>
+        <dd class="dato__valor">{{ t.primeraRespuestaEn ? 'Ya respondido' : etiquetaPlazo(t.sla) }}</dd>
+      </div>
+    }
+  </dl>
+
+  <!-- en qué pipeline está y ponerlo o cambiarlo de etapa. -->
+  @if (verPipeline && lead.estado !== 'convertido') {
+    <section class="bloque" aria-labelledby="ficha-pipeline">
+      <h3 class="bloque__titulo" id="ficha-pipeline">Pipeline</h3>
+      <app-pipeline-lead [leadId]="lead.id" [puedeMover]="puedeMoverPipeline" (movido)="movidoEnPipeline()" />
+    </section>
+  }
+
+  @if (tarjeta; as t) {
+    <!-- Sin explicación, la asesora no confía en el orden y lo ignora. -->
+    <section class="bloque" aria-labelledby="ficha-por-que">
+      <h3 class="bloque__titulo" id="ficha-por-que">Por qué este orden</h3>
+      @if (t.detalle.length > 0) {
+        <p class="bloque__ayuda">Los puntos salen de las reglas de prioridad que configuró el negocio:</p>
+        <dl class="aportes">
+          @for (aporte of t.detalle; track aporte.codigo) {
+            <div class="aporte">
+              <dt class="aporte__nombre">{{ aporte.nombre }}</dt>
+              <dd class="aporte__puntos crm-tabular">{{ aporte.aporte }} pts</dd>
+            </div>
+          }
+        </dl>
+      } @else {
+        <p class="bloque__vacio">Todavía no se han calculado los puntos de este lead.</p>
+      }
+    </section>
+
+    @if (puedeReclasificar) {
+      <section class="bloque" aria-labelledby="ficha-temperatura">
+        <h3 class="bloque__titulo" id="ficha-temperatura">Cambiar temperatura</h3>
+        @if (t.pasoClientePendiente) {
+          <p class="bloque__vacio" data-prueba="ficha-paso-pendiente">{{ ayudaPasoPendiente(t) }}</p>
+        }
+        <!-- a mano o automática; desde aquí se puede volver a cambiar (la última decisión de una persona manda). -->
+        @if (t.temperaturaFijada) {
+          <p class="bloque__vacio" data-prueba="ficha-fijada">
+            {{ ayudaFijada(t) }}
+            <button matButton type="button" data-prueba="volver-automatica" [disabled]="ocupado()" (click)="volverAAutomatica()">
+              {{ 'PIPELINE.VOLVER_AUTOMATICA' | translate }}
+            </button>
+          </p>
+        } @else {
+          <p class="bloque__vacio" data-prueba="ficha-automatica">{{ 'PIPELINE.AUTOMATICA' | translate }}</p>
+        }
+        @if (puedeReclasificar) {
+          <div class="niveles" role="radiogroup" aria-label="Nueva temperatura">
+            @for (n of niveles; track n.valor) {
+              <label class="nivel" [class.nivel--elegido]="nivelNuevo() === n.valor" [class.nivel--actual]="t.nivel === n.valor">
+                <input
+                  type="radio"
+                  name="ficha-nivel"
+                  [value]="n.valor"
+                  [checked]="nivelNuevo() === n.valor"
+                  [disabled]="t.nivel === n.valor"
+                  (change)="nivelNuevo.set(n.valor)"
+                />
+                <span>{{ n.texto }}{{ t.nivel === n.valor ? ' (ahora)' : '' }}</span>
+              </label>
+            }
+          </div>
+          @if (nivelNuevo()) {
+            <div class="campo" [class.campo--error]="!!errorMotivo()">
+              <label class="campo__etiqueta" for="ficha-motivo">Motivo del cambio</label>
+              <div class="campo__caja campo__caja--area">
+                <textarea
+                  id="ficha-motivo"
+                  class="campo__control campo__control--area"
+                  maxlength="300"
+                  placeholder="Cuenta por qué, para quien lo revise después"
+                  [ngModel]="motivo()"
+                  (ngModelChange)="motivo.set($event)"
+                ></textarea>
+              </div>
+              @if (errorMotivo()) {
+                <p class="campo__error" role="alert">{{ errorMotivo() }}</p>
+              }
+            </div>
+            <div class="bloque__acciones">
+              <button matButton type="button" (click)="nivelNuevo.set(null); intentoCambiar.set(false)">
+                {{ 'APP.CANCELAR' | translate }}
+              </button>
+              <button matButton="filled" type="button" [disabled]="ocupado()" (click)="cambiarTemperatura()">
+                {{ ocupado() ? 'Guardando…' : 'Cambiar a ' + etiquetaNivel(nivelNuevo()!) }}
+              </button>
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+
+  @if (verConversaciones) {
+    <section class="bloque bloque--whatsapp">
+      <h3 class="bloque__titulo">WhatsApp</h3>
+      <app-conversaciones-persona tipo="lead" [personaId]="lead.id" />
+    </section>
+  }
+
+  <!-- Desde el pipeline no llega lo que escribió (la tarjeta no lo trae, por
+       minimización): mejor no decir «sin notas» cuando sí las hay. -->
+  <!-- QA #15: vacío no se pinta (ocupaba espacio para decir que no hay nada). -->
+  @if (!tarjeta && lead.notas) {
+    <section class="bloque" data-prueba="lo-que-escribio">
+      <h3 class="bloque__titulo">{{ 'LEADS.LO_QUE_ESCRIBIO' | translate }}</h3>
+      <p class="bloque__texto">{{ lead.notas }}</p>
+    </section>
+  }
+
+  @if (verGestiones) {
+    <section class="bloque">
+      <h3 class="bloque__titulo">{{ 'GESTIONES.TAB' | translate }}</h3>
+      <app-tareas-contacto #tareas sujeto="leads" [personaId]="lead.id" />
+      <app-gestiones sujeto="leads" [personaId]="lead.id" (registrada)="tareas.cargar()" />
+    </section>
+  }
+
+  @if (lead.clienteId) {
+    <p class="aviso-convertido">
+      <app-icono nombre="exito" [tamanoIcono]="16" />
+      {{ 'LEADS.YA_ES_CLIENTE' | translate }}
+    </p>
+  }
+</mat-dialog-content>
+
+<!-- QA #15: dos grupos en una fila (lo secundario a la izquierda, convertir a la derecha); si no caben, el
+     grupo de la derecha baja entero y queda alineado al final, en vez de botones sueltos en escalera. -->
+<mat-dialog-actions class="acciones">
+  <div class="acciones__grupo">
+    @if (puedeEditar && lead.estado !== 'convertido') {
+      <button matButton type="button" data-accion="editar-lead" (click)="editar()">
+        <span class="acciones__boton"><app-icono nombre="editar" [tamanoIcono]="18" />Editar</span>
+      </button>
+    }
+    @if (tarjeta; as t) {
+      @if (puedeEliminar) {
+        <button matButton type="button" class="acciones__eliminar" (click)="eliminar()">
+          <span class="acciones__boton"><app-icono nombre="eliminar" [tamanoIcono]="18" />{{ 'APP.ELIMINAR' | translate }}</span>
+        </button>
+      }
+      @if (puedeResponder && !t.primeraRespuestaEn) {
+        <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="marcarRespondido()">
+          Ya le respondí
+        </button>
+      }
+    } @else {
+      <button matButton type="button" data-accion="ver-por-temperatura" (click)="irAPorTemperatura()">
+        <span class="acciones__boton"><app-icono nombre="temperatura" [tamanoIcono]="18" />Ver por temperatura</span>
+      </button>
+    }
+  </div>
+  @if (datos.puedeConvertir && lead.estado !== 'convertido') {
+    <div class="acciones__grupo acciones__grupo--principal">
+      @if (puedePasarCliente) {
+        <button matButton="outlined" type="button" data-accion="pasar-cliente" (click)="pasarCliente()">
+          Pasar a cliente
+        </button>
+      }
+      <button matButton="filled" type="button" (click)="convertir()">
+        @if (tarjeta) {
+          Convertir en cliente
+        } @else {
+          {{ 'LEADS.CONVERTIR' | translate }}
+        }
+      </button>
+    </div>
+  }
+</mat-dialog-actions>

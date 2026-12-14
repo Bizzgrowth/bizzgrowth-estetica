@@ -1,0 +1,325 @@
+<!-- Sin botón «Actualizar»: la lista se refresca sola cada 60 s con la
+     pestaña visible y al volver a ella (core/shared/datos/recurso.ts). -->
+<!-- Un solo módulo: quien administra crea, edita, borra y ve los precios; quien consulta lo ve todo sin precios. -->
+<app-cabecera-pagina
+  [titulo]="'PANEL.SERVICIOS' | translate"
+  [descripcion]="puedeVerPrecio ? ('SERVICIOS.DESCRIPCION' | translate) : 'Lo que ofrece el negocio y lo que la IA sabe de cada uno.'"
+  diferencia="Aquí va cada servicio. Los datos generales del negocio (horario, dirección, formas de pago) van en «Conocimiento del negocio» y las ofertas, en «Promociones»."
+  [enlaces]="[{ texto: 'Ir a «Conocimiento del negocio»', ruta: '/panel/ia/conocimiento-del-negocio' }, { texto: 'Ir a «Promociones»', ruta: '/panel/promociones' }]"
+>
+  @if (puedeAdministrar && puedeVerPrecio) {
+    <button matButton type="button" data-importar-precios (click)="importarPrecios()">
+      <span class="boton"><app-icono nombre="documento" [tamanoIcono]="18" />Importar precios</span>
+    </button>
+  }
+  @if (puedeAdministrar) {
+    <!-- `.boton` centra el + con el texto: Material mete el contenido en su
+         propia etiqueta y el icono en línea quedaba más arriba. -->
+    <button matButton="filled" type="button" data-nuevo-servicio (click)="crear()">
+      <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />{{ 'SERVICIOS.NUEVO' | translate }}</span>
+    </button>
+  }
+</app-cabecera-pagina>
+
+<!-- Todo mide el ancho del contenido (container query): con el sidebar abierto
+     o plegado cambia más el espacio útil que el tamaño de la ventana. -->
+<div class="servicios">
+  @if (lista.primeraCarga()) {
+    <section class="crm-tarjeta tabla-caja">
+      <app-cargando-marca texto="Cargando los servicios…" />
+    </section>
+  } @else if (lista.error() && !lista.tieneDatos()) {
+    <section class="crm-tarjeta tabla-caja">
+      <app-estado-vacio
+        icono="error"
+        variante="error"
+        [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+        [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+        [textoAccion]="'APP.REINTENTAR' | translate"
+        (accion)="lista.recargar()"
+      />
+    </section>
+  } @else if (items().length === 0) {
+    <section class="crm-tarjeta tabla-caja">
+      <app-estado-vacio
+        icono="servicios"
+        [titulo]="'SERVICIOS.VACIO_TITULO' | translate"
+        [descripcion]="'SERVICIOS.VACIO_TEXTO' | translate"
+        [textoAccion]="puedeAdministrar ? ('SERVICIOS.VACIO_ACCION' | translate) : ''"
+        (accion)="crear()"
+      />
+    </section>
+  } @else {
+    <!-- Filtros: solo con catálogo. Categoría, asesoría y estado se ven
+         cuando hay algo que separar; un campo con valor lleva `campo--activo`. -->
+    <section class="filtros" aria-label="Filtros de servicios">
+      <div class="filtros__campos crm-form-rejilla crm-form-rejilla--filtros">
+        <div class="campo campo--buscar" [class.campo--activo]="busqueda()">
+          <label class="campo__etiqueta" for="servicios-buscar">Buscar</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="buscar" [tamanoIcono]="18" />
+            <input
+              id="servicios-buscar"
+              class="campo__control"
+              type="search"
+              placeholder="Nombre o categoría"
+              autocomplete="off"
+              data-buscar
+              [ngModel]="busqueda()"
+              (ngModelChange)="busqueda.set($event)"
+            />
+          </div>
+        </div>
+
+        @if (categorias().length > 1 || filtroCategoria()) {
+          <div class="campo campo--categoria" [class.campo--activo]="filtroCategoria()">
+            <label class="campo__etiqueta" for="servicios-categoria">{{ 'SERVICIOS.CATEGORIA' | translate }}</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+              <app-selector
+                id="servicios-categoria"
+                class="campo__control campo__control--select"
+                data-filtro-categoria
+                [ngModel]="filtroCategoria()"
+                (ngModelChange)="filtroCategoria.set($event)"
+              >
+                <app-opcion value="">Todas</app-opcion>
+                @for (categoria of categorias(); track categoria) {
+                  <app-opcion [value]="categoria">{{ categoria }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+            @if (filtroCategoria() && puedeAdministrar) {
+              <button type="button" class="campo__enlace" data-renombrar-categoria (click)="renombrarCategoria()">Renombrar o unir con otra</button>
+            }
+          </div>
+        }
+
+        @if (hayDosAsesorias() || filtroAsesoria()) {
+          <div class="campo" [class.campo--activo]="filtroAsesoria()">
+            <label class="campo__etiqueta" for="servicios-asesoria">{{ 'SERVICIOS.ASESORIA' | translate }}</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="agenda" [tamanoIcono]="18" />
+              <app-selector
+                id="servicios-asesoria"
+                class="campo__control campo__control--select"
+                data-filtro-asesoria
+                [ngModel]="filtroAsesoria()"
+                (ngModelChange)="filtroAsesoria.set($event)"
+              >
+                <app-opcion value="">Cualquiera</app-opcion>
+                <app-opcion value="si">Requiere asesoría</app-opcion>
+                <app-opcion value="no">Sin asesoría</app-opcion>
+              </app-selector>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Los estados en su fila y «Quitar filtros» al final, a la derecha. -->
+      <div class="filtros__fila">
+        @if (hayDosEstados() || filtroEstado() !== 'todos') {
+          <!-- Botones de alternar (aria-pressed): filtran la lista de abajo. -->
+          <div class="estados" role="group" aria-label="Estado en el catálogo">
+            @for (opcion of estados; track opcion.valor) {
+              <button
+                type="button"
+                class="estado"
+                [class.estado--activo]="filtroEstado() === opcion.valor"
+                [attr.aria-pressed]="filtroEstado() === opcion.valor"
+                [attr.data-filtro-estado]="opcion.valor"
+                (click)="filtroEstado.set(opcion.valor)"
+              >
+                {{ opcion.rotulo }}
+                <span class="estado__conteo crm-cifra">{{ conteos()[opcion.valor] }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (sinPrecio() > 0 || soloSinPrecio()) {
+          <!-- Los que faltan por completar: un clic los deja solos y el botón de precio de cada fila abre su ficha. -->
+          <button
+            type="button"
+            class="estado estado--sin-precio"
+            [class.estado--activo]="soloSinPrecio()"
+            [attr.aria-pressed]="soloSinPrecio()"
+            data-filtro-sin-precio
+            (click)="soloSinPrecio.set(!soloSinPrecio())"
+          >
+            Sin precio
+            <span class="estado__conteo crm-cifra">{{ sinPrecio() }}</span>
+          </button>
+        }
+
+        @if (hayFiltros()) {
+          <button matButton type="button" class="filtros__limpiar" data-quitar-filtros (click)="limpiarFiltros()">
+            <span class="boton"><app-icono nombre="cerrar" [tamanoIcono]="16" />Quitar filtros</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="crm-tarjeta tabla-caja" aria-label="Lista de servicios">
+      @if (visibles().length === 0) {
+        <app-estado-vacio
+          icono="sin-resultados"
+          titulo="Ningún servicio coincide con los filtros"
+          descripcion="Cambia la búsqueda o quita los filtros para ver el resto."
+          textoAccion="Quitar filtros"
+          (accion)="limpiarFiltros()"
+        />
+      } @else {
+        <div class="tabla-desplazable" appAparecer>
+          <table class="tabla tabla--servicios">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'COMUN.NOMBRE' | translate }}</th>
+                <th scope="col" class="col-categoria">{{ 'SERVICIOS.CATEGORIA' | translate }}</th>
+                @if (puedeVerPrecio) {
+                  <th scope="col" class="col-precio">{{ 'SERVICIOS.PRECIO_REFERENCIA' | translate }}</th>
+                }
+                <th scope="col" class="col-asesoria">{{ 'SERVICIOS.ASESORIA' | translate }}</th>
+                <th scope="col" class="col-estado">{{ 'COMUN.ESTADO' | translate }}</th>
+                @if (hayAcciones) {
+                  <th scope="col" class="tabla__acciones-columna col-acciones">
+                    <span class="visualmente-oculto">{{ 'COMUN.ACCIONES' | translate }}</span>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (servicio of visibles(); track servicio.id) {
+                <!-- `data-etiqueta` da el rótulo de cada dato cuando la fila se
+                     ve como tarjeta (celular), donde no hay cabecera. -->
+                <tr
+                  class="tabla__fila"
+                  tabindex="0"
+                  [attr.data-servicio]="servicio.id"
+                  (click)="editar(servicio, $event)"
+                  (keydown.enter)="editar(servicio)"
+                >
+                  <!-- Sin columna de código: el nombre es la
+                       cabecera de la fila. -->
+                  <th scope="row" class="celda-nombre">
+                    <span class="servicio__nombre">{{ servicio.nombre }}</span>
+                    @if (servicio.altoValor) {
+                      <span
+                        class="servicio__alto-valor"
+                        data-alto-valor
+                        [matTooltip]="servicio.altoValorPropuesto ? 'Propuesto: por confirmar por el negocio' : 'Marcado por el negocio'"
+                      >Alto valor</span>
+                    }
+                    @if (servicio.descripcionPublica) {
+                      <span class="servicio__descripcion" [attr.title]="servicio.descripcionPublica">
+                        {{ servicio.descripcionPublica }}
+                      </span>
+                    }
+                  </th>
+                  <td class="celda-categoria" [attr.data-etiqueta]="'SERVICIOS.CATEGORIA' | translate">
+                    {{ servicio.categoria }}
+                  </td>
+                  @if (puedeVerPrecio) {
+                    <td class="crm-cifra celda-precio" [attr.data-etiqueta]="'SERVICIOS.PRECIO_REFERENCIA' | translate">
+                      @if (sinPrecioCargado(servicio)) {
+                        @if (puedeAdministrar) {
+                          <button type="button" class="precio-faltante" data-poner-precio (click)="precios(servicio, $event)">
+                            Sin precio · <span class="precio-faltante__accion">Ponerlo</span>
+                          </button>
+                        } @else {
+                          <span class="precio-faltante precio-faltante--quieto">Sin precio</span>
+                        }
+                      } @else {
+                        {{ precio(servicio.precioReferenciaCop) }}
+                      }
+                      @if (servicio.esAsesoria) {
+                        <span class="precio-nota" data-precio-asesoria>El mismo que dice la IA</span>
+                      }
+                    </td>
+                  }
+                  <td class="celda-asesoria" [attr.data-etiqueta]="'SERVICIOS.ASESORIA' | translate">
+                    {{ (servicio.requiereAsesoria ? 'COMUN.SI' : 'COMUN.NO') | translate }}
+                  </td>
+                  <td class="celda-estado">
+                    <app-badge-estado
+                      [tonoBadge]="servicio.activo ? 'exito' : 'neutro'"
+                      [etiqueta]="(servicio.activo ? 'SERVICIOS.ACTIVO' : 'SERVICIOS.INACTIVO') | translate"
+                    />
+                  </td>
+                  @if (hayAcciones) {
+                    <td class="tabla__acciones celda-acciones">
+                      @if (puedeVerPrecio) {
+                        <button
+                          matIconButton
+                          type="button"
+                          data-precios
+                          aria-label="Precios y condiciones"
+                          matTooltip="Precios y condiciones"
+                          (click)="precios(servicio, $event)"
+                        >
+                          <app-icono nombre="etiqueta" [tamanoIcono]="18" />
+                        </button>
+                      }
+                      @if (puedeAdministrar) {
+                        <button
+                          matIconButton
+                          type="button"
+                          data-editar
+                          [attr.aria-label]="'APP.EDITAR' | translate"
+                          [matTooltip]="'SERVICIOS.FORM.TITULO_EDITAR' | translate"
+                          (click)="editar(servicio, $event)"
+                        >
+                          <app-icono nombre="editar" [tamanoIcono]="18" />
+                        </button>
+                        <!-- Primero desactivar (se revierte); eliminar del todo, solo uno ya desactivado. -->
+                        <button
+                          matIconButton
+                          type="button"
+                          data-alternar-activo
+                          [attr.aria-label]="servicio.activo ? 'Desactivar' : 'Reactivar'"
+                          [matTooltip]="servicio.activo ? 'Desactivar: deja de ofrecerse' : 'Reactivar'"
+                          (click)="alternarActivo(servicio, $event)"
+                        >
+                          <app-icono [nombre]="servicio.activo ? 'ojo-cerrado' : 'ojo'" [tamanoIcono]="18" />
+                        </button>
+                        @if (!servicio.activo) {
+                          <button
+                            matIconButton
+                            type="button"
+                            data-eliminar
+                            [attr.aria-label]="'APP.ELIMINAR' | translate"
+                            [matTooltip]="'SERVICIOS.ELIMINAR_TITULO' | translate"
+                            (click)="eliminar(servicio, $event)"
+                          >
+                            <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                          </button>
+                        } @else {
+                          <!-- El hueco de «Eliminar»: los botones quedan en la misma columna en todas las filas. -->
+                          <span class="accion-vacia" aria-hidden="true"></span>
+                        }
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <p class="tabla-caja__pie crm-cifra" data-conteo>
+        @if (hayFiltros()) {
+          {{ visibles().length }} de {{ items().length }} servicios
+        } @else {
+          {{ 'SERVICIOS.CONTEO' | translate: { n: items().length } }}
+        }
+      </p>
+      @if (lista.error()) {
+        <!-- Falló el refresco de fondo: la lista es la última buena. -->
+        <p class="tabla-caja__pie" role="status" data-sin-actualizar>
+          No pudimos actualizar los servicios. Lo que ves es de las {{ horaLista() }}.
+        </p>
+      }
+    </section>
+  }
+</div>

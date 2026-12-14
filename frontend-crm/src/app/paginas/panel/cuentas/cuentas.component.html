@@ -1,0 +1,180 @@
+<app-cabecera-pagina
+  [titulo]="'PANEL.CUENTAS' | translate"
+  [descripcion]="(puedeCrear ? 'CUENTAS.DESCRIPCION' : 'CUENTAS.DESCRIPCION_UNA') | translate"
+>
+  @if (puedeCrear) {
+    <!-- La envoltura «boton» alinea el + con el texto: `matButton` mete el
+         contenido en su propia etiqueta y el icono en línea quedaba apoyado en
+         la línea base, más arriba que el texto. Mismo patrón que Equipo. -->
+    <button matButton="filled" type="button" data-nuevo-negocio (click)="crear()">
+      <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />{{ 'CUENTAS.NUEVA' | translate }}</span>
+    </button>
+  }
+</app-cabecera-pagina>
+
+<!-- Todo mide su propio ancho (container query): el sidebar abierto o plegado
+     cambia el espacio útil más que el tamaño de la ventana. -->
+<div class="negocios">
+  <section class="crm-tarjeta tabla-caja" aria-label="Lista de negocios" [attr.aria-busy]="cargando()">
+    @if (cargando()) {
+      <app-cargando-marca texto="Cargando los negocios…" />
+    } @else if (fallo()) {
+      <app-estado-vacio
+        icono="error"
+        variante="error"
+        [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+        [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+        [textoAccion]="'APP.REINTENTAR' | translate"
+        (accion)="cargar()"
+      />
+    } @else if (items().length === 0) {
+      <app-estado-vacio
+        icono="cuentas"
+        [titulo]="'CUENTAS.VACIO_TITULO' | translate"
+        [descripcion]="'CUENTAS.VACIO_TEXTO' | translate"
+        [textoAccion]="puedeCrear ? ('CUENTAS.VACIO_ACCION' | translate) : ''"
+        (accion)="crear()"
+      />
+    } @else {
+      <div class="tabla-desplazable" appAparecer>
+        <!-- Anchos fijos: ubicación, teléfono, estado y acciones miden lo que su
+             contenido necesita y el nombre se queda con el resto. Así, a 1366 y
+             a 1920, ninguna columna se come la tabla ni deja huecos. -->
+        <table class="tabla tabla--negocios" [style.--botones]="botonesPorFila">
+          <colgroup>
+            <col class="col-nombre" />
+            <col class="col-ubicacion" />
+            <col class="col-telefono" />
+            <col class="col-estado" />
+            <col class="col-acciones" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'CUENTAS.CUENTA' | translate }}</th>
+              <!-- La ubicación sustituye a la zona horaria, que repetía el mismo texto
+                   en todas las filas sin distinguir un negocio de otro. -->
+              <th scope="col">{{ 'CUENTAS.UBICACION' | translate }}</th>
+              <th scope="col">{{ 'CUENTAS.CONTACTO' | translate }}</th>
+              <th scope="col">{{ 'COMUN.ESTADO' | translate }}</th>
+              <th scope="col" class="tabla__acciones-columna">
+                <span class="visualmente-oculto">{{ 'COMUN.ACCIONES' | translate }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cuenta of items(); track cuenta.id) {
+              <tr
+                class="tabla__fila"
+                tabindex="0"
+                data-fila-negocio
+                (click)="renombrar(cuenta, $event)"
+                (keydown.enter)="renombrar(cuenta)"
+              >
+                <th scope="row" class="tabla__nombre celda-nombre">
+                  <!-- La flexbox va en un div y no en la celda: una celda con
+                       `display: flex` deja de ser celda y desalinea la fila. -->
+                  <div class="negocio">
+                    <span class="recorte" [title]="cuenta.nombre">{{ cuenta.nombre }}</span>
+                    @if (esActiva(cuenta)) {
+                      <span class="crm-badge crm-badge--info negocio__en-uso">{{ 'CUENTAS.EN_USO' | translate }}</span>
+                    }
+                  </div>
+                </th>
+                <td class="celda-ubicacion">
+                  @if (ubicacion(cuenta)) {
+                    {{ ubicacion(cuenta) }}
+                  } @else {
+                    <span class="sin-dato">{{ 'CUENTAS.SIN_UBICACION' | translate }}</span>
+                  }
+                </td>
+                <td class="celda-telefono">
+                  @if (cuenta.telefono) {
+                    <span class="crm-cifra recorte" [title]="cuenta.telefono">{{ cuenta.telefono }}</span>
+                  } @else {
+                    <span class="sin-dato">{{ 'CUENTAS.SIN_CONTACTO' | translate }}</span>
+                  }
+                </td>
+                <td class="celda-estado">
+                  <app-badge-estado
+                    [estado]="cuenta.estado"
+                    [etiqueta]="(cuenta.estado === 'activa' ? 'CUENTAS.ACTIVA' : 'CUENTAS.ARCHIVADA') | translate"
+                  />
+                </td>
+                <td class="tabla__acciones celda-acciones">
+                  <!-- Primero la acción con texto («Trabajar aquí» o «Reactivar»,
+                       nunca las dos), luego los iconos: así los iconos quedan
+                       en la misma columna en todas las filas. -->
+                  <div class="acciones">
+                    @if (!esActiva(cuenta) && cuenta.estado === 'activa') {
+                      <button
+                        matButton="outlined"
+                        type="button"
+                        class="accion-texto"
+                        data-trabajar-aqui
+                        (click)="usar(cuenta, $event)"
+                      >
+                        {{ 'CUENTAS.TRABAJAR_AQUI' | translate }}
+                      </button>
+                    }
+                    @if (puedeArchivar && cuenta.estado !== 'activa') {
+                      <button
+                        matButton
+                        type="button"
+                        class="accion-texto"
+                        data-reactivar
+                        (click)="reactivar(cuenta, $event)"
+                      >
+                        {{ 'CUENTAS.REACTIVAR' | translate }}
+                      </button>
+                    }
+                    @if (puedeEditar) {
+                      <button
+                        matIconButton
+                        type="button"
+                        class="accion"
+                        data-editar
+                        [attr.aria-label]="'CUENTAS.RENOMBRAR' | translate"
+                        [matTooltip]="'CUENTAS.RENOMBRAR_TOOLTIP' | translate"
+                        (click)="renombrar(cuenta, $event)"
+                      >
+                        <app-icono nombre="editar" [tamanoIcono]="18" />
+                      </button>
+                    }
+                    @if (puedeArchivar && cuenta.estado === 'activa') {
+                      <button
+                        matIconButton
+                        type="button"
+                        class="accion"
+                        data-archivar
+                        [attr.aria-label]="'CUENTAS.ARCHIVAR' | translate"
+                        [matTooltip]="'CUENTAS.ARCHIVAR_TOOLTIP' | translate"
+                        (click)="archivar(cuenta, $event)"
+                      >
+                        <app-icono nombre="documento" [tamanoIcono]="18" />
+                      </button>
+                    }
+                    @if (puedeEliminar) {
+                      <button
+                        matIconButton
+                        type="button"
+                        class="accion accion--eliminar"
+                        data-eliminar
+                        [attr.aria-label]="'APP.ELIMINAR' | translate"
+                        [matTooltip]="'CUENTAS.ELIMINAR_TOOLTIP' | translate"
+                        (click)="eliminar(cuenta, $event)"
+                      >
+                        <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="tabla-caja__pie crm-cifra" data-conteo>{{ 'CUENTAS.CONTEO' | translate: { n: items().length } }}</p>
+    }
+  </section>
+</div>

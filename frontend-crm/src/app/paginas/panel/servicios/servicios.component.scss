@@ -1,0 +1,466 @@
+// Campo de formulario del CRM (estándar). Se toma el de Leads
+// en vez de copiarlo: es un solo archivo hasta que exista la clase global de
+// campo (TABLERO F4-T02), y entonces se cambia este `@use` y nada más.
+@use '../leads/campo';
+
+// Servicios (rediseño).
+//
+// - Todo se acomoda al ancho del contenido, no al de la ventana (container
+//   query): con el sidebar abierto, un 1366 deja ~1030px útiles; plegado, ~1270.
+// - Filtros en dos filas: los campos (rejilla que reparte el ancho) y los
+//   estados con «Quitar filtros» a la derecha, como en Leads.
+// - Tabla en pantallas anchas; por debajo de 48rem cada fila es una tarjeta,
+//   para no desplazar de lado a 390 px.
+
+.servicios {
+  container: servicios / inline-size;
+}
+
+// Contenido de un botón con icono y texto («Nuevo servicio», «Quitar
+// filtros»). `matButton` mete lo que recibe en su propia etiqueta interna y el
+// icono (`app-icono`) es un elemento en línea: sin esta envoltura se apoya en
+// la línea base del texto y queda unos píxeles más arriba. Mismo patrón que
+// `.boton` de Leads y de «Mi cuenta».
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2); // 8px entre icono y texto
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Filtros ──────────────────────────────────────────────────────────────
+
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  margin-bottom: var(--crm-e5);
+}
+
+// Hay entre uno y tres campos (categoría y asesoría solo si separan algo). La rejilla es la compartida
+// (`crm-form-rejilla--filtros`): las columnas sin campo se pliegan y, aunque una etiqueta salte de línea, las cajas
+// siguen a la misma altura (F7).
+.filtros__campos {
+  gap: var(--crm-e4);
+}
+
+// El buscador es el que más se usa: desde 40rem vale por dos columnas. Antes
+// no, porque con una sola columna `span 2` crearía una segunda que desborda.
+@container servicios (min-width: 40rem) {
+  .campo--buscar {
+    grid-column: span 2;
+  }
+}
+
+// Un filtro con valor se distingue sin abrirlo: borde y fondo del acento.
+.campo--activo .campo__caja {
+  border-color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+}
+
+.campo--activo .campo__etiqueta,
+.campo--activo .campo__icono {
+  color: var(--crm-acento-fuerte);
+}
+
+// Fila de los estados. «Quitar filtros» va siempre a la derecha (`margin-left:
+// auto`), también cuando baja a otra línea. El alto mínimo es el del botón
+// (40px): al escribir en el buscador aparece «Quitar filtros» y la lista no salta.
+.filtros__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e3);
+  min-height: 2.5rem;
+}
+
+.filtros__limpiar {
+  margin-left: auto;
+}
+
+.estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  box-sizing: border-box;
+  height: 2.25rem;
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  &--activo,
+  &--activo:hover {
+    background-color: var(--crm-acento-suave);
+    border-color: var(--crm-acento);
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+.estado__conteo {
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  text-align: center;
+  border-radius: var(--crm-radio-pildora);
+  background-color: var(--crm-borde-suave);
+
+  .estado--activo & {
+    background-color: var(--crm-superficie);
+  }
+}
+
+// ── Tabla ────────────────────────────────────────────────────────────────
+//
+// Pedido: que quepa en un portátil sin scroll horizontal. Con
+// `table-layout: fixed` las columnas cortas tienen ancho fijo y el Nombre se
+// queda con el resto; nada empuja la tabla más allá del 100 %. La tabla solo
+// se ve desde 48rem (768px; más estrecho pasa a tarjetas) y la suma de las
+// columnas fijas con precio y acciones es 37rem (592px), así que el Nombre
+// tiene al menos 11rem en el peor caso y ~28rem a 1366 con el menú abierto.
+//
+// se quitó la columna Código (5rem). De ese ancho, 1.5rem van a
+// Categoría (los nombres de categoría largos partían en dos líneas) y el
+// resto al Nombre, que es la columna flexible.
+//
+// Anchos (con 12px de relleno a cada lado ya incluidos):
+//   Nombre el resto · Categoría 9.5rem · Precio 7.5rem ·
+//   Asesoría 6.5rem · Estado 7rem · Acciones 2 × 40px + 24px = 6.5rem.
+.tabla--servicios {
+  --boton-icono: 2.5rem; // 40px: lo miden igual el botón y su columna
+
+  table-layout: fixed;
+  width: 100%;
+
+  .col-categoria {
+    width: 9.5rem;
+  }
+
+  .col-precio {
+    width: 9rem;
+  }
+
+  .col-asesoria {
+    width: 6.5rem;
+  }
+
+  .col-estado {
+    width: 7rem;
+  }
+
+  // La regla global da a esta cabecera un 1 %: aquí manda la columna.
+  // Precios, editar y eliminar.
+  // Precios, editar, desactivar y (si está desactivado) eliminar.
+  .col-acciones {
+    width: calc(4 * var(--boton-icono) + 2 * var(--crm-e3));
+  }
+
+  // Relleno más corto que el global (16px) para que quepan seis columnas.
+  thead th,
+  tbody td,
+  tbody th {
+    padding-inline: var(--crm-e3);
+  }
+
+  tbody td,
+  tbody th {
+    padding-block: var(--crm-e2);
+    font-size: 0.8125rem; // 13px
+    overflow: hidden;
+  }
+
+  // Cabeceras: «Precio de referencia» puede ir en dos líneas; una palabra que
+  // no cabe se corta con «…» en vez de ensanchar la columna.
+  thead th {
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // Estado y precio en una línea; si no caben, se cortan con «…».
+  .celda-estado,
+  .celda-precio {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  // Categoría y asesoría pueden partirse en dos líneas.
+  .celda-categoria,
+  .celda-asesoria {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .col-precio,
+  .celda-precio {
+    text-align: right;
+  }
+
+  // Botones de icono de 40px (mismo patrón que la tabla de Equipo): el de
+  // Material mide 48px y dos no cabrían en la columna. El área táctil de
+  // 48px es absoluta y no ocupa sitio.
+  .celda-acciones button {
+    --mdc-icon-button-state-layer-size: var(--boton-icono);
+    --mat-icon-button-state-layer-size: var(--boton-icono);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--boton-icono);
+    height: var(--boton-icono);
+    padding: 0;
+  }
+}
+
+// Tabla en un portátil angosto (menos de 64rem de caja): sin la columna Asesoría, que se filtra arriba y se ve en la
+// ficha, para que el Nombre no se parta palabra por palabra.
+@container servicios (min-width: 48rem) and (max-width: 63.99rem) {
+  .tabla--servicios {
+    .col-asesoria,
+    .celda-asesoria {
+      display: none;
+    }
+  }
+}
+
+// El nombre puede partirse en dos líneas; una palabra muy larga se corta
+// dentro de la celda en vez de ensanchar la tabla.
+.servicio__nombre {
+  display: block;
+  font-weight: 600;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+// La descripción pública en una línea, cortada con «…»; el texto completo va
+// en el `title` y en el formulario.
+.servicio__descripcion {
+  display: -webkit-box;
+  margin-top: 0.125rem;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--crm-texto-tenue);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+// ── Tarjetas (anchos estrechos) ──────────────────────────────────────────
+//
+// Por debajo de 48rem la tabla obligaba a desplazar de lado. Cada fila pasa a
+// ser una tarjeta con rejilla de áreas:
+//   nombre y descripción ······ estado
+//   categoría / precio / asesoría (con su rótulo, que sale de `data-etiqueta`)
+//   ··············· acciones
+@container servicios (max-width: 47.99rem) {
+  .tabla--servicios {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    .tabla__fila {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      // Las acciones en su propio renglón: con cuatro botones al lado del nombre, el nombre se partía en letras.
+      grid-template-areas:
+        'nombre estado'
+        'categoria categoria'
+        'precio precio'
+        'asesoria asesoria'
+        'acciones acciones';
+      align-items: center;
+      gap: var(--crm-e1) var(--crm-e3);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    tbody td,
+    tbody th {
+      padding: 0;
+      border-bottom: none;
+    }
+
+    .celda-estado {
+      grid-area: estado;
+      justify-self: end;
+      align-self: start;
+    }
+
+    .celda-nombre {
+      grid-area: nombre;
+      padding-bottom: var(--crm-e1);
+    }
+
+    .celda-categoria {
+      grid-area: categoria;
+    }
+
+    .celda-precio {
+      grid-area: precio;
+      text-align: left;
+    }
+
+    .celda-asesoria {
+      grid-area: asesoria;
+    }
+
+    .celda-acciones {
+      grid-area: acciones;
+      justify-self: end;
+    }
+
+    // Sin cabecera, cada dato lleva su rótulo delante.
+    [data-etiqueta] {
+      display: flex;
+      gap: var(--crm-e2);
+      min-width: 0;
+      font-size: 0.8125rem;
+      white-space: normal;
+
+      &::before {
+        content: attr(data-etiqueta);
+        // el rótulo cede y salta de línea; fijo en 9,5rem no dejaba
+        // sitio al valor junto a los botones en 360 px y lo cortaba.
+        flex: 0 1 9.5rem;
+        min-width: 0;
+        font-weight: 600;
+        color: var(--crm-texto-tenue);
+      }
+    }
+
+    // En la tarjeta hay sitio para dos líneas de descripción.
+    .servicio__descripcion {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+  }
+}
+
+// «Servicio de alto valor» (scoring). Nunca se le muestra al cliente.
+.servicio__alto-valor {
+  align-self: flex-start;
+  padding: 0.0625rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  border: 1px solid var(--crm-borde-fuerte);
+  font-size: 0.6875rem;
+  color: var(--crm-texto-suave);
+}
+
+// «Sin precio · Ponerlo»: lo que falta por completar se ve y se completa con un clic (abre «Precios y condiciones»).
+.precio-faltante {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+    border-radius: 0.25rem;
+  }
+
+  &--quieto {
+    cursor: default;
+  }
+}
+
+.precio-faltante__accion {
+  color: var(--crm-acento);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+// Debajo del precio de la asesoría: un solo dato con la IA.
+.precio-nota {
+  display: block;
+  font-size: 0.75rem;
+  white-space: normal;
+  color: var(--crm-texto-suave);
+}
+
+.estado--sin-precio {
+  border-style: solid;
+}
+
+// «Renombrar o unir con otra», debajo del filtro de categoría.
+.campo__enlace {
+  align-self: flex-start;
+  margin-top: var(--crm-e1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+    border-radius: 0.25rem;
+  }
+}
+
+.accion-vacia {
+  display: inline-block;
+  width: var(--boton-icono, 2.5rem);
+  height: 1px;
+}
+
+// En tarjeta no hay columnas que alinear: sin el hueco de «Eliminar».
+@container servicios (max-width: 47.99rem) {
+  .accion-vacia {
+    display: none;
+  }
+}

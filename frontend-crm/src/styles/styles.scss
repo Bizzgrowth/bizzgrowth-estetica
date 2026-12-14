@@ -1,0 +1,359 @@
+@use 'settings/colors' as *;
+@use 'settings/overrride' as *;
+@use 'settings/reset' as *;
+@use 'settings/spacings' as *;
+@use 'settings/triumph' as *;
+@use 'settings/typography' as *;
+@use 'settings/effects' as *;
+@use 'settings/buttons' as *;
+@use 'settings/icons' as *;
+@use 'settings/cards' as *;
+@use 'settings/sidebar' as *;
+@use 'settings/utils' as util;
+// Sistema visual del CRM (superficies, estados, radios, skeletons): una sola
+// fuente de verdad para lo que las pantallas usan como tokens.
+@use 'settings/crm' as *;
+// Tema de Material con el primario y la fuente del CRM (ver el archivo).
+@use 'settings/material';
+// «Inteligencia artificial» en el celular: tocables de 44 px, tablas como tarjetas (ver el archivo).
+@use 'settings/ia-celular';
+// El resto del panel en el celular: tocables de 44 px (ver el archivo).
+@use 'settings/celular';
+// Rejilla de campos y barra de acciones de los formularios (sin escalera; ver el archivo).
+@use 'settings/formularios';
+// Identidad de Aura Clínica Estética (fuentes locales, paleta cálida). Va al final.
+@use 'settings/aura';
+// Sin @import de Material Symbols: no se usa ni un solo `mat-icon` en el
+// panel —toda la iconografía es SVG propio— y ese @import bloqueaba el
+// primer render para descargar una fuente de iconos que nadie pinta.
+
+/* You can add global styles to this file, and also import other style files */
+
+// La app ocupa exactamente la ventana y el scroll vive dentro del contenido,
+// no en el documento: así no aparecen barras de scroll con la pantalla vacía.
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+html {
+  font-size: $base-font-size;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background-color: $core-neutral-variant-neutral-variant99;
+  color: $core-neutral-neutral30;
+}
+
+.container {
+  max-width: util.px-to-rem(1200px);
+  margin: 0 auto;
+  position: relative;
+  padding: 0 util.px-to-rem(16px);
+  width: 100%;
+}
+
+img.avatar {
+  border-radius: 100%;
+  display: flex;
+  width: util.px-to-rem(32px);
+  height: util.px-to-rem(32px);
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  object-fit: cover;
+}
+
+.initials-avatar {
+  width: util.px-to-rem(32px);
+  height: util.px-to-rem(32px);
+  border-radius: 50%;
+  background-color: $core-primary-primary50;
+  color: $textcolors-color-text-white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  @extend .body-large;
+}
+
+.highlight {
+  background-color: $core-primary-primary95;
+  color: $core-primary-primary50;
+  padding: 0 util.px-to-rem(4px);
+  border-radius: 4px;
+}
+
+.filled {
+  font-variation-settings: 'FILL' 1;
+}
+
+.sources {
+  background-color: $core-primary-primary95;
+  color: $core-primary-primary50;
+  padding: 0 util.px-to-rem(4px);
+  border-radius: 4px;
+  margin-left: util.px-to-rem(4px);
+  @extend .label-medium;
+}
+
+.mat-sort-header {
+  .mat-sort-header-arrow {
+    opacity: 0.3;
+  }
+
+  &:hover {
+    .mat-sort-header-arrow {
+      opacity: 0.8;
+    }
+  }
+}
+
+.expanded {
+  .mat-mdc-card-header-text {
+    display: none;
+  }
+
+  .mat-mdc-card-header {
+    justify-content: space-between;
+  }
+}
+
+.alert-generated-view {
+  margin-bottom: util.px-to-rem(32px);
+
+  .mdc-banner__surface .mat-icon {
+    width: util.px-to-rem(48px);
+    text-align: center;
+  }
+}
+
+.mat-icon.icon-s {
+  width: util.px-to-rem(16px);
+  height: util.px-to-rem(16px);
+  font-size: util.px-to-rem(16px);
+}
+
+::ng-deep .mat-mdc-form-field-infix {
+  display: flex !important;
+  align-items: center;
+}
+
+.w-100 {
+  width: 100%;
+}
+
+// El contenedor raíz de la app (`.principal-container`) se define solo en
+// app.component.scss. Aquí había una copia heredada de otra plantilla con
+// 16px de relleno lateral y `width: 100%`: corría toda la app 16px a la
+// derecha (franja blanca a la izquierda) y la desbordaba por la derecha.
+
+.cdk-overlay-container button:has(span:contains('Similar projects')) {
+  background-color: $core-primary-primary100 !important;
+}
+
+::ng-deep .btn-similar-projects,
+::ng-deep .btn-similar-projects:focus,
+::ng-deep .btn-similar-projects:hover,
+::ng-deep .btn-similar-projects:active {
+  background-color: $core-primary-primary100 !important;
+  box-shadow: none !important;
+}
+
+.mat-mdc-banner-label {
+  flex: 1;
+}
+
+.content-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.no-data-filters {
+  color: $core-neutral-variant-neutral-variant50;
+  padding: util.px-to-rem(5px) util.px-to-rem(15px);
+}
+.color-primary {
+  color: $core-primary-primary50;
+}
+
+app-sidebar-open-search {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+mat-divider.mat-divider {
+  border-top-color: #c7c7c9 !important;
+  border-right-color: #c7c7c9 !important;
+}
+
+*:focus-visible {
+  outline: none;
+}
+
+.custom-tooltip {
+  background-color: $core-neutral-neutral20;
+  color: $core-primary-primary100;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  max-width: 287px;
+  word-wrap: break-word;
+  line-height: 1.4;
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
+  &.tooltip-no-wrap {
+    white-space: normal;
+    max-width: 287px;
+  }
+}
+
+mark.search-text-highlight {
+  background: rgba(201, 164, 106, 0.35);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0;
+  font-weight: 700;
+  outline: none;
+  transition:
+    background 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+mark.search-text-highlight--active {
+  background: rgba(201, 164, 106, 0.35);
+  animation: highlightPulse 2s ease forwards;
+}
+
+@keyframes highlightPulse {
+  0% {
+    background: rgba(201, 164, 106, 0.35);
+    box-shadow: 0 0 0 4px rgb(176, 87, 122);
+  }
+  60% {
+    background: rgba(201, 164, 106, 0.35);
+    box-shadow: 0 0 0 2px rgb(176, 87, 122);
+  }
+  100% {
+    background: rgba(201, 164, 106, 0.35);
+    box-shadow: none;
+  }
+}
+mark.search-highlight,
+mark.text-highlight {
+  background-color: rgba(201, 164, 106, 0.35);
+  color: inherit;
+  padding: 0;
+  font-weight: inherit;
+}
+.gap-4{
+ gap: util.px-to-rem(4px);
+}
+
+// Menú del avatar (cerrar sesión): el gris de fondo de la plataforma, no el
+// blanco de los demás menús (pedido del usuario).
+.menu-usuario-panel {
+  --mat-menu-container-color: var(--crm-fondo);
+
+  &.mat-mdc-menu-panel {
+    background-color: var(--crm-fondo);
+  }
+}
+
+.query-mode-menu {
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - #{util.px-to-rem(24px)});
+  padding: util.px-to-rem(12px) !important;
+  border-radius: util.px-to-rem(10px);
+  box-sizing: border-box;
+  background-color: $backgrounds-color-surface;
+  --mat-menu-container-color: #{$backgrounds-color-surface};
+  box-shadow: 0 util.px-to-rem(2px) util.px-to-rem(6px) rgba(0, 0, 0, 0.15),
+    0 util.px-to-rem(1px) util.px-to-rem(2px) rgba(0, 0, 0, 0.3);
+
+  &.mat-mdc-menu-panel {
+    background-color: $backgrounds-color-surface !important;
+  }
+
+  .mat-mdc-menu-content {
+    display: flex;
+    flex-direction: column;
+    gap: util.px-to-rem(8px);
+    padding: 0 !important;
+  }
+
+    .query-mode-menu-item {
+      display: flex;
+      width: max-content !important;
+      min-width: util.px-to-rem(160px) !important;
+    flex: 0 0 auto;
+    height: util.px-to-rem(40px) !important;
+    min-height: util.px-to-rem(40px);
+    padding: 0 util.px-to-rem(8px) !important;
+    gap: util.px-to-rem(8px);
+    border: 1px solid transparent;
+    border-radius: util.px-to-rem(10px);
+    background-color: $core-neutral-variant-neutral-variant99;
+    box-sizing: border-box;
+    white-space: nowrap;
+
+    .query-mode-menu-icon-container {
+      display: flex;
+      width: util.px-to-rem(20px);
+      height: util.px-to-rem(20px);
+      justify-content: center;
+      align-items: center;
+      gap: util.px-to-rem(10px);
+      flex-shrink: 0;
+      border-radius: util.px-to-rem(4px);
+      background-color: $core-secondary-secondary90;
+    }
+
+    .query-mode-menu-icon {
+      display: flex;
+      width: util.px-to-rem(16px);
+      height: util.px-to-rem(16px);
+      align-items: flex-start;
+      flex-shrink: 0;
+      font-size: util.px-to-rem(16px);
+      object-fit: contain;
+    }
+
+    .mat-mdc-menu-item-text,
+    > span:not(.query-mode-menu-icon-container) {
+      @extend .label-medium-semibold;
+      display: flex;
+      gap:  util.px-to-rem(8px);
+      flex: 0 0 auto;
+      width: max-content;
+      white-space: nowrap;
+      line-height: 1.25rem;
+    }
+
+    &.mat-mdc-menu-item:not([disabled]):hover,
+    &.mat-mdc-menu-item:focus-visible {
+      background-color: $core-tertiary-tertiary99;
+    }
+
+    &--curated {
+      border-color: $core-tertiary-tertiary90;
+      color: $core-tertiary-tertiary30;
+
+      .query-mode-menu-icon-container {
+        background-color: $core-tertiary-tertiary90;
+      }
+    }
+
+    &--default {
+      border-color: $core-secondary-secondary80;
+      color: $core-secondary-secondary30;
+    }
+  }
+}

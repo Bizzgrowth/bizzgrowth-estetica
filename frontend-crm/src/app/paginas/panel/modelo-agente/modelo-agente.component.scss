@@ -1,0 +1,571 @@
+// «Modelo y protección». Los campos siguen el estándar nuevo del CRM (etiqueta
+// fija arriba, caja blanca de alto fijo y halo en foco; ver `.campo*` en
+// entrar.component.scss). Van locales porque ese estándar aún no es global.
+// Cada token del campo lleva su respaldo: si la hoja global no lo trae todavía,
+// el campo se ve como el resto del panel en vez de quedarse sin borde.
+
+:host {
+  display: block;
+  color: var(--crm-texto);
+  font-size: 0.875rem;
+}
+
+.ma {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  // como el resto de «Inteligencia artificial» (antes 60rem: en 1920 px quedaba un tercio vacío). Los
+  // párrafos sueltos se quedan en una medida de lectura.
+  max-width: var(--crm-ancho-pagina);
+  min-width: 0;
+  // La página mide su propio ancho para decidir si las tarjetas van en dos columnas o en una.
+  container: ma / inline-size;
+
+  > .ma-suave {
+    max-inline-size: var(--crm-ancho-lectura);
+  }
+}
+
+.ma-suave {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// Solo para lectores de pantalla (anuncio al reordenar).
+.ma-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// ── Bandas de aviso ─────────────────────────────────────────────
+
+.ma-banda {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+
+  app-icono {
+    margin-top: 0.125rem;
+  }
+}
+
+.ma-banda--info {
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+}
+
+.ma-banda--aviso {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-texto);
+}
+
+.ma-banda--error {
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+}
+
+.ma-detalles {
+  margin: var(--crm-e1) 0 0;
+  padding-left: var(--crm-e4);
+}
+
+// ── Secciones ───────────────────────────────────────────────────
+
+// Columnas que fluyen: cada columna apila sus tarjetas por su cuenta, sin alinearse en filas con la otra, así una
+// tarjeta alta nunca deja un hueco en blanco al lado. Con poco ancho, una sola columna.
+.ma-columnas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+.ma-columna {
+  display: flex;
+  flex: 1 1 24rem;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+// Con una sola columna, las tarjetas van en el orden de lectura: los servicios, después el reparto (o la continuidad
+// tras el traspaso) y al final los límites, en vez de columna izquierda entera y luego la derecha.
+@container ma (max-width: 49rem) {
+  .ma-columnas {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .ma-columna {
+    display: contents;
+  }
+
+  // Cada tarjeta mide lo que su contenido: sin alto sobrante abajo.
+  .ma-columnas .ma-seccion {
+    flex: none;
+  }
+
+  .ma-seccion--abuso {
+    order: 1;
+  }
+}
+
+// Dos números cortos lado a lado (la espera y la pausa) mientras quepan; miden lo mismo, así que no dejan huecos.
+.ma-pares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e4);
+  align-items: start;
+}
+
+.ma-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e5);
+  min-width: 0;
+}
+
+.ma-seccion__cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+}
+
+.ma-seccion__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo, var(--crm-texto));
+}
+
+// ── Campo (estándar nuevo, local) ───────────────────────────────
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 28rem;
+}
+
+.campo__etiqueta {
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem; // 13px
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--crm-campo-etiqueta, var(--crm-texto));
+}
+
+.campo__caja {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  box-sizing: border-box;
+  height: var(--crm-campo-alto, 2.75rem);
+  padding: 0 0.875rem;
+  background-color: #fff;
+  border: 1px solid var(--crm-campo-borde, var(--crm-borde));
+  border-radius: var(--crm-campo-radio, var(--crm-radio-m));
+  transition:
+    border-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo, 0 0 0 4px rgba(176, 87, 122, 0.14));
+  }
+
+  // Deshabilitado (solo lectura): se lee, pero no invita a escribir.
+  &:has(:disabled) {
+    background-color: var(--crm-superficie-tenue);
+  }
+}
+
+.campo__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9375rem; // 15px
+  color: var(--crm-texto-titulo, var(--crm-texto));
+
+  &::placeholder {
+    color: var(--crm-campo-icono, var(--crm-texto-tenue));
+    opacity: 1;
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--crm-texto-suave);
+  }
+}
+
+select.campo__input {
+  cursor: pointer;
+}
+
+.campo__unidad {
+  flex: none;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+// Etiqueta con su ayuda «i» al lado (la ayuda nunca va dentro del <label>).
+.ma-etiqueta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.campo__pista,
+.campo__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.campo__pista {
+  color: var(--crm-texto-suave);
+}
+
+.campo__error {
+  color: var(--crm-error);
+}
+
+.campo--error .campo__caja {
+  border-color: var(--crm-error);
+}
+
+// ── Respaldo ────────────────────────────────────────────────────
+
+.ma-respaldo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  max-width: 28rem;
+}
+
+.ma-respaldo__vacio {
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.ma-respaldo__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ma-respaldo__fila {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  min-height: 2.75rem;
+  padding: var(--crm-e1) var(--crm-e2) var(--crm-e1) var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+}
+
+.ma-respaldo__puesto {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--crm-acento-suave);
+  color: var(--crm-acento);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ma-respaldo__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ma-respaldo__acciones {
+  display: flex;
+  flex: none;
+  gap: var(--crm-e1);
+}
+
+.ma-respaldo__agregar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+// ── Interruptores de tres estados ───────────────────────────────
+
+.ma-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ma-segmentos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0.25rem;
+  border: 1px solid var(--crm-campo-borde, var(--crm-borde));
+  border-radius: var(--crm-campo-radio, var(--crm-radio-m));
+  background: #fff;
+}
+
+.ma-segmento {
+  position: relative;
+  display: inline-flex;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  // El nombre de la opción; la etiqueta corta de al lado («sin clave») no se pinta como otra opción.
+  span:not(.ma-chip) {
+    padding: 0.5rem 0.875rem;
+    border-radius: calc(var(--crm-campo-radio, var(--crm-radio-m)) - 4px);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--crm-texto-suave);
+    transition:
+      background-color var(--crm-transicion),
+      color var(--crm-transicion);
+  }
+
+  input:checked + span {
+    background: var(--crm-acento);
+    color: var(--crm-texto-inverso);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  input:disabled {
+    cursor: default;
+  }
+
+  .ma-chip {
+    align-self: center;
+    margin-inline-end: 0.5rem;
+  }
+
+  input:disabled:not(:checked) + span {
+    opacity: 0.6;
+  }
+}
+
+// ── Números de la protección ────────────────────────────────────
+
+// Con `crm-form-rejilla` (styles/settings/_formularios.scss): cada campo usa las filas de la rejilla, así las cajas
+// quedan a la misma altura aunque una etiqueta salte de línea.
+.ma-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--crm-e4);
+  align-items: start;
+
+  .campo {
+    max-width: none;
+  }
+}
+
+// ── Botones ─────────────────────────────────────────────────────
+
+.ma-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+.ma-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-height: 2.5rem;
+  padding: 0 var(--crm-e4);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.ma-boton--primario {
+  border-color: var(--crm-acento);
+  background: var(--crm-acento);
+  color: var(--crm-texto-inverso);
+}
+
+// Vuelve todo a lo predeterminado: se distingue de «Guardar» en rojo (confirma antes).
+.ma-boton--peligro {
+  border-color: var(--crm-error);
+  color: var(--crm-error);
+}
+
+.ma-boton--suave {
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e3);
+  border-style: solid;
+  font-size: 0.8125rem;
+}
+
+.ma-icono-boton {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--crm-superficie-hover);
+    color: var(--crm-texto);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+// La flecha de subir, girada: no hay icono propio de «bajar».
+.ma-icono-boton--abajo app-icono {
+  transform: rotate(180deg);
+}
+
+.ma-chip {
+  display: inline-block;
+  padding: 0 var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-neutro-fondo);
+  color: var(--crm-texto-suave);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.ma-chip--aviso {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+
+// ── Carga ───────────────────────────────────────────────────────
+
+@media (max-width: 37.5rem) {
+  .ma-seccion {
+    padding: var(--crm-e4);
+  }
+
+  .ma-acciones .ma-boton {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+// el modelo de cada proveedor de la lista, uno debajo del otro.
+.ma-modelos {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+// Migración 181: el porcentaje de cada servicio de la lista, en una rejilla que se acomoda al ancho.
+.ma-pesos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--crm-e3);
+  margin-top: var(--crm-e3);
+}
+
+// «Así va a funcionar»: la vista previa en palabras, antes de guardar.
+.ma-previa {
+  margin-top: var(--crm-e4);
+  padding: var(--crm-e3) var(--crm-e4);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  color: var(--crm-texto);
+}
+
+.ma-previa__titulo {
+  margin: 0 0 var(--crm-e1);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-info);
+}
+
+.ma-previa__lista {
+  margin: 0;
+  padding-left: var(--crm-e4);
+  display: grid;
+  gap: var(--crm-e1);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

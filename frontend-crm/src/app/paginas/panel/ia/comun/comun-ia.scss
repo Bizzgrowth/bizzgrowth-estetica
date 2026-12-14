@@ -1,0 +1,38 @@
+// Piezas comunes de la categoría IA: mismas reglas que las secciones.
+@use '../ia';
+
+// F7: una franja (día, desde, a, hasta, quitar) en columnas alineadas de fila a fila, con cajas del alto
+// normal y sin estirarse en pantallas anchas. En angosto (el ancho de la lista), el día arriba y las dos horas debajo.
+.ia-franjas {
+  container-type: inline-size;
+}
+
+.ia-franja {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) minmax(6.5rem, 9rem) auto minmax(6.5rem, 9rem) auto;
+  justify-content: start;
+  align-items: center;
+}
+
+.ia-franja__dia,
+.ia-franja__hora {
+  min-width: 0;
+}
+
+@container (max-width: 30rem) {
+  .ia-franja {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  }
+
+  .ia-franja__dia {
+    grid-column: 1 / -1;
+  }
+}
+
+// con cambios sin guardar, el pie de edición se queda pegado abajo del área que se desplaza.
+:host(.ia-pie--fijo) {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: block;
+}

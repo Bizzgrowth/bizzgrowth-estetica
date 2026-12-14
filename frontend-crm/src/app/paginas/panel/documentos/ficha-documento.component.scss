@@ -1,0 +1,72 @@
+// Ficha de un documento: los datos en una rejilla fluida (una columna en el celular, varias cuando cabe).
+
+:host {
+  display: grid;
+  gap: var(--crm-e4);
+  align-content: start;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+.ficha {
+  container: ficha-documento / inline-size;
+  padding: var(--crm-e5);
+}
+
+.ficha__datos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4) var(--crm-e5);
+  margin: 0;
+}
+
+@container ficha-documento (min-width: 36rem) {
+  .ficha__datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container ficha-documento (min-width: 60rem) {
+  .ficha__datos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ficha__dato {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--crm-texto-titulo);
+    overflow-wrap: anywhere;
+  }
+
+  &--ancho {
+    grid-column: 1 / -1;
+
+    dd {
+      white-space: pre-line;
+    }
+  }
+}

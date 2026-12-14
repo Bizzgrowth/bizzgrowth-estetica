@@ -1,0 +1,85 @@
+@if (visible) {
+  <app-fila-conector
+    clave="mercadopago"
+    titulo="Mercado Pago"
+    [estado]="vista()?.estado ?? null"
+    [resumen]="vista()?.resumen ?? ''"
+    [resultado]="vista()?.ultimaPrueba ?? null"
+    [cargando]="!vista() && !error()"
+    [error]="error()"
+    [probando]="probando()"
+    [pasos]="PASOS"
+    [puedeProbar]="editable && !!vista()?.datos?.tokenGuardado"
+    [configurable]="true"
+    [textoAbrir]="vista()?.datos?.tokenGuardado ? 'Editar' : 'Conectar'"
+    [(abierta)]="abierta"
+    (probar)="probar()"
+  >
+    <app-icono logo nombre="documento" [tamanoIcono]="22" />
+    @if (vista(); as v) {
+      <app-interruptor
+        cabecera
+        etiqueta="Cobros por Mercado Pago"
+        [encendido]="v.encendido"
+        [deshabilitado]="!editable || guardando() || (!v.encendido && !!razonApagada())"
+        [razon]="editable ? razonApagada() : ''"
+        (cambiar)="cambiarEncendido($event)"
+      />
+    }
+
+    <div panel>
+      @if (vista(); as v) {
+        <form class="formulario" novalidate (submit)="$event.preventDefault(); guardar()">
+          <app-campo-secreto
+            id="mp-token"
+            etiqueta="Clave de acceso (Access Token)"
+            campo="accessToken"
+            genero="o"
+            placeholder="APP_USR-…"
+            [ayuda]="AYUDAS.mercadoPagoToken"
+            [guardada]="v.datos.tokenGuardado"
+            [huella]="v.datos.huellaToken"
+            [deshabilitado]="!editable"
+            [error]="token().trim() && !tokenNormalizado() ? 'Pega la clave de acceso (Access Token) completa, tal como la muestra Mercado Pago.' : ''"
+            [(valor)]="token"
+          />
+          <app-campo-secreto
+            id="mp-clave-avisos"
+            etiqueta="Clave secreta de los avisos"
+            campo="claveAvisos"
+            [ayuda]="AYUDAS.mercadoPagoClaveAvisos"
+            [guardada]="v.datos.claveAvisosGuardada"
+            [huella]="v.datos.huellaClaveAvisos"
+            [deshabilitado]="!editable"
+            [error]="claveAvisos().trim() && !claveNormalizada() ? 'Pega la clave completa, sin espacios.' : ''"
+            [(valor)]="claveAvisos"
+          />
+          <div class="mp-avisos campo--ancho" data-prueba="mp-avisos">
+            <div class="campo__cabeza">
+              <span class="campo__etiqueta">Dirección de avisos</span>
+              <app-ayuda tema="la dirección de avisos" [texto]="AYUDAS.mercadoPagoDireccion" />
+            </div>
+            <div class="mp-copiar">
+              <code class="mp-copiar__valor" data-prueba="mp-direccion">{{ v.datos.direccionAvisos ?? 'Sin dirección: falta configurar la dirección web del CRM. Eso lo hacemos nosotros.' }}</code>
+              @if (v.datos.direccionAvisos; as d) {
+                <button matButton="outlined" type="button" data-prueba="mp-copiar" (click)="copiar(d)">Copiar</button>
+              }
+            </div>
+          </div>
+          @if (editable && pideCodigo()) {
+            <app-campo-codigo [(valor)]="codigoSegundoFactor" />
+          }
+          @if (editable) {
+            <div class="formulario__acciones">
+              @if (v.datos.tokenGuardado || v.datos.claveAvisosGuardada) {
+                <button matButton type="button" class="formulario__accion-aparte boton-peligro" data-prueba="mp-desconectar" [disabled]="guardando()" (click)="desconectar()">Desconectar</button>
+              }
+              <button matButton type="button" [disabled]="guardando()" (click)="cancelar()">Cancelar</button>
+              <button matButton="filled" type="submit" data-guardar [disabled]="!puedeGuardar()">{{ guardando() ? 'Guardando…' : 'Guardar y probar' }}</button>
+            </div>
+          }
+        </form>
+      }
+    </div>
+  </app-fila-conector>
+}

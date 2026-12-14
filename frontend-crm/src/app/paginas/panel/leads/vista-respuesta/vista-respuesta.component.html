@@ -1,0 +1,289 @@
+<!-- Vista «Por tiempo de respuesta» de Leads. La cabecera de la página es la
+     de Leads. Sin botón «Actualizar»: se refresca solo cada 60 s con la
+     pestaña visible (core/shared/datos/recurso.ts). -->
+<p class="intro" data-intro>
+  Cuántos leads hay por temperatura, cuánto llevan esperando y cuáles pasaron el plazo de primera respuesta.
+</p>
+
+<!-- Todo mide su propio ancho (container query): el sidebar abierto o plegado
+     cambia el espacio útil más que el tamaño de la ventana. -->
+<div class="leads-sla">
+  @if (datos(); as d) {
+    <!-- Filtros: las opciones salen de la API (asesoras y equipos que el rol
+         puede ver). Equipo solo se ve si hay equipos. -->
+    <section class="filtros" aria-label="Filtros por tiempo de respuesta" data-filtros>
+      <div class="filtros__campos crm-form-rejilla">
+        <div class="campo" [class.campo--activo]="filtroAsesora()">
+          <label class="campo__etiqueta" for="lsla-asesora">Asesora</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+            <app-selector [valor]="filtroAsesora()" id="lsla-asesora" class="campo__control campo__control--select" data-filtro-asesora (cambio)="filtrar('asesora', $event)">
+              <app-opcion value="">
+                {{ d.alcance === 'todo' ? 'Todas' : 'Mis leads y sin asignar' }}
+              </app-opcion>
+              <app-opcion [value]="sinAsignar">Sin asignar</app-opcion>
+              @for (a of d.opciones.asesoras; track a.id) {
+                <app-opcion [value]="a.id">{{ a.nombre }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+        @if (d.opciones.equipos.length > 0) {
+          <div class="campo" [class.campo--activo]="filtroEquipo()">
+            <label class="campo__etiqueta" for="lsla-equipo">Equipo</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="usuarios" [tamanoIcono]="18" />
+              <app-selector [valor]="filtroEquipo()" id="lsla-equipo" class="campo__control campo__control--select" data-filtro-equipo (cambio)="filtrar('equipo', $event)">
+                <app-opcion value="">Todos</app-opcion>
+                @for (eq of d.opciones.equipos; track eq.id) {
+                  <app-opcion [value]="eq.id">{{ eq.nombre }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        }
+      </div>
+      <!-- El tiempo de primera respuesta lo da la API (ajuste del negocio). -->
+      <p class="filtros__nota" data-minutos-respuesta>
+        <app-icono nombre="reloj" [tamanoIcono]="16" />
+        <span>Plazo de primera respuesta: <strong class="crm-cifra">{{ d.slaMinutos }} min</strong></span>
+      </p>
+    </section>
+  }
+
+  @if (panel.primeraCarga() && !datos()) {
+    <section class="crm-tarjeta">
+      <app-cargando-marca texto="Cargando los leads…" />
+    </section>
+  } @else if (panel.error() && !panel.tieneDatos()) {
+    <section class="crm-tarjeta">
+      <app-estado-vacio
+        icono="error"
+        variante="error"
+        titulo="No pudimos leer el panel de leads"
+        [descripcion]="panel.error() ?? ''"
+        textoAccion="Reintentar"
+        (accion)="panel.recargar()"
+      />
+    </section>
+  } @else if (datos(); as d) {
+    <div class="contenido" appAparecer>
+      @if (panel.error()) {
+        <!-- Falló el refresco de fondo: lo que se ve es lo último bueno. -->
+        <p class="aviso" role="status" data-refresco-fallido>
+          <app-icono nombre="alerta" [tamanoIcono]="18" />
+          <span>No pudimos actualizar el panel. Los datos son de las {{ horaDatos() }}.</span>
+        </p>
+      }
+      @if (d.truncado) {
+        <p class="aviso" data-truncado>
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>Los conteos son de los primeros {{ d.total }} leads abiertos, empezando por los que esperan primera respuesta.</span>
+        </p>
+      }
+
+      <!-- Resumen: por temperatura y carga por asesora, lado a lado si caben. -->
+      <div class="resumen">
+        <!-- Conteo por celda y antigüedad por temperatura -->
+        <section class="crm-tarjeta tabla-caja bloque" data-bloque="matriz" aria-labelledby="lsla-matriz">
+          <header class="bloque__cabecera">
+            <h2 class="bloque__titulo" id="lsla-matriz">Temperatura y tiempo de respuesta</h2>
+          </header>
+          <div class="tabla-envoltura">
+            <table class="tabla tabla--matriz">
+              <colgroup>
+                <col class="col-temperatura" />
+                @for (g of grupos; track g) {
+                  <col />
+                }
+                <col />
+                <col class="col-dias" />
+                <col class="col-dias" />
+                <col />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Temperatura</th>
+                  @for (g of grupos; track g) {
+                    <th scope="col" class="numero">{{ etiqueta[g] }}</th>
+                  }
+                  <th scope="col" class="numero">Total</th>
+                  <th scope="col" class="numero">Antigüedad media</th>
+                  <th scope="col" class="numero">El más antiguo</th>
+                  <th scope="col" class="numero">Sin contacto</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of d.porTemperatura; track t.nivel) {
+                  <tr [attr.data-temperatura]="t.nivel">
+                    <th scope="row" class="tabla__nombre">
+                      <span [class]="'nivel nivel--' + t.nivel">{{ claveNivel(t.nivel) | translate }}</span>
+                    </th>
+                    @for (g of grupos; track g) {
+                      <td class="numero crm-tabular" [attr.data-celda]="t.nivel + '-' + g" [class.numero--alerta]="g === 'vencido' && d.matriz[t.nivel][g] > 0">
+                        {{ d.matriz[t.nivel][g] }}
+                      </td>
+                    }
+                    <td class="numero crm-tabular" [attr.data-total]="t.nivel">{{ t.total }}</td>
+                    <td class="numero crm-tabular" [attr.data-dias-promedio]="t.nivel">{{ dias(t.diasPromedio) }}</td>
+                    <td class="numero crm-tabular" [attr.data-dias-maximo]="t.nivel">{{ dias(t.diasMaximo) }}</td>
+                    <td class="numero crm-tabular">{{ t.sinContacto }}</td>
+                  </tr>
+                }
+                <tr class="fila-total">
+                  <th scope="row">Total</th>
+                  @for (g of grupos; track g) {
+                    <td class="numero crm-tabular" [attr.data-total-grupo]="g">{{ totalesPorGrupo()[g] }}</td>
+                  }
+                  <td class="numero crm-tabular" data-total-general>{{ d.total }}</td>
+                  <td colspan="3"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Carga por asesora -->
+        <section class="crm-tarjeta tabla-caja bloque" data-bloque="carga" aria-labelledby="lsla-carga">
+          <header class="bloque__cabecera">
+            <h2 class="bloque__titulo" id="lsla-carga">Carga por asesora</h2>
+          </header>
+          @if (d.carga.length === 0) {
+            <p class="nota">No hay leads abiertos con estos filtros.</p>
+          } @else {
+            <div class="tabla-envoltura">
+              <table class="tabla tabla--carga">
+                <colgroup>
+                  <col />
+                  <col class="col-cifra" />
+                  <col class="col-cifra" />
+                  <col class="col-cifra" />
+                  <col class="col-cifra" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">Asesora</th>
+                    <th scope="col" class="numero">Leads</th>
+                    <th scope="col" class="numero">{{ etiqueta.vencido }}</th>
+                    <th scope="col" class="numero">Por vencer</th>
+                    <th scope="col" class="numero">{{ claveNivel('caliente') | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of d.carga; track c.asesora?.id ?? sinAsignar) {
+                    <tr [attr.data-carga]="c.asesora?.id ?? sinAsignar">
+                      <th scope="row" class="tabla__nombre">
+                        <span class="recorte" [title]="c.asesora?.nombre ?? 'Sin asignar'">{{ c.asesora?.nombre ?? 'Sin asignar' }}</span>
+                      </th>
+                      <td class="numero crm-tabular">{{ c.total }}</td>
+                      <td class="numero crm-tabular" [class.numero--alerta]="c.vencidos > 0">{{ c.vencidos }}</td>
+                      <td class="numero crm-tabular">{{ c.porVencer }}</td>
+                      <td class="numero crm-tabular">{{ c.calientes }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      </div>
+
+      <!-- Lista: lo vencido primero -->
+      @for (s of secciones(); track s.grupo) {
+        <section
+          class="crm-tarjeta tabla-caja bloque seccion"
+          [class.seccion--vencido]="s.grupo === 'vencido'"
+          [attr.data-seccion]="s.grupo"
+          [attr.aria-labelledby]="'lsla-' + s.grupo"
+        >
+          <header class="bloque__cabecera">
+            <h2 class="bloque__titulo" [id]="'lsla-' + s.grupo">
+              @if (s.grupo === 'vencido') {
+                <app-icono nombre="alerta" [tamanoIcono]="18" />
+              }
+              {{ etiqueta[s.grupo] }}
+              <span class="conteo crm-tabular">{{ s.filas.length }}</span>
+            </h2>
+            @if (s.grupo === 'a_tiempo' && s.filas.length > 0) {
+              <button matButton type="button" data-ver-a-tiempo (click)="verATiempo.set(!verATiempo())" [attr.aria-expanded]="verATiempo()">
+                {{ verATiempo() ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            }
+          </header>
+
+          @if (s.filas.length === 0) {
+            <p class="nota">{{ s.grupo === 'vencido' ? 'Ningún lead está fuera de plazo.' : 'Nada en esta sección.' }}</p>
+          } @else if (s.grupo !== 'a_tiempo' || verATiempo()) {
+            <div class="tabla-envoltura">
+              <table class="tabla tabla--leads">
+                <colgroup>
+                  <col class="col-lead" />
+                  <col class="col-temperatura" />
+                  <col class="col-sla" />
+                  <col class="col-tiempo" />
+                  <col class="col-tiempo" />
+                  <col class="col-asesora" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">Lead</th>
+                    <th scope="col">Temperatura</th>
+                    <th scope="col">Tiempo de respuesta</th>
+                    <th scope="col">Desde que entró</th>
+                    <th scope="col">Último contacto</th>
+                    <th scope="col">Asesora</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (f of s.filas; track f.leadId) {
+                    <!-- `data-etiqueta` da el rótulo de cada dato cuando la fila
+                         se ve como tarjeta (celular), donde no hay cabecera. -->
+                    <tr [attr.data-lead]="f.leadId" [class.fila--resaltada]="s.grupo === 'vencido'">
+                      <th scope="row" class="tabla__nombre celda-lead">
+                        <!-- La flexbox va en un div y no en la celda: una celda
+                             con `display: flex` deja de ser celda. -->
+                        <div class="lead">
+                          <!-- Abre la ficha sin salir de esta vista (Leads atiende `?ficha=`). -->
+                          <a
+                            class="lead__enlace"
+                            [routerLink]="['/panel/leads']"
+                            [queryParams]="{ vista: 'respuesta', ficha: f.leadId }"
+                            [title]="f.nombre"
+                            >{{ f.nombre }}</a
+                          >
+                          @if (f.esDemo) {
+                            <span class="demo" data-ejemplo>De ejemplo</span>
+                          }
+                        </div>
+                      </th>
+                      <td class="celda-temperatura"><span [class]="'nivel nivel--' + f.nivel">{{ claveNivel(f.nivel) | translate }}</span></td>
+                      <td class="celda-sla">
+                        <span [class]="'sla sla--' + f.sla" data-tiempo-respuesta>{{ etiqueta[f.sla] }}</span>
+                        @if (f.porcentajeSla !== null) {
+                          <span class="secundario crm-tabular" data-plazo>{{ plazo(f) }}</span>
+                        } @else {
+                          <span class="secundario">Respondido</span>
+                        }
+                      </td>
+                      <td class="celda-tiempo" data-etiqueta="Desde que entró" data-antiguedad>{{ antiguedad(f) }}</td>
+                      <td class="celda-tiempo" data-etiqueta="Último contacto" data-ultimo-contacto>{{ ultimoContacto(f) }}</td>
+                      <td class="celda-asesora" data-etiqueta="Asesora" data-asesora>{{ f.asesora?.nombre ?? 'Sin asignar' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+
+      <p class="nota-regla">
+        <app-icono nombre="informacion" [tamanoIcono]="16" />
+        <span>
+          La temperatura ordena la atención, nunca descarta a nadie: los leads fríos también cuentan.
+          «Último contacto» es lo más reciente entre la primera respuesta, la última llamada y el último mensaje de WhatsApp.
+        </span>
+      </p>
+    </div>
+  }
+</div>

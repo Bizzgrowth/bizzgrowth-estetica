@@ -1,0 +1,35 @@
+[
+  {
+    "id": "horario",
+    "descripcion": "Pregunta por el horario de atención.",
+    "momento_tipico": "informacion",
+    "frecuencia": {
+      "conversaciones": 0
+    },
+    "preguntas": [
+      "PR-001"
+    ]
+  },
+  {
+    "id": "ubicacion",
+    "descripcion": "Pregunta dónde queda el negocio.",
+    "momento_tipico": "informacion",
+    "frecuencia": {
+      "conversaciones": 0
+    },
+    "preguntas": [
+      "PR-002"
+    ]
+  },
+  {
+    "id": "quiere_agendar",
+    "descripcion": "Quiere reservar una cita.",
+    "momento_tipico": "informacion",
+    "frecuencia": {
+      "conversaciones": 0
+    },
+    "preguntas": [
+      "PR-003"
+    ]
+  }
+]

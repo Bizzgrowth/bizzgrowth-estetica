@@ -1,0 +1,414 @@
+@switch (estado()) {
+  @case ('cargando') {
+    <app-cargando-marca data-prueba="cargando" texto="Cargando los servicios…" />
+  }
+
+  @case ('sin_sesion') {
+    <!-- Mismo aspecto que `app-estado-vacio`, con dos acciones: entrar y «ya entré». -->
+    <section class="crm-tarjeta sc-estado" data-prueba="sin-sesion">
+      <span class="sc-estado__ilustracion"><app-icono nombre="persona" [tamanoIcono]="34" /></span>
+      <h2 class="sc-estado__titulo">Inicia sesión en el CRM para ver los servicios y sus claves</h2>
+      <p class="sc-estado__texto">Se abre en una pestaña nueva. Cuando entres, esta pestaña se carga sola.</p>
+      <div class="sc-acciones sc-acciones--centro">
+        <button matButton type="button" (click)="cargar()">Ya inicié sesión</button>
+        <button matButton="filled" type="button" data-prueba="entrar" (click)="entrar()">
+          <span class="boton">Iniciar sesión en el CRM <app-icono nombre="externo" [tamanoIcono]="16" /></span>
+        </button>
+      </div>
+    </section>
+  }
+
+  @case ('prohibido') {
+    <section class="crm-tarjeta sc-estado sc-estado--error" role="alert" data-prueba="prohibido">
+      <span class="sc-estado__ilustracion"><app-icono nombre="candado" [tamanoIcono]="34" /></span>
+      <h2 class="sc-estado__titulo">No puedes ver esta sección</h2>
+      <p class="sc-estado__texto" data-prueba="mensaje-prohibido">{{ mensajeError() }}</p>
+      @if (enChatwoot) {
+        <a matButton="outlined" href="/panel/ajustes" target="_blank" rel="noopener">
+          <span class="boton">Abrir Mi cuenta <app-icono nombre="externo" [tamanoIcono]="16" /></span>
+        </a>
+      } @else {
+        <a matButton="outlined" routerLink="/panel/ajustes" fragment="seguridad">Abrir Mi cuenta</a>
+      }
+    </section>
+  }
+
+  @case ('error') {
+    <section class="crm-tarjeta sc-estado sc-estado--error" role="alert" data-prueba="error">
+      <span class="sc-estado__ilustracion"><app-icono nombre="error" [tamanoIcono]="34" /></span>
+      <h2 class="sc-estado__titulo">No pudimos cargar los servicios</h2>
+      <p class="sc-estado__texto" data-prueba="mensaje-error">{{ mensajeError() }}</p>
+      <button matButton="filled" type="button" (click)="cargar()">
+        <span class="boton"><app-icono nombre="refrescar" [tamanoIcono]="16" />Reintentar</span>
+      </button>
+    </section>
+  }
+
+  @case ('lista') {
+    @if (vista(); as v) {
+      <!-- Fundido al llegar los datos; el refresco de fondo no lo repite. Sin botón
+           «Actualizar»: se refresca sola cada 60 s con la pestaña visible. -->
+      <div class="sc-contenido" appAparecer>
+        @if (sinActualizarDesde()) {
+          <p class="sc-banda sc-banda--aviso" role="status" data-prueba="sin-actualizar">
+            <app-icono nombre="alerta" [tamanoIcono]="18" />
+            <span>No pudimos actualizar los servicios. Lo que ves es de {{ hora(sinActualizarDesde()) }}.</span>
+          </p>
+        }
+        @if (aviso()) {
+          <p class="sc-banda sc-banda--exito" role="status" data-prueba="aviso">
+            <app-icono nombre="exito" [tamanoIcono]="18" />
+            <span>{{ aviso() }}</span>
+          </p>
+        }
+        @if (!v.formulario.habilitado) {
+          <p class="sc-banda sc-banda--aviso" data-prueba="formulario-apagado">
+            <app-icono nombre="alerta" [tamanoIcono]="18" />
+            <span>{{ v.formulario.motivo }}</span>
+          </p>
+        }
+        @if (v.aplicador.aviso) {
+          <p class="sc-banda sc-banda--aviso" data-prueba="aviso-aplicador">
+            <app-icono nombre="reloj" [tamanoIcono]="18" />
+            <span>{{ v.aplicador.aviso }}</span>
+          </p>
+        }
+
+        @if (sinCodigo(v)) {
+          <div class="sc-banda sc-banda--aviso sc-banda--accion" role="status" data-prueba="sin-codigo">
+            <app-icono nombre="candado" [tamanoIcono]="18" />
+            <span>
+              Para probar o cambiar una clave necesitas el código de seguridad: así, aunque alguien sepa tu contraseña, no puede
+              cambiar las claves. El estado y el saldo los ves igual.
+            </span>
+            @if (enChatwoot) {
+              <a matButton="filled" href="/panel/ajustes#seguridad" target="_blank" rel="noopener" data-prueba="activar-codigo">
+                <span class="boton">Activar el código <app-icono nombre="externo" [tamanoIcono]="16" /></span>
+              </a>
+            } @else {
+              <a matButton="filled" routerLink="/panel/ajustes" fragment="seguridad" data-prueba="activar-codigo">Activar el código</a>
+            }
+          </div>
+        }
+
+        <p class="sc-banda sc-banda--info" data-prueba="como-funciona">
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>
+            Cada servicio necesita su clave. Pega la clave, pulsa «Probar» para ver si sirve y guárdala: queda puesta sola en unos
+            {{ minutos() }} minutos. Si un servicio se queda sin crédito o falla, la IA sigue con el siguiente de la lista. El
+            principal, el respaldo y el reparto entre ellos se eligen en «Modelo y protección».
+          </span>
+        </p>
+
+        <!-- Una tarjeta por servicio: la lista la da la API. -->
+        <ul class="sc-proveedores">
+          @for (p of visibles(v); track p.id) {
+            @let est = estadoDe(p);
+            @let prueba = resultados()[p.id];
+            <li class="crm-tarjeta sc-proveedor" [attr.data-proveedor]="p.id" [class.sc-proveedor--abierto]="cambiando() === p.id">
+              <div class="sc-proveedor__cabeza">
+                <div class="sc-proveedor__texto">
+                  <div class="sc-proveedor__titulo">
+                    <h2 class="sc-proveedor__nombre">{{ p.nombre }}</h2>
+                    <app-badge-estado data-prueba="estado" [etiqueta]="insignia[est].etiqueta" [tonoBadge]="insignia[est].tono" />
+                  </div>
+                  <p class="sc-suave">{{ p.uso }}</p>
+                </div>
+                <div class="sc-acciones sc-acciones--fin">
+                  @if (p.clavePresente && p.permitidoPorLista !== false) {
+                    <button
+                      matButton="outlined"
+                      type="button"
+                      data-prueba="probar-puesta"
+                      [disabled]="probando() !== null || sinCodigo(v)"
+                      (click)="probarPuesta(p.id)"
+                    >
+                      <span class="boton">
+                        <app-icono nombre="exito" [tamanoIcono]="16" />
+                        {{ probando()?.proveedor === p.id && probando()?.que === 'clave_puesta' ? 'Probando…' : 'Probar' }}
+                      </span>
+                    </button>
+                  }
+                  <!-- Sin «Ir a pagar»: el saldo y su aviso van debajo, en los datos del proveedor. -->
+                  <button
+                    matButton="filled"
+                    type="button"
+                    data-prueba="cambiar"
+                    [disabled]="!v.formulario.habilitado || p.permitidoPorLista === false || sinCodigo(v)"
+                    [attr.aria-expanded]="cambiando() === p.id"
+                    (click)="abrirCambio(p.id)"
+                  >
+                    <span class="boton"><app-icono nombre="candado" [tamanoIcono]="16" />{{ p.clavePresente ? 'Cambiar clave' : 'Pegar clave' }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <dl class="sc-datos">
+                <div class="sc-dato">
+                  <dt>Clave puesta</dt>
+                  <dd data-prueba="clave-actual">{{ claveActual(p) }}</dd>
+                </div>
+                @if (muestraSaldo(p)) {
+                  <div class="sc-dato" [class.sc-dato--bajo]="bajoUmbral(p)">
+                    <dt>Saldo</dt>
+                    <dd data-prueba="saldo">
+                      @if (conSaldo(p)) {
+                        {{ textoSaldo(p) }}
+                        @if (p.saldo?.leidoEn; as leido) {
+                          <span class="sc-suave"> · leído a las {{ hora(leido) }}</span>
+                        }
+                      } @else {
+                        <span class="sc-suave">{{ sinCifra(p) }}</span>
+                      }
+                      @if (p.saldo?.paginaFacturacion; as pagina) {
+                        <a class="sc-enlace-saldo" [href]="pagina" target="_blank" rel="noopener noreferrer" data-prueba="pagina-facturacion">
+                          Ver en {{ p.nombre }} <app-icono nombre="externo" [tamanoIcono]="12" />
+                        </a>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+              @if (conSaldo(p)) {
+                <!-- «Avisarme cuando baje de X»: el aviso llega a «Avisos de la plataforma». -->
+                <div class="sc-umbral" data-prueba="umbral">
+                  <label class="sc-umbral__etiqueta" [for]="'sc-umbral-' + p.id">Avisarme cuando baje de</label>
+                  <span class="sc-umbral__caja">
+                    <input
+                      class="sc-umbral__campo"
+                      [id]="'sc-umbral-' + p.id"
+                      inputmode="decimal"
+                      placeholder="Sin aviso"
+                      [value]="umbralTexto(p)"
+                      (input)="escribirUmbral(p, $event)"
+                      (keydown.enter)="guardarUmbral(p)"
+                    />
+                    <span class="sc-umbral__unidad" aria-hidden="true">{{ moneda(p) }}</span>
+                  </span>
+                  @if (umbralCambiado(p)) {
+                    <button matButton="outlined" type="button" data-prueba="guardar-umbral" [disabled]="guardandoUmbral() !== null" (click)="guardarUmbral(p)">
+                      {{ guardandoUmbral() === p.id ? 'Guardando…' : 'Guardar aviso' }}
+                    </button>
+                  }
+                </div>
+                @if (errorUmbral()[p.id]; as e) {
+                  <p class="sc-error" role="alert" data-prueba="error-umbral">{{ e }}</p>
+                } @else if (guardadoEl(p); as guardado) {
+                  <p class="sc-suave" role="status" data-prueba="umbral-guardado">{{ guardado }}</p>
+                }
+                @if (sinDestinatarios(p) && (p.umbralAviso?.valor !== null || umbralCambiado(p))) {
+                  <p class="sc-error" role="alert" data-prueba="umbral-sin-destinatarios">
+                    Nadie recibirá este correo: la lista de «Avisos de la plataforma» está vacía. Se agregan correos en Conexiones, en «Copias y avisos».
+                  </p>
+                }
+                @if (bajoUmbral(p)) {
+                  <p class="sc-banda sc-banda--error" role="status" data-prueba="saldo-bajo">
+                    <app-icono nombre="alerta" [tamanoIcono]="16" />
+                    <span>El saldo ({{ textoSaldo(p) }}) ya está por debajo de tu aviso ({{ p.umbralAviso?.valor }} {{ moneda(p) }}). Recarga la cuenta de {{ p.nombre }} para que la IA no se quede sin crédito.</span>
+                  </p>
+                }
+              }
+              @if (cambiando() !== p.id && queHacer(p); as hacer) {
+                <p class="sc-banda" [class.sc-banda--aviso]="est !== 'sin_credito'" [class.sc-banda--error]="est === 'sin_credito'" data-prueba="que-hacer">
+                  <app-icono nombre="alerta" [tamanoIcono]="16" />
+                  <span>{{ hacer }}</span>
+                </p>
+              }
+              @if (p.enCurso; as curso) {
+                <p class="sc-banda sc-banda--aviso" data-prueba="en-curso">
+                  <app-badge-estado [etiqueta]="nombreEstado[curso.estado]" [tonoBadge]="tonoEstado(curso.estado)" />
+                  <span>
+                    La clave nueva terminada en …{{ curso.huella }}, guardada {{ hora(curso.solicitadaEn) }}.
+                    @if (curso.motivo) {
+                      {{ curso.motivo }}
+                    } @else {
+                      Queda puesta en unos {{ minutos() }} minutos; mientras tanto sigue la anterior.
+                    }
+                  </span>
+                </p>
+              }
+              @if (prueba && (prueba.que === 'clave_puesta' || cambiando() !== p.id)) {
+                <p
+                  class="sc-banda"
+                  [class.sc-banda--exito]="tonoResultado(prueba) === 'exito'"
+                  [class.sc-banda--aviso]="tonoResultado(prueba) === 'aviso'"
+                  [class.sc-banda--error]="tonoResultado(prueba) === 'error'"
+                  role="status"
+                  data-prueba="resultado-puesta"
+                >
+                  <app-icono [nombre]="tonoResultado(prueba) === 'exito' ? 'exito' : 'alerta'" [tamanoIcono]="16" />
+                  <span>{{ prueba.mensaje }}</span>
+                </p>
+              }
+
+              @if (cambiando() === p.id) {
+                <form #formulario class="sc-formulario" data-prueba="formulario" autocomplete="off" (submit)="enviar($event, p.id)">
+                  @if (p.pasos?.length) {
+                    <div class="sc-pasos" data-prueba="pasos">
+                      <p class="sc-pasos__titulo">Dónde se consigue la clave</p>
+                      <ol class="sc-pasos__lista">
+                        @for (paso of p.pasos; track paso) {
+                          <li>{{ paso }}</li>
+                        }
+                      </ol>
+                      @if (p.paginaClaves) {
+                        <a class="sc-pasos__enlace" [href]="p.paginaClaves" target="_blank" rel="noopener noreferrer" data-prueba="pagina-claves">
+                          Abrir la página de {{ p.nombre }} <app-icono nombre="externo" [tamanoIcono]="14" />
+                        </a>
+                      }
+                    </div>
+                  }
+                  <div class="sc-formulario__campos">
+                    <div class="campo sc-formulario__clave">
+                      <label class="campo__etiqueta" [for]="'sc-clave-' + p.id">Clave de {{ p.nombre }}</label>
+                      <div class="campo__caja">
+                        <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="18" />
+                        <input
+                          [id]="'sc-clave-' + p.id"
+                          class="campo__control"
+                          type="password"
+                          name="clave"
+                          data-prueba="clave"
+                          autocomplete="off"
+                          autocapitalize="off"
+                          spellcheck="false"
+                          maxlength="200"
+                          required
+                        />
+                      </div>
+                      <button
+                        matButton="outlined"
+                        type="button"
+                        class="sc-probar-nueva"
+                        data-prueba="probar-nueva"
+                        [disabled]="probando() !== null"
+                        (click)="probarNueva(formulario, p.id)"
+                      >
+                        {{ probando()?.proveedor === p.id && probando()?.que === 'clave_nueva' ? 'Probando…' : 'Probar esta clave' }}
+                      </button>
+                    </div>
+                    <div class="campo sc-formulario__codigo">
+                      <label class="campo__etiqueta" [for]="'sc-codigo-' + p.id">Código de seguridad</label>
+                      <div class="campo__caja">
+                        <input
+                          [id]="'sc-codigo-' + p.id"
+                          class="campo__control crm-cifra"
+                          type="text"
+                          name="codigo"
+                          data-prueba="codigo"
+                          inputmode="numeric"
+                          autocomplete="one-time-code"
+                          pattern="[0-9]{6}"
+                          maxlength="6"
+                          required
+                          [attr.aria-describedby]="'sc-codigo-pista-' + p.id"
+                        />
+                      </div>
+                      <p class="campo__pista" [id]="'sc-codigo-pista-' + p.id">Los 6 dígitos que muestra tu aplicación en este momento.</p>
+                    </div>
+                  </div>
+                  @if (prueba && prueba.que === 'clave_nueva') {
+                    <p
+                      class="sc-banda"
+                      [class.sc-banda--exito]="tonoResultado(prueba) === 'exito'"
+                      [class.sc-banda--aviso]="tonoResultado(prueba) === 'aviso'"
+                      [class.sc-banda--error]="tonoResultado(prueba) === 'error'"
+                      role="status"
+                      data-prueba="resultado-nueva"
+                    >
+                      <app-icono [nombre]="tonoResultado(prueba) === 'exito' ? 'exito' : 'alerta'" [tamanoIcono]="16" />
+                      <span>{{ prueba.mensaje }}</span>
+                    </p>
+                  }
+                  <p class="sc-formulario__ayuda">
+                    <app-icono nombre="candado" [tamanoIcono]="16" />
+                    <span>
+                      Se guarda cifrada: nadie puede volver a leerla y solo se ven sus 4 últimos caracteres. Antes de usarla se prueba
+                      con {{ p.nombre }}; si no funciona, no cambia nada. {{ efecto(p.id) }}
+                    </span>
+                  </p>
+                  @if (errorFormulario()) {
+                    <p class="sc-error" role="alert" data-prueba="error-formulario">
+                      <app-icono nombre="alerta" [tamanoIcono]="18" />
+                      <span>{{ errorFormulario() }}</span>
+                    </p>
+                  }
+                  <div class="sc-acciones sc-acciones--fin">
+                    <button matButton type="button" (click)="abrirCambio(p.id)">Cancelar</button>
+                    <button matButton="filled" type="submit" data-prueba="enviar" [disabled]="enviando()">
+                      {{ enviando() ? 'Guardando…' : 'Guardar clave' }}
+                    </button>
+                  </div>
+                </form>
+              }
+            </li>
+          }
+        </ul>
+
+        <p class="sc-banda sc-banda--info" data-prueba="fuera-de-alcance">
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>{{ v.fueraDeAlcance }}</span>
+        </p>
+
+        <section class="crm-tarjeta tabla-caja sc-historial" aria-labelledby="sc-historial-titulo">
+          <h2 class="sc-historial__titulo" id="sc-historial-titulo">Historial</h2>
+          @if (v.historial.length === 0) {
+            <p class="sc-historial__vacio" data-prueba="historial-vacio">Sin cambios de clave pedidos.</p>
+          } @else {
+            <div class="tabla-desplazable">
+              <!-- Anchos fijos: fecha, clave, estado y quién miden lo que su
+                   contenido necesita; servicio y detalle se reparten el resto. -->
+              <table class="tabla sc-tabla" data-prueba="historial">
+                <colgroup>
+                  <col class="col-pedida" />
+                  <col />
+                  <col class="col-clave" />
+                  <col class="col-estado" />
+                  <col class="col-quien" />
+                  <col />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">Pedida</th>
+                    <th scope="col">Servicio</th>
+                    <th scope="col">Clave</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Quién</th>
+                    <th scope="col">Detalle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (s of v.historial; track s.id) {
+                    <tr>
+                      <td class="celda-pedida crm-cifra">{{ hora(s.solicitadaEn) }}</td>
+                      <td class="celda-servicio">
+                        <span class="recorte sc-tabla__fuerte" [title]="nombreProveedor(s.proveedor)">{{ nombreProveedor(s.proveedor) }}</span>
+                      </td>
+                      <td class="celda-clave crm-cifra">…{{ s.huella }}</td>
+                      <td class="celda-estado">
+                        <app-badge-estado [etiqueta]="nombreEstado[s.estado]" [tonoBadge]="tonoEstado(s.estado)" />
+                      </td>
+                      <td class="celda-quien">
+                        <span class="recorte" [title]="s.solicitadaPor ?? ''">{{ s.solicitadaPor ?? '—' }}</span>
+                      </td>
+                      <td class="celda-detalle sc-suave">{{ s.motivo ?? '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        @if (v.aplicador.instalado) {
+          <p class="sc-pie" data-prueba="pie">
+            <span>
+              Las claves se revisaron por última vez {{ hora(v.aplicador.ultimaCorrida) }}
+              ({{ v.aplicador.resultado === 'ok' ? 'sin problemas' : 'con un problema: mira el historial' }}).
+            </span>
+          </p>
+        }
+      </div>
+    }
+  }
+}

@@ -1,0 +1,124 @@
+<header class="dt-cabecera" [style.--dt-color]="datos.etapa.color">
+  <div class="dt-cabecera__texto">
+    <p class="dt-cabecera__pipeline">{{ datos.pipeline.nombre }}</p>
+    <h2 class="dt-cabecera__titulo" mat-dialog-title>
+      <span class="dt-color" aria-hidden="true"></span>{{ datos.etapa.nombre }}
+    </h2>
+    @if (datos.personas !== null) {
+      <p class="dt-cabecera__personas crm-cifra" data-prueba="personas">{{ datos.personas }} {{ datos.personas === 1 ? 'persona' : 'personas' }} aquí ahora</p>
+    }
+  </div>
+  <button matIconButton type="button" class="accion" aria-label="Cerrar" data-prueba="cerrar" (click)="cerrar()">
+    <app-icono nombre="cerrar" [tamanoIcono]="20" />
+  </button>
+</header>
+
+<mat-dialog-content class="crm-scroll dt">
+  @if (fallo(); as mensaje) {
+    <p class="eq-aviso eq-aviso--error" role="alert" data-prueba="fallo">
+      <app-icono nombre="alerta" [tamanoIcono]="18" />
+      <span>{{ mensaje }}</span>
+      <button matButton type="button" class="eq-aviso__accion" (click)="cargar()">Reintentar</button>
+    </p>
+  } @else if (cargando()) {
+    <p class="dt-nota" role="status">Cargando las reglas de esta etapa…</p>
+  } @else {
+    <!-- ── Cómo llega alguien aquí ── -->
+    <section class="dt-bloque" aria-labelledby="dt-llega" data-prueba="como-llega">
+      <header class="dt-bloque__cabecera">
+        <h3 class="dt-bloque__titulo" id="dt-llega">Cómo llega alguien aquí</h3>
+        <button matButton="outlined" type="button" class="crm-boton-compacto" data-prueba="nueva-llega" (click)="nuevaQueLlega()">
+          <span class="boton"><app-icono nombre="mas" [tamanoIcono]="16" />Añadir regla</span>
+        </button>
+      </header>
+      <ul class="dt-lista">
+        @if (reglaAutomatica(); as auto) {
+          <li class="dt-item" data-prueba="llega-automatica">
+            <span class="dt-item__tipo">Colocación automática</span>
+            <span class="dt-item__frase">{{ auto.texto }}</span>
+            @if (apagado('pipeline_auto')) {
+              <span class="dt-item__aviso">Ahora está apagada: enciéndela en Automatizaciones.</span>
+            }
+          </li>
+        }
+        @for (r of llegan(); track r.id) {
+          <li class="dt-item" data-prueba="llega-regla" [class.dt-item--pausada]="!r.activo">
+            <span class="dt-item__tipo">Regla «{{ r.nombre }}»{{ r.activo ? '' : ' · pausada' }}</span>
+            <span class="dt-item__frase">{{ frase(r) }}</span>
+            <button matButton type="button" class="dt-item__editar crm-boton-compacto" [attr.aria-label]="'Cambiar la regla ' + r.nombre" (click)="editar(r)">Cambiar</button>
+          </li>
+        }
+        @for (r of llegaPorEtiqueta(); track r.id) {
+          <li class="dt-item" data-prueba="llega-etiqueta" [class.dt-item--pausada]="!r.activa">
+            <span class="dt-item__tipo">Por etiqueta{{ r.activa ? '' : ' · pausada' }}</span>
+            <span class="dt-item__frase">{{ fraseEtiqueta(r) }}</span>
+          </li>
+        }
+        <li class="dt-item dt-item--siempre">
+          <span class="dt-item__frase">Siempre se puede mover a mano: desde el tablero, desde su ficha o desde Chatwoot.</span>
+        </li>
+      </ul>
+      @if (etiquetaAbierta()) {
+        <form class="dt-etiqueta" data-prueba="form-etiqueta" (submit)="guardarEtiqueta($event)">
+          <div class="campo">
+            <label class="campo__etiqueta" for="dt-etiqueta">Cuando el equipo ponga en Chatwoot la etiqueta</label>
+            <div class="campo__caja">
+              <input id="dt-etiqueta" class="campo__control" maxlength="50" autocomplete="off" placeholder="abono-pagado" [value]="etiquetaNueva()" (input)="etiquetaNueva.set(valor($event))" />
+            </div>
+            <p class="campo__pista">La persona pasa a «{{ datos.etapa.nombre }}». Ejemplo: la asesora valida el comprobante y pone «abono-pagado».</p>
+          </div>
+          <div class="dt-etiqueta__botones">
+            <button matButton type="button" (click)="etiquetaAbierta.set(false)">Cancelar</button>
+            <button matButton="filled" type="submit" [disabled]="guardandoEtiqueta()">Guardar</button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" class="dt-enlace" data-prueba="abrir-etiqueta" (click)="etiquetaAbierta.set(true)">
+          <app-icono nombre="etiqueta" [tamanoIcono]="16" /><span>Que llegue aquí al poner una etiqueta en Chatwoot</span>
+        </button>
+      }
+    </section>
+
+    <!-- ── Qué pasa cuando llega ── -->
+    <section class="dt-bloque" aria-labelledby="dt-pasa" data-prueba="que-pasa">
+      <header class="dt-bloque__cabecera">
+        <h3 class="dt-bloque__titulo" id="dt-pasa">Qué pasa cuando llega</h3>
+        <div class="dt-bloque__botones">
+          <button matButton="outlined" type="button" class="crm-boton-compacto" data-prueba="acciones-llegar" (click)="accionesAlLlegar()">
+            <span class="boton"><app-icono nombre="mas" [tamanoIcono]="16" />Al llegar</span>
+          </button>
+          <button matButton="outlined" type="button" class="crm-boton-compacto" data-prueba="nueva-mientras" (click)="nuevaMientrasEsta()">
+            <span class="boton"><app-icono nombre="reloj" [tamanoIcono]="16" />Si lleva un tiempo</span>
+          </button>
+        </div>
+      </header>
+      <ul class="dt-lista">
+        @for (a of alLlegar(); track a.id) {
+          <li class="dt-item" data-prueba="al-llegar" [class.dt-item--pausada]="!a.activa">
+            <span class="dt-item__tipo">Al llegar{{ a.activa ? '' : ' · pausada' }}</span>
+            <span class="dt-item__frase">{{ a.nombre }} ({{ nombreTipo[a.tipo] | lowercase }}{{ a.etiqueta ? ': «' + a.etiqueta + '»' : '' }})</span>
+          </li>
+        }
+        @for (r of mientrasEsta(); track r.id) {
+          <li class="dt-item" data-prueba="mientras-regla" [class.dt-item--pausada]="!r.activo">
+            <span class="dt-item__tipo">Regla «{{ r.nombre }}»{{ r.activo ? '' : ' · pausada' }}</span>
+            <span class="dt-item__frase">{{ frase(r) }}</span>
+            <button matButton type="button" class="dt-item__editar crm-boton-compacto" [attr.aria-label]="'Cambiar la regla ' + r.nombre" (click)="editar(r)">Cambiar</button>
+          </li>
+        }
+        @if (alLlegar().length === 0 && mientrasEsta().length === 0) {
+          <li class="dt-item dt-item--vacio" data-prueba="nada-pasa">
+            <span class="dt-item__frase">Al llegar no pasa nada solo. Ejemplos: ponerle la etiqueta «asesoria», marcarla como cliente o, si lleva 3 días aquí, dejar una nota a la asesora.</span>
+          </li>
+        }
+      </ul>
+      @if ((alLlegar().length > 0 && apagado('acciones_etapa')) || (mientrasEsta().length > 0 && apagado('disparadores'))) {
+        <p class="dt-aviso" role="status">Hay automatizaciones apagadas: enciéndelas en Pipeline › Automatizaciones para que actúen.</p>
+      }
+    </section>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="dt-pie">
+  <button matButton="filled" type="button" data-prueba="listo" (click)="cerrar()">Listo</button>
+</mat-dialog-actions>

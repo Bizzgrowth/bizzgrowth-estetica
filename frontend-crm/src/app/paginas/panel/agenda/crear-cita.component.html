@@ -1,0 +1,193 @@
+<h2 mat-dialog-title class="titulo">{{ 'AGENDA.CREAR.TITULO' | translate }}</h2>
+
+<mat-dialog-content class="crm-scroll">
+  <!-- Campos del CRM con la etiqueta siempre visible arriba: con
+       las etiquetas flotantes de Material, los primeros campos no decían qué
+       eran. Ninguno depende solo de su texto de ejemplo. -->
+  <form [formGroup]="formulario" class="formulario" novalidate>
+    @if (errorGeneral()) {
+      <p class="formulario__error" role="alert" data-error-general>
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>{{ errorGeneral() }}</span>
+      </p>
+    }
+
+    <div class="campo">
+      <label class="campo__etiqueta" for="cita-cliente">{{ 'AGENDA.CREAR.CLIENTE' | translate }}</label>
+      <div class="campo__caja">
+        <app-icono class="campo__icono" nombre="buscar" [tamanoIcono]="18" />
+        <input
+          id="cita-cliente"
+          class="campo__control"
+          formControlName="busqueda"
+          data-cliente
+          [matAutocomplete]="listado"
+          (input)="alEscribir(formulario.controls.busqueda.value)"
+          [placeholder]="'CLIENTES.BUSCAR_PLACEHOLDER' | translate"
+          autocomplete="off"
+        />
+      </div>
+      <mat-autocomplete #listado="matAutocomplete">
+        @for (cliente of resultados(); track cliente.id) {
+          <mat-option [value]="nombre(cliente)" (onSelectionChange)="elegir(cliente)">
+            <span class="opcion">
+              <span class="opcion__nombre">{{ nombre(cliente) }}</span>
+              <span class="opcion__dato crm-cifra">
+                {{ telefono(cliente.telefono) }}
+                @if (cliente.documento) {
+                  · {{ cliente.documento }}
+                }
+              </span>
+            </span>
+          </mat-option>
+        }
+      </mat-autocomplete>
+      <p class="campo__pista">{{ 'AGENDA.CREAR.BUSCAR_AYUDA' | translate }}</p>
+    </div>
+
+    @if (faltaDocumento) {
+      <p class="aviso-cedula">
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>{{ 'AGENDA.CREAR.SIN_DOCUMENTO' | translate }}</span>
+      </p>
+    }
+
+    <div class="pareja crm-form-rejilla">
+      <div class="campo">
+        <label class="campo__etiqueta" for="cita-profesional">Profesional</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+          <app-selector id="cita-profesional" class="campo__control campo__control--select" formControlName="profesionalId" data-profesional>
+            <app-opcion value="" disabled>Elige un profesional</app-opcion>
+            @for (e of profesionales; track e.id) {
+              <app-opcion [value]="e.id">{{ e.nombre }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label class="campo__etiqueta" for="cita-fecha">Fecha</label>
+        <div class="campo__caja">
+          <input id="cita-fecha" class="campo__control crm-cifra" type="date" formControlName="fecha" data-fecha />
+        </div>
+      </div>
+    </div>
+
+    <!-- La duración sale de las dos horas. El paso del intervalo del profesional
+         solo guía las flechas: cualquier hora vale. -->
+    <div class="pareja crm-form-rejilla">
+      <div class="campo">
+        <label class="campo__etiqueta" for="cita-inicio">Hora de inicio</label>
+        <div class="campo__caja">
+          <input
+            id="cita-inicio"
+            class="campo__control crm-cifra"
+            type="time"
+            formControlName="horaInicio"
+            data-hora-inicio
+            [step]="intervalo() * 60"
+          />
+        </div>
+      </div>
+
+      <div class="campo">
+        <label class="campo__etiqueta" for="cita-fin">Hora de finalización</label>
+        <div class="campo__caja">
+          <input
+            id="cita-fin"
+            class="campo__control crm-cifra"
+            type="time"
+            formControlName="horaFin"
+            data-hora-fin
+            [step]="intervalo() * 60"
+          />
+        </div>
+      </div>
+    </div>
+    @if (duracionTexto()) {
+      <p class="duracion crm-cifra" data-duracion>Duración: {{ duracionTexto() }}</p>
+    }
+
+    @let c = comprobacion();
+    <!-- Libre pero fuera del horario del profesional o en un bloqueo: amarillo, nunca el verde de «Disponible». -->
+    <p
+      class="disponible"
+      [class]="'disponible disponible--' + (c.estado === 'cabe' && c.aviso ? 'cabe-con-aviso' : c.estado)"
+      [attr.data-comprobacion]="c.estado"
+      aria-live="polite"
+    >
+      @if (c.estado === 'comprobando') {
+        <mat-spinner diameter="16" />
+        <span>Comprobando el horario…</span>
+      } @else if (c.estado === 'cabe' && c.aviso) {
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span class="disponible__texto" data-aviso-bloqueo>
+          <strong class="crm-cifra">Libre de {{ hora(c.inicio) }} a {{ hora(c.fin) }}, con un aviso</strong>
+          <span>{{ c.aviso }}</span>
+        </span>
+      } @else if (c.estado === 'cabe') {
+        <app-icono nombre="exito" [tamanoIcono]="18" />
+        <strong class="crm-cifra">Disponible de {{ hora(c.inicio) }} a {{ hora(c.fin) }}</strong>
+      } @else if (c.estado === 'sin-comprobar') {
+        <app-icono nombre="informacion" [tamanoIcono]="18" />
+        <span>No pudimos comprobar el horario ahora; al agendar se valida igual.</span>
+      } @else {
+        <app-icono nombre="alerta" [tamanoIcono]="18" />
+        <span>{{ c.mensaje }}</span>
+      }
+    </p>
+
+    <div class="pareja crm-form-rejilla">
+      <div class="campo">
+        <label class="campo__etiqueta" for="cita-tipo">{{ 'AGENDA.CREAR.TIPO' | translate }}</label>
+        <div class="campo__caja">
+          <app-selector id="cita-tipo" class="campo__control campo__control--select" formControlName="tipo" data-tipo>
+            @for (tipo of tipos; track tipo.valor) {
+              <app-opcion [value]="tipo.valor">{{ tipo.etiqueta }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+        <p class="campo__pista">{{ 'AGENDA.CREAR.TIPO_AYUDA' | translate }}</p>
+      </div>
+
+      <div class="campo" [class.campo--error]="formulario.controls.motivo.invalid && formulario.controls.motivo.touched">
+        <label class="campo__etiqueta" for="cita-motivo">{{ 'AGENDA.CREAR.MOTIVO' | translate }}</label>
+        <div class="campo__caja">
+          <input
+            id="cita-motivo"
+            class="campo__control"
+            formControlName="motivo"
+            autocomplete="off"
+            data-motivo
+            [placeholder]="'AGENDA.CREAR.MOTIVO_PLACEHOLDER' | translate"
+          />
+        </div>
+        @if (formulario.controls.motivo.invalid && formulario.controls.motivo.touched) {
+          <p class="campo__error">{{ 'AGENDA.CREAR.MOTIVO_INVALIDO' | translate }}</p>
+        }
+      </div>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">{{ 'APP.CANCELAR' | translate }}</button>
+  <!-- Apagado mientras se comprueba o si el profesional ya está ocupado:
+       agendar algo que se cruza con otra cita no tiene arreglo después sin
+       llamar al cliente. -->
+  <button
+    matButton="filled"
+    type="button"
+    data-agendar
+    [disabled]="guardando() || !seleccionado() || faltaDocumento || !puedeAgendar()"
+    (click)="guardar()"
+  >
+    <span class="boton">
+      @if (guardando()) {
+        <mat-spinner diameter="18" />
+      }
+      {{ 'AGENDA.CREAR.BOTON' | translate }}
+    </span>
+  </button>
+</mat-dialog-actions>

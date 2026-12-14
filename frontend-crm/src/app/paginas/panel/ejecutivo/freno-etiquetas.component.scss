@@ -1,0 +1,74 @@
+// (adenda): «Etiquetas de temperatura en pausa», con el mismo aspecto que las demás tarjetas de Supervisión.
+:host {
+  display: block;
+}
+
+.fe {
+  overflow: hidden;
+}
+
+.fe__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-e1) var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+}
+
+.fe__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+
+  app-icono {
+    color: var(--crm-error);
+  }
+}
+
+.fe__ayuda {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.fe__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+.fe__texto {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+// Las acciones juntas, al final de la tarjeta; en pantallas angostas bajan sin solaparse.
+.fe__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+.fe__linea {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+}

@@ -1,0 +1,179 @@
+<div class="asistente" data-asistente>
+  @if (encendido() === null) {
+    <app-cargando-marca variante="linea" texto="Preparando el asistente…" />
+  } @else if (encendido() === false) {
+    <div class="asistente__apagado" role="status" data-asistente-apagado>
+      <app-icono nombre="bot" [tamanoIcono]="20" />
+      <div class="asistente__apagado-texto">
+        @if (falloEstado(); as mensaje) {
+          <p>{{ mensaje }}</p>
+          <button matButton type="button" (click)="consultarEstado()">Reintentar</button>
+        } @else {
+          <p>El asistente de documentos está apagado.</p>
+          @if (puedeEncender) {
+            <p>
+              Lo enciendes en
+              <a routerLink="/panel/ia/asistente-de-documentos" data-enlace-encender>Inteligencia artificial › Asistente de documentos</a>
+              y publicas el cambio.
+            </p>
+          } @else {
+            <p>Lo enciende quien administra «Inteligencia artificial».</p>
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    <form class="asistente__formulario" (submit)="preguntar($event)">
+      <label class="asistente__etiqueta" for="doc-pregunta-ia">Pregunta lo que necesites de los documentos</label>
+      <div class="asistente__caja">
+        <textarea
+          #caja
+          id="doc-pregunta-ia"
+          class="asistente__texto"
+          rows="2"
+          data-pregunta-ia
+          [attr.maxlength]="largoPregunta"
+          placeholder="Por ejemplo: ¿cuándo vence la póliza?"
+          [value]="pregunta()"
+          (input)="escribir($event)"
+          (keydown)="teclaEnPregunta($event)"
+        ></textarea>
+        <button matButton="filled" type="submit" class="asistente__enviar" data-preguntar [disabled]="preguntando() || pregunta().trim().length < 3">
+          <span class="boton"><app-icono nombre="bot" [tamanoIcono]="18" />Preguntar</span>
+        </button>
+      </div>
+      <p class="asistente__ayuda">
+        Enter para preguntar. Respondemos solo con los documentos que tu rol puede ver; los reservados no se envían a la IA.
+      </p>
+
+      <details class="asistente__afinar" data-afinar>
+        <summary>
+          Afinar la búsqueda (opcional)
+          @if (filtrosPuestos() > 0) {
+            <span class="asistente__puestos" data-filtros-puestos>· {{ filtrosPuestos() === 1 ? '1 filtro puesto' : filtrosPuestos() + ' filtros puestos' }}</span>
+          }
+        </summary>
+        <div class="asistente__filtros">
+          <div class="campo" [class.campo--activo]="categoria()">
+            <label class="campo__etiqueta" for="doc-pregunta-categoria">Categoría</label>
+            <div class="campo__caja">
+              <app-selector [valor]="categoria()" id="doc-pregunta-categoria" class="campo__control campo__control--select" data-pregunta-categoria (cambio)="elegirCategoria($event)">
+                <app-opcion value="">Todas las de tu rol</app-opcion>
+                @for (c of categorias; track c.codigo) {
+                  <app-opcion [value]="c.codigo">{{ c.nombre }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+          <div class="campo" [class.campo--activo]="vencimiento()">
+            <label class="campo__etiqueta" for="doc-pregunta-vencimiento">Vencimiento</label>
+            <div class="campo__caja">
+              <app-selector [valor]="vencimiento()" id="doc-pregunta-vencimiento" class="campo__control campo__control--select" data-pregunta-vencimiento (cambio)="elegirVencimiento($event)">
+                <app-opcion value="">Lo que diga la pregunta</app-opcion>
+                @for (v of vencimientos; track v) {
+                  <app-opcion [value]="v">{{ nombreVencimiento[v] }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+          @if (filtrosPuestos() > 0) {
+            <button matButton type="button" class="asistente__quitar" data-quitar-filtros (click)="quitarFiltros()">Quitar filtros</button>
+          }
+        </div>
+      </details>
+    </form>
+
+    @if (turnos().length === 0) {
+      <div class="asistente__inicio" data-inicio>
+        <p class="asistente__inicio-texto">Puedes empezar con una de estas:</p>
+        <div class="sugerencias" aria-label="Preguntas de ejemplo">
+          @for (e of ejemplos(); track e) {
+            <button type="button" class="sugerencia" data-ejemplo [disabled]="preguntando()" (click)="usarEjemplo(e)">{{ e }}</button>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="conversacion" aria-live="polite">
+      @for (t of turnos(); track t.id) {
+        <article class="turno" data-turno>
+          <p class="turno__pregunta">{{ t.pregunta }}</p>
+
+          @if (t.fallo; as mensaje) {
+            <p class="asistente__fallo" role="alert" data-fallo-pregunta>
+              <app-icono nombre="alerta" [tamanoIcono]="18" />
+              <span>{{ mensaje }}</span>
+            </p>
+          } @else if (t.respuesta; as r) {
+            <div class="respuesta" [class.respuesta--sin]="!r.encontrado" [attr.data-tipo]="r.tipo" data-respuesta>
+              <p class="respuesta__texto" data-respuesta-texto>{{ r.respuesta }}</p>
+
+              @if (r.sugerencias.length > 0) {
+                <div class="sugerencias" data-sugerencias>
+                  @for (s of r.sugerencias; track s) {
+                    <button type="button" class="sugerencia" data-sugerencia [disabled]="preguntando()" (click)="usarEjemplo(s)">{{ s }}</button>
+                  }
+                </div>
+              }
+
+              @if (r.citas.length > 0) {
+                <h3 class="respuesta__subtitulo">Fuentes</h3>
+                <ol class="fuentes" data-fuentes>
+                  @for (c of r.citas; track c.id; let i = $index) {
+                    <li class="fuente" [attr.data-fuente]="c.id">
+                      <span class="fuente__numero crm-cifra" aria-hidden="true">{{ i + 1 }}</span>
+                      <div class="fuente__texto">
+                        <a class="fuente__titulo" [routerLink]="['/panel/documentos', c.id]">{{ c.titulo }}</a>
+                        <span class="fuente__detalle">{{ c.categoriaNombre }} · {{ vence(c.fechaVencimiento) }}</span>
+                      </div>
+                      <app-badge-estado [tonoBadge]="tonoEstado[c.estado]" [etiqueta]="nombreEstado[c.estado]" />
+                    </li>
+                  }
+                </ol>
+              }
+
+              @if (r.parecidos.length > 0) {
+                @if (r.tipo === 'respuesta') {
+                  <h3 class="respuesta__subtitulo">Documentos que revisó</h3>
+                }
+                <ul class="fuentes" data-parecidos>
+                  @for (c of r.parecidos; track c.id) {
+                    <li class="fuente" [attr.data-parecido]="c.id">
+                      <span class="fuente__numero" aria-hidden="true"><app-icono nombre="documento" [tamanoIcono]="16" /></span>
+                      <div class="fuente__texto">
+                        <a class="fuente__titulo" [routerLink]="['/panel/documentos', c.id]">{{ c.titulo }}</a>
+                        <span class="fuente__detalle">{{ c.categoriaNombre }} · {{ vence(c.fechaVencimiento) }}</span>
+                      </div>
+                      <app-badge-estado [tonoBadge]="tonoEstado[c.estado]" [etiqueta]="nombreEstado[c.estado]" />
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (r.referencias.length > 0) {
+                <h3 class="respuesta__subtitulo">Referencias negocios (la IA no las lee)</h3>
+                <ul class="fuentes fuentes--negocios" data-referencias>
+                  @for (c of r.referencias; track c.id) {
+                    <li class="fuente">
+                      <span class="fuente__numero" aria-hidden="true"><app-icono nombre="candado" [tamanoIcono]="16" /></span>
+                      <div class="fuente__texto">
+                        <a class="fuente__titulo" [routerLink]="['/panel/documentos', c.id]">{{ c.titulo }}</a>
+                        <span class="fuente__detalle">{{ c.categoriaNombre }}</span>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (pie(r); as textoPie) {
+                <p class="respuesta__pie" data-respuesta-pie>{{ textoPie }}</p>
+              }
+            </div>
+          } @else {
+            <app-cargando-marca variante="linea" texto="Buscando en los documentos…" />
+          }
+        </article>
+      }
+    </div>
+  }
+</div>

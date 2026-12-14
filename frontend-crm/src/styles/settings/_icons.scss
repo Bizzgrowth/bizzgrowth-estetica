@@ -1,0 +1,46 @@
+@font-face {
+    font-family: 'idbicon';
+    src:  url('/images/icons/fonts/idbicon.eot?mi3q7v#iefix') format('embedded-opentype'),
+      url('/images/icons/fonts/idbicon.ttf?mi3q7v') format('truetype'),
+      url('/images/icons/fonts/idbicon.woff?mi3q7v') format('woff'),
+      url('/images/icons/fonts/idbicon.svg?mi3q7v#idbicon') format('svg');
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
+  }
+  
+  [class^="icon-idb-"], [class*=" icon-idb-"] {
+    /* use !important to prevent issues with browser extensions that change fonts */
+    font-family: 'idbicon' !important;
+    speak: never;
+    font-style: normal;
+    font-weight: normal;
+    font-variant: normal;
+    text-transform: none;
+    line-height: 1;
+  
+    /* Better Font Rendering =========== */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  .icon-idb-widgets-fill:before {
+    content: "\e904";
+  }
+  .icon-idb-emoji_objects:before {
+    content: "\e900";
+  }
+  .icon-idb-bubble_chart:before {
+    content: "\e901";
+    color: #535354;
+  }
+  .icon-idb-folder_special:before {
+    content: "\e902";
+    color: #535354;
+  }
+  .icon-idb-widgets:before {
+    content: "\e903";
+    color: #535354;
+  }
+  
+  

@@ -1,0 +1,180 @@
+<!-- De qué sección del CRM sale una parte: con enlace si la persona puede abrirla. -->
+<ng-template #deDonde let-o>
+  <p class="previa__origen" data-origen [attr.data-origen-ruta]="o.ruta">
+    @if (o.ruta) {
+      Sale de
+      @if (puedeAbrir(o)) {
+        <a class="ia-enlace" [routerLink]="['/panel/ia', o.ruta]">«{{ o.titulo }}»</a>
+      } @else {
+        <strong>«{{ o.titulo }}»</strong>
+      }
+    } @else {
+      Es fijo: no se edita en el CRM.
+    }
+  </p>
+</ng-template>
+
+<p class="ia-suave">
+  Lo que lee la IA antes de responder: instrucciones, reglas, protocolos, conocimiento y horarios. Cada parte dice de
+  qué sección sale. Los datos personales van ocultos.
+</p>
+
+<div class="ia-pagina" data-prueba="que-ve">
+  <section class="crm-tarjeta ia-tarjeta" aria-label="Qué configuración ver">
+    <fieldset class="campo">
+      <legend class="campo__etiqueta">Con qué configuración</legend>
+      <div class="ia-segmentos">
+        <label class="ia-segmento"><input type="radio" name="ia-ve-estado" [checked]="estado() === 'borrador'" (change)="estado.set('borrador')" data-estado="borrador" /><span>El borrador (lo que estás editando)</span></label>
+        <label class="ia-segmento"><input type="radio" name="ia-ve-estado" [checked]="estado() === 'publicada'" (change)="estado.set('publicada')" data-estado="publicada" /><span>Lo publicado (lo que usa la IA)</span></label>
+      </div>
+    </fieldset>
+    <div class="ia-rejilla crm-form-rejilla">
+      <div class="campo">
+        <label class="campo__etiqueta" for="ia-ve-ejemplo">Mensaje de ejemplo (opcional)</label>
+        <div class="campo__caja"><input id="ia-ve-ejemplo" class="campo__input" type="text" placeholder="Hola, ¿cuánto vale la consultoría?" [value]="ejemplo()" (input)="ejemplo.set(campo($event))" /></div>
+        @if (!mensajeValido()) { <p class="campo__error">Máximo {{ maximoMensaje }} caracteres.</p> }
+      </div>
+      <div class="campo">
+        <label class="campo__etiqueta" for="ia-ve-conv">O una conversación real (número de Chatwoot)</label>
+        <div class="campo__caja"><input id="ia-ve-conv" class="campo__input" type="text" inputmode="numeric" placeholder="Opcional" [value]="conversacion()" (input)="conversacion.set(campo($event))" /></div>
+        <p class="campo__pista">Se lee con los datos personales ocultos. Queda en la auditoría.</p>
+      </div>
+    </div>
+    <div class="ia-acciones">
+      <button type="button" class="ia-boton ia-boton--primario" data-generar [disabled]="cargando() || !mensajeValido()" (click)="generar()">
+        <app-icono nombre="ojo" [tamanoIcono]="16" /> {{ cargando() ? 'Cargando…' : 'Ver lo que lee la IA' }}
+      </button>
+    </div>
+  </section>
+
+  @if (error(); as e) {
+    <p class="ia-banda ia-banda--error" role="alert" data-error><app-icono nombre="error" [tamanoIcono]="16" /><span>{{ e }}</span></p>
+  }
+
+  @if (previa(); as p) {
+    <section class="crm-tarjeta ia-tarjeta" aria-label="Lo que lee la IA" data-previa>
+      <div class="ia-tarjeta__cabeza">
+        <p class="ia-suave">
+          {{ p.estado === 'borrador' ? 'Con el borrador' : 'Con la versión ' + p.version + ' publicada' }} · generado el {{ fecha(p.generadoEn) }}
+          @if (p.seudonimizado) { · <span class="ia-chip ia-chip--exito">Datos de personas ocultos</span> }
+        </p>
+        <div class="campo campo--corto">
+          <label class="campo__etiqueta" for="ia-ve-buscar">Buscar en lo que ve</label>
+          <div class="campo__caja">
+            <app-icono nombre="buscar" [tamanoIcono]="16" />
+            <input id="ia-ve-buscar" class="campo__input" type="search" placeholder="precio, asesoría, cédula…" [value]="busqueda()" (input)="busqueda.set(campo($event))" data-buscar />
+          </div>
+          @if (busqueda().trim()) {
+            <p class="campo__pista" aria-live="polite" data-coincidencias>{{ totalCoincidencias() }} {{ totalCoincidencias() === 1 ? 'coincidencia' : 'coincidencias' }}</p>
+          }
+        </div>
+      </div>
+
+      @for (a of p.avisos; track $index) {
+        <p class="ia-banda ia-banda--aviso" data-aviso><app-icono nombre="alerta" [tamanoIcono]="16" /><span>{{ a }}</span></p>
+      }
+
+      <details class="previa__seccion" [open]="abierta('instrucciones', true)" data-seccion="instrucciones">
+        <summary>Instrucciones completas @if (coincidencias().instrucciones) { <span class="ia-chip ia-chip--aviso">{{ coincidencias().instrucciones }}</span> }</summary>
+        <div class="previa__cuerpo previa__bloques">
+          @for (b of bloquesInstrucciones(); track $index) {
+            <div class="previa__bloque" data-bloque-instrucciones>
+              <ng-container *ngTemplateOutlet="deDonde; context: { $implicit: b.origen }" />
+              <p class="previa__texto">@for (t of b.trozos; track $index) {@if (t.marcado) {<mark>{{ t.texto }}</mark>} @else {<span>{{ t.texto }}</span>}}</p>
+            </div>
+          }
+        </div>
+      </details>
+
+      <details class="previa__seccion" [open]="abierta('reglas')" data-seccion="reglas">
+        <summary>Reglas ({{ p.reglas.length }}) @if (coincidencias().reglas) { <span class="ia-chip ia-chip--aviso">{{ coincidencias().reglas }}</span> }</summary>
+        <div class="previa__cuerpo">
+          <ng-container *ngTemplateOutlet="deDonde; context: { $implicit: origen('comportamiento') }" />
+          <p class="previa__origen">Las obligatorias y las fijas no se pueden quitar.</p>
+          <ul class="previa__lista">
+            @for (r of p.reglas; track $index) {
+              <li><span class="ia-chip" [class.ia-chip--acento]="r.origen === 'obligatoria'">{{ origenRegla[r.origen] }}</span> @if (hay(r.texto)) {<mark>{{ r.texto }}</mark>} @else {<span>{{ r.texto }}</span>}</li>
+            }
+          </ul>
+        </div>
+      </details>
+
+      <details class="previa__seccion" [open]="abierta('servicios')" data-seccion="servicios">
+        <summary>Protocolos que puede usar ({{ p.servicios.length }})</summary>
+        <div class="previa__cuerpo">
+          <ng-container *ngTemplateOutlet="deDonde; context: { $implicit: origen('protocolos-de-la-ia') }" />
+          <ul class="previa__lista">
+            @for (x of p.servicios; track x.clave) {
+              <li>@if (hay(x.nombre)) {<mark>{{ x.nombre }}</mark>} @else {<span>{{ x.nombre }}</span>} <span class="ia-chip">{{ x.origen === 'negocio' ? 'Editado por el negocio' : 'Por defecto' }}</span></li>
+            }
+          </ul>
+        </div>
+      </details>
+
+      <details class="previa__seccion" [open]="abierta('conocimiento')" data-seccion="conocimiento">
+        <summary>Conocimiento del negocio ({{ p.conocimiento.length }})</summary>
+        <div class="previa__cuerpo">
+          <ng-container *ngTemplateOutlet="deDonde; context: { $implicit: origen('conocimiento-del-negocio') }" />
+          <ul class="previa__lista">
+            @for (c of p.conocimiento; track c.clave) {
+              <li>
+                @if (hay(c.tema)) {<mark>{{ c.tema }}</mark>} @else {<span>{{ c.tema }}</span>}
+                <span class="ia-chip" [class.ia-chip--aviso]="c.estado === 'por_confirmar'">{{ c.estado === 'vigente' ? 'Lo puede afirmar' : 'Por confirmar: no lo afirma' }}</span>
+                @if (c.usado) { <span class="ia-chip ia-chip--acento">Lo usó con este mensaje</span> }
+              </li>
+            }
+          </ul>
+        </div>
+      </details>
+
+      @if (p.ficha; as f) {
+        <details class="previa__seccion" [open]="abierta('ficha', true)" data-seccion="ficha">
+          <summary>Lo que sabe del cliente</summary>
+          <div class="previa__cuerpo">
+            <ng-container *ngTemplateOutlet="deDonde; context: { $implicit: origen('datos-para-agendar') }" />
+            <p class="previa__texto">Tiene: {{ f.campos.join(', ') || 'nada todavía' }}.</p>
+            <p class="previa__texto">Le falta: {{ f.faltan.join(', ') || 'nada' }}.</p>
+          </div>
+        </details>
+      }
+
+      <details class="previa__seccion" [open]="abierta('horarios')" data-seccion="horarios">
+        <summary>Horarios</summary>
+        <div class="previa__cuerpo">
+          <ng-container *ngTemplateOutlet="deDonde; context: { $implicit: origen('horarios') }" />
+          <ul class="previa__lista">
+            <li>Horario del negocio: {{ p.horarios.laboralResumen }}</li>
+            <li>La IA responde: {{ p.horarios.atencionAgente === '24x7' ? 'las 24 horas' : p.horarios.atencionAgente }}</li>
+            <li>Espera antes de responder: {{ p.horarios.rafagaEsperaS }} segundos</li>
+            <li>Próximos festivos: {{ p.horarios.festivosProximos.join(', ') || 'ninguno' }}</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="previa__seccion" [open]="abierta('herramientas')" data-seccion="herramientas">
+        <summary>Herramientas que puede usar ({{ p.herramientas.length }})</summary>
+        <div class="previa__cuerpo">
+          <ng-container *ngTemplateOutlet="deDonde; context: { $implicit: sinOrigen }" />
+          <ul class="previa__lista">
+            @for (h of p.herramientas; track h.nombre) {
+              <li><strong>{{ h.nombre }}</strong>: @if (hay(h.descripcion)) {<mark>{{ h.descripcion }}</mark>} @else {<span>{{ h.descripcion }}</span>}</li>
+            }
+          </ul>
+        </div>
+      </details>
+
+      @if (p.mensajes.length) {
+        <details class="previa__seccion" [open]="abierta('mensajes', true)" data-seccion="mensajes">
+          <summary>Conversación que recibe ({{ p.mensajes.length }})</summary>
+          <div class="previa__cuerpo">
+            <ul class="previa__lista">
+              @for (m of p.mensajes; track $index) {
+                <li><strong>{{ m.rol === 'usuario' ? 'Cliente' : 'IA' }}:</strong> @if (hay(m.texto)) {<mark>{{ m.texto }}</mark>} @else {<span>{{ m.texto }}</span>}</li>
+              }
+            </ul>
+          </div>
+        </details>
+      }
+    </section>
+  }
+</div>

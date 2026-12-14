@@ -1,0 +1,201 @@
+<app-cabecera-pagina
+  titulo="Conocimiento del negocio"
+  descripcion="Lo que la IA sabe del negocio: horario, dirección, pagos, cuidados y más, cada dato con su fuente. Lo que está por confirmar, la IA no lo afirma."
+  diferencia="Aquí van los datos generales. Lo de cada servicio va en «Servicios» y las ofertas, en «Promociones»."
+  [enlaces]="[{ texto: 'Ir a «Servicios»', ruta: '/panel/servicios' }, { texto: 'Ir a «Promociones»', ruta: '/panel/promociones' }]"
+/>
+
+@if (cargando()) {
+  <app-cargando-marca texto="Cargando el conocimiento…" />
+} @else if (errorCarga(); as e) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar el conocimiento" [descripcion]="e" textoAccion="Reintentar" (accion)="cargar()" />
+} @else {
+  <div class="ia-pagina" data-prueba="conocimiento">
+    <app-modo-ia modo="consulta-inmediato" />
+    @if (!puedeEditar()) {
+      <app-solo-lectura-ia />
+    }
+
+    <!-- Maestro-detalle: la lista (con sus filtros arriba) se desplaza sola y el dato elegido queda siempre a la vista. -->
+    <app-maestro-detalle-ia [abierto]="!!formulario()" textoVacio="Elige un dato de la lista para ver su fuente, cambiarlo o marcarlo como vigente." (cerrar)="cerrar()">
+    <section class="crm-tarjeta ia-tarjeta ia-maestra" aria-label="Datos">
+      <div class="ia-filtros">
+        <div class="ia-filtros__cabeza">
+          <div class="ia-pestanas" role="group" aria-label="Estado">
+            <button type="button" class="ia-pestana" [attr.aria-pressed]="filtroEstado() === ''" (click)="filtrarEstado('')" data-filtro-estado="">Todos ({{ total() }})</button>
+            @for (est of estados; track est) {
+              <button type="button" class="ia-pestana" [attr.aria-pressed]="filtroEstado() === est" (click)="filtrarEstado(est)" [attr.data-filtro-estado]="est">
+                {{ nombreEstado[est] }} ({{ conteo()[est] }})
+              </button>
+            }
+          </div>
+          @if (puedeEditar()) {
+            <button type="button" class="ia-boton ia-boton--primario" data-nuevo-tema (click)="nuevo()"><app-icono nombre="mas" [tamanoIcono]="14" /> Agregar dato</button>
+          }
+        </div>
+        <div class="crm-form-rejilla crm-form-rejilla--filtros">
+          <div class="campo">
+            <label class="campo__etiqueta" for="ia-con-categoria">Tema</label>
+            <div class="campo__caja">
+              <app-selector [valor]="filtroCategoria()" id="ia-con-categoria" class="campo__input" (cambio)="filtrarCategoria($event)" data-filtro-categoria>
+                <app-opcion value="">Todos los temas</app-opcion>
+                @for (c of categorias(); track c) {
+                  <app-opcion [value]="c">{{ nombreCategoria(c) }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+          <div class="campo">
+            <label class="campo__etiqueta" for="ia-con-buscar">Buscar</label>
+            <div class="campo__caja">
+              <input id="ia-con-buscar" class="campo__input" type="search" placeholder="Horario, dirección, pago…" [value]="busqueda()" (change)="buscar($event)" data-buscar />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ia-maestra__desplazable" data-lista-conocimiento>
+        <!-- QA: agrupado por tipo, con nombres y fuentes en palabras; el texto se lee entero (hasta 3 líneas y «Ver más»). -->
+        @for (g of grupos(); track g.categoria) {
+          <section class="ia-grupo-conocimiento" [attr.data-grupo]="g.categoria" [attr.aria-label]="g.nombre">
+            <h3 class="ia-grupo-conocimiento__titulo">
+              {{ g.nombre }} <span class="ia-chip">{{ g.total }}</span>
+              @for (c of g.estados; track c.estado) {
+                <span class="ia-chip" [class.ia-chip--exito]="c.estado === 'vigente'" [class.ia-chip--aviso]="c.estado === 'por_confirmar'" [attr.data-estado-grupo]="c.estado">{{ plural[c.estado] }}: {{ c.cantidad }}</span>
+              }
+            </h3>
+            @if (g.fuenteComun) {
+              <p class="ia-grupo-conocimiento__fuente" data-fuente-grupo>{{ g.fuenteComun === 'Sin fuente' ? 'Sin fuente' : 'Fuente: ' + g.fuenteComun }}{{ g.fuenteConExcepciones ? ', salvo donde se indica' : '' }}</p>
+            }
+            <ul class="ia-lista">
+              @for (fila of g.filas; track fila.clave) {
+                @let primero = fila.entradas[0]!.tema;
+                @let varias = fila.entradas.length > 1;
+                <li class="ia-fila ia-fila--conocimiento" [class.ia-fila--activa]="filaActiva(fila)" [class.ia-fila--apagada]="fila.retirada" [attr.data-tema]="primero.clave">
+                  <button type="button" class="ia-boton-fila" (click)="editar(primero)">
+                    <span class="ia-fila__cuerpo">
+                      <span class="ia-fila__titulo">
+                        {{ fila.titulo }}
+                        @if (fila.estado; as est) {
+                          <span class="ia-chip" [class.ia-chip--exito]="est === 'vigente'" [class.ia-chip--aviso]="est === 'por_confirmar'" [attr.data-estado]="est">{{ nombreEstado[est] }}</span>
+                        }
+                        @if (fila.soloEquipo) {
+                          <span class="ia-chip">Solo equipo</span>
+                        }
+                      </span>
+                      <span class="ia-fila__resumen" [class.ia-fila__resumen--libre]="abiertos().has(fila.clave)" data-resumen>{{ fila.resumen }}</span>
+                      @if (fila.fuente) {
+                        <span class="ia-fila__resumen" data-fuente>Fuente: {{ fila.fuente }}</span>
+                      }
+                    </span>
+                  </button>
+                  @if (fila.largo || varias) {
+                    <span class="ia-fila__pie">
+                      @if (fila.largo) {
+                        <button type="button" class="ia-ver-mas" [attr.aria-expanded]="abiertos().has(fila.clave)" (click)="alternar(fila.clave)" data-ver-mas>
+                          {{ abiertos().has(fila.clave) ? 'Ver menos' : 'Ver más' }}
+                        </button>
+                      }
+                      @if (varias) {
+                        <button type="button" class="ia-ver-mas" [attr.aria-expanded]="desplegados().has(fila.clave)" (click)="desplegar(fila.clave)" data-repetidos>
+                          Aparece {{ fila.entradas.length }} veces{{ desplegados().has(fila.clave) ? ' · ocultar' : ' · ver cada uno' }}
+                        </button>
+                      }
+                    </span>
+                  }
+                  @if (varias && desplegados().has(fila.clave)) {
+                    <ul class="ia-repetidos" data-lista-repetidos>
+                      @for (e of fila.entradas; track e.tema.id) {
+                        <li>
+                          <button type="button" class="ia-repetidos__boton" [class.ia-repetidos__boton--activo]="formulario()?.id === e.tema.id" (click)="editar(e.tema)" [attr.data-repetido]="e.tema.clave">
+                            <span class="ia-repetidos__titulo">{{ e.titulo }}</span>
+                            @if (e.estadoPropio) {
+                              <span class="ia-chip" [class.ia-chip--exito]="e.tema.estado === 'vigente'" [class.ia-chip--aviso]="e.tema.estado === 'por_confirmar'">{{ nombreEstado[e.tema.estado] }}</span>
+                            }
+                            @if (e.fuentePropia && !fila.fuente) {
+                              <span class="ia-repetidos__fuente">{{ e.fuente }}</span>
+                            }
+                            <span class="ia-repetidos__editar">Editar</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <p class="ia-suave" data-sin-resultados>No hay datos con estos filtros.</p>
+        }
+      </div>
+    </section>
+
+    <ng-template #detalleIa>
+      @if (formulario(); as f) {
+        <section class="crm-tarjeta ia-tarjeta ia-editor" aria-labelledby="ia-con-editor" data-editor>
+          <div class="ia-editor__cabeza">
+            <h2 id="ia-con-editor" class="ia-tarjeta__titulo">{{ f.id ? titulo(f.tema) : 'Nuevo dato' }}</h2>
+            <button type="button" class="ia-icono-boton" aria-label="Cerrar" data-cerrar-detalle (click)="cerrar()"><app-icono nombre="cerrar" [tamanoIcono]="16" /></button>
+          </div>
+
+          <fieldset class="campo" [disabled]="!puedeEditar()">
+            <legend class="campo__etiqueta">Estado</legend>
+            <div class="ia-segmentos">
+              @for (est of estados; track est) {
+                <label class="ia-segmento">
+                  <input type="radio" name="ia-con-estado" [checked]="f.estado === est" (change)="campo({ estado: est })" [attr.data-estado-form]="est" />
+                  <span>{{ nombreEstado[est] }}</span>
+                </label>
+              }
+            </div>
+            <p class="campo__pista">{{ queHace[f.estado] }}</p>
+          </fieldset>
+          @if (f.id) {
+            <p class="campo__pista">Para cambiar solo el estado, al instante, usa los botones de abajo.</p>
+            @if (puedeEditar() && itemDe(f.id); as actual) {
+              <div class="ia-acciones ia-acciones--izquierda" data-estado-rapido>
+                @for (est of estados; track est) {
+                  <button type="button" class="ia-boton ia-boton--chico" [disabled]="actual.estado === est" [attr.data-estado-rapido]="est" (click)="cambiarEstado(actual, est)">
+                    {{ est === 'retirado' ? 'Retirar' : 'Marcar ' + nombreEstado[est].toLowerCase() }}
+                  </button>
+                }
+              </div>
+            }
+          }
+
+          <div class="campo">
+            <label class="campo__etiqueta" for="ia-con-cat">Tema de la lista</label>
+            <div class="campo__caja">
+              <input id="ia-con-cat" class="campo__input" type="text" list="ia-con-cats" [value]="nombreCategoria(f.categoria)" [readOnly]="!puedeEditar()" (input)="campoCategoria($any($event.target).value)" />
+              <datalist id="ia-con-cats">
+                @for (c of categorias(); track c) {
+                  <option [value]="nombreCategoria(c)"></option>
+                }
+              </datalist>
+            </div>
+          </div>
+          <app-campo-texto-ia id="ia-con-tema" etiqueta="Título" [multilinea]="false" [valor]="f.tema" [min]="limites.tema.min" [max]="limites.tema.max" [soloLectura]="!puedeEditar()" (cambio)="campo({ tema: $event })" />
+          <app-campo-texto-ia id="ia-con-valor" etiqueta="Dato" ayuda="Lo que la IA puede decir, en palabras claras." [valor]="f.valor" [min]="limites.valor.min" [max]="limites.valor.max" [filas]="5" [soloLectura]="!puedeEditar()" (cambio)="campo({ valor: $event })" />
+          <app-campo-texto-ia id="ia-con-fuente" etiqueta="Fuente" ayuda="De dónde sale el dato: quién lo dijo, en qué documento y cuándo." [multilinea]="false" placeholder="Por ejemplo: «Gerencia»"
+            [valor]="f.fuente" [max]="limites.fuente" [soloLectura]="!puedeEditar()" (cambio)="campo({ fuente: $event })" />
+          @if (f.id && itemDe(f.id); as t) {
+            <p class="campo__pista">Última modificación: {{ t.actualizadoEn ? fecha(t.actualizadoEn) : '—' }} ({{ t.origen === 'carga' ? 'carga inicial' : 'desde el panel' }}).</p>
+          }
+
+          <app-pie-edicion-ia
+            [sucio]="sucio()"
+            [guardando]="guardando()"
+            [puedeEditar]="puedeEditar()"
+            [conflicto]="conflicto()"
+            [errores]="errores()"
+            [alInstante]="true"
+            (guardar)="guardar()"
+            (deshacer)="deshacer()"
+          />
+        </section>
+      }
+    </ng-template>
+    </app-maestro-detalle-ia>
+  </div>
+}

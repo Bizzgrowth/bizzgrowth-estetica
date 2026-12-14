@@ -1,0 +1,355 @@
+<app-cabecera-pagina
+  titulo="Etiquetas de Chatwoot"
+  descripcion="Las etiquetas que ordenan las conversaciones en Chatwoot (por ejemplo, de qué campaña vino una persona) y las listas que ven las asesoras."
+  diferencia="Una etiqueta no es la temperatura del lead ni su etapa: esas están en «Leads» y en «Pipeline»."
+  [enlaces]="[{ texto: 'Ir a «Leads»', ruta: '/panel/leads' }, { texto: 'Ir a «Pipeline»', ruta: '/panel/pipeline-asesoras' }]"
+/>
+
+<!-- dos pestañas con el mismo permiso: el catálogo de etiquetas y la bandeja de las asesoras. -->
+<div class="etq-pestanas" role="tablist" aria-label="Etiquetas de Chatwoot">
+  <button type="button" role="tab" id="etq-pestana-etiquetas" aria-controls="etq-panel-etiquetas" data-prueba="pestana-etiquetas"
+    [attr.aria-selected]="pestana() === 'etiquetas'" [class.etq-pestana--activa]="pestana() === 'etiquetas'" class="etq-pestana" (click)="pestana.set('etiquetas')">
+    Etiquetas
+  </button>
+  <button type="button" role="tab" id="etq-pestana-bandeja" aria-controls="etq-panel-bandeja" data-prueba="pestana-bandeja"
+    [attr.aria-selected]="pestana() === 'bandeja'" [class.etq-pestana--activa]="pestana() === 'bandeja'" class="etq-pestana" (click)="pestana.set('bandeja')">
+    Listas de las asesoras
+  </button>
+  <button type="button" role="tab" id="etq-pestana-chatwoot" aria-controls="etq-panel-chatwoot" data-prueba="pestana-chatwoot"
+    [attr.aria-selected]="pestana() === 'chatwoot'" [class.etq-pestana--activa]="pestana() === 'chatwoot'" class="etq-pestana" (click)="pestana.set('chatwoot')">
+    En Chatwoot
+  </button>
+</div>
+
+@if (pestana() === 'bandeja') {
+  <div id="etq-panel-bandeja" class="etq-panel" role="tabpanel" aria-labelledby="etq-pestana-bandeja">
+    <app-interruptores pantalla="etiquetas-listas" titulo="Avisos y carpetas" (cambio)="bandeja.cargar()" />
+    <app-bandeja-asesoras #bandeja [etiquetas]="titulos()" />
+  </div>
+} @else if (pestana() === 'chatwoot') {
+  <div id="etq-panel-chatwoot" class="etq-panel" role="tabpanel" aria-labelledby="etq-pestana-chatwoot">
+    <app-interruptores
+      pantalla="etiquetas-chatwoot"
+      titulo="Lo que el CRM hace en Chatwoot"
+      ayuda="Botones y ayudas que ven las asesoras dentro de Chatwoot. Apagado, Chatwoot se ve como siempre. El cambio se nota al recargar Chatwoot."
+    />
+  </div>
+} @else {
+<div id="etq-panel-etiquetas" role="tabpanel" aria-labelledby="etq-pestana-etiquetas">
+
+<!-- Todo mide su propio ancho (container query): el sidebar abierto o plegado
+     cambia el espacio útil más que el tamaño de la ventana. -->
+<div class="etq">
+  <p class="etq-distincion" data-prueba="distincion">
+    <app-icono nombre="informacion" [tamanoIcono]="18" />
+    <span>
+      <strong>Administrar el catálogo</strong> (crear o eliminar una etiqueta para todo el negocio) se hace aquí.
+      <strong>Aplicar etiquetas</strong> (ponerle o quitarle una a una conversación o a un lead) se hace en Chatwoot y en la ficha.
+    </span>
+  </p>
+
+  <form class="crm-tarjeta etq-nueva" data-prueba="nueva" (submit)="crear($event)" novalidate>
+    <h2 class="etq-titulo">Nueva etiqueta</h2>
+    <div class="etq-nueva__campos crm-form-rejilla">
+      <div class="campo etq-nueva__nombre" [class.campo--error]="errorTitulo()">
+        <label class="campo__etiqueta" for="etq-titulo">Nombre</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+          <input
+            id="etq-titulo"
+            class="campo__control"
+            name="titulo"
+            data-prueba="titulo"
+            maxlength="50"
+            autocomplete="off"
+            aria-describedby="etq-ayuda-titulo"
+            [attr.aria-invalid]="errorTitulo() ? 'true' : null"
+            [value]="titulo()"
+            (input)="escribirTitulo($event)"
+          />
+        </div>
+        <p
+          id="etq-ayuda-titulo"
+          data-prueba="ayuda-titulo"
+          [class.campo__pista]="!errorTitulo()"
+          [class.campo__error]="errorTitulo()"
+        >
+          {{ errorTitulo() || 'Minúsculas sin tilde ni ñ, números, «-» y «_»; sin espacios.' }}
+        </p>
+      </div>
+
+      <div class="campo etq-nueva__color" [class.campo--error]="errores()['color']">
+        <label class="campo__etiqueta" for="etq-color">Color</label>
+        <div class="campo__caja">
+          <input id="etq-color" type="color" class="etq-color" name="color" data-prueba="color" [value]="color()" (input)="escribirColor($event)" />
+          <code class="etq-color__hex crm-cifra">{{ color() }}</code>
+        </div>
+        @if (errores()['color']; as m) {
+          <p class="campo__error">{{ m }}</p>
+        }
+      </div>
+
+      <div class="campo etq-nueva__descripcion" [class.campo--error]="errores()['descripcion']">
+        <label class="campo__etiqueta" for="etq-descripcion">Descripción <span class="etq-opcional">(opcional)</span></label>
+        <div class="campo__caja">
+          <input
+            id="etq-descripcion"
+            class="campo__control"
+            name="descripcion"
+            data-prueba="descripcion"
+            maxlength="300"
+            autocomplete="off"
+            [value]="descripcion()"
+            (input)="escribirDescripcion($event)"
+          />
+        </div>
+        @if (errores()['descripcion']; as m) {
+          <p class="campo__error">{{ m }}</p>
+        }
+      </div>
+    </div>
+    <div class="crm-form-acciones">
+      <button matButton="filled" type="submit" data-prueba="crear" [disabled]="creando() || puedeCrear() === false">
+        <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Crear etiqueta</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Eliminar se revisa en un diálogo encima de la página (el servicio común de diálogos), no en un panel dentro de ella. -->
+  <ng-template #plantillaRevision>
+    @if (revision(); as r) {
+      <section
+        class="etq-revision"
+        role="region"
+        aria-labelledby="etq-revision-titulo"
+        data-prueba="revision"
+      >
+        <header class="etq-revision__cabecera">
+          <app-icono nombre="alerta" [tamanoIcono]="20" />
+          <h2 id="etq-revision-titulo" class="etq-titulo">Eliminar «{{ r.etiqueta.titulo }}»</h2>
+        </header>
+        @if (r.cargando) {
+          <app-cargando-marca variante="linea" texto="Revisando dónde se usa…" />
+        } @else if (r.fallo) {
+          <p class="etq-aviso" role="alert" data-prueba="fallo-revision">{{ r.fallo }}</p>
+          <div class="etq-botones">
+            <button matButton type="button" (click)="cancelar()">Cancelar</button>
+            <button matButton="outlined" type="button" (click)="revisar(r.etiqueta)">Reintentar</button>
+          </div>
+        } @else if (r.usos; as u) {
+          <p class="etq-nota" data-prueba="conversaciones">
+            @if (u.conversaciones === null) {
+              No se pudo contar cuántas conversaciones la llevan.
+            } @else {
+              La llevan <strong class="crm-cifra">{{ u.conversaciones }}</strong> {{ u.conversaciones === 1 ? 'conversación' : 'conversaciones' }}.
+            }
+            Al eliminarla, Chatwoot se la quita a todas y no se puede deshacer.
+          </p>
+          @if (u.usos.length === 0) {
+            <p class="etq-nota" data-prueba="sin-usos">
+              No se encontró en ninguna regla del CRM ni en las macros, automatizaciones o carpetas que se pueden revisar.
+            </p>
+          } @else {
+            <p class="etq-nota">
+              <strong>Se usa en {{ u.usos.length }} {{ u.usos.length === 1 ? 'sitio' : 'sitios' }}.</strong> Estas reglas quedarían afectadas:
+            </p>
+            <ul class="etq-usos" data-prueba="usos">
+              @for (uso of u.usos; track $index) {
+                <li class="etq-uso" [attr.data-lugar]="uso.lugar">
+                  <span class="etq-uso__lugar">{{ lugar(uso.lugar) }}</span>
+                  <span class="etq-uso__nombre">
+                    <strong>{{ uso.nombre }}</strong>
+                    @if (uso.activa === false) {
+                      <span class="crm-badge">inactiva</span>
+                    }
+                  </span>
+                  <span class="etq-uso__efecto">{{ uso.efecto }}</span>
+                </li>
+              }
+            </ul>
+          }
+          <details class="etq-limites">
+            <summary>Lo que no se puede revisar desde aquí</summary>
+            <ul>
+              @for (limite of u.limites; track $index) {
+                <li>{{ limite }}</li>
+              }
+            </ul>
+          </details>
+          <div class="campo etq-confirmar">
+            <label class="campo__etiqueta" for="etq-confirmar">
+              Para eliminarla, escribe su nombre: <code>{{ u.confirmacion }}</code>
+            </label>
+            <div class="campo__caja">
+              <input
+                id="etq-confirmar"
+                class="campo__control"
+                name="confirmar"
+                data-prueba="confirmar"
+                autocomplete="off"
+                [value]="confirmacion()"
+                (input)="escribirConfirmacion($event)"
+              />
+            </div>
+          </div>
+          <div class="etq-botones">
+            <button matButton type="button" (click)="cancelar()">Cancelar</button>
+            <button
+              matButton="filled"
+              type="button"
+              class="etq-peligro"
+              data-prueba="confirmar-eliminar"
+              [disabled]="eliminando() || confirmacion() !== u.confirmacion"
+              (click)="eliminar(r.etiqueta, u.confirmacion)"
+            >
+              Eliminar etiqueta
+            </button>
+          </div>
+        }
+      </section>
+    }
+  </ng-template>
+
+  <section class="crm-tarjeta tabla-caja" aria-label="Catálogo de etiquetas" [attr.aria-busy]="cargando()">
+    @if (fallo(); as mensaje) {
+      <app-estado-vacio
+        icono="error"
+        variante="error"
+        titulo="No pudimos cargar las etiquetas"
+        [descripcion]="mensaje"
+        textoAccion="Reintentar"
+        data-prueba="fallo"
+        (accion)="cargar()"
+      />
+    } @else if (cargando()) {
+      <app-cargando-marca variante="linea" texto="Cargando las etiquetas…" />
+    } @else if (items().length === 0) {
+      <app-estado-vacio
+        icono="etiqueta"
+        titulo="Chatwoot no tiene etiquetas"
+        descripcion="Crea la primera con el formulario de arriba."
+        data-prueba="vacia"
+      />
+    } @else {
+      <!-- QA #3: buscador y paginación (listaPaginada, la misma de todo el panel). -->
+      <div class="etq-busqueda">
+        <app-buscador etiqueta="Buscar etiqueta" placeholder="Nombre o qué significa" [(valor)]="vista.busqueda" />
+      </div>
+      @if (vista.total() === 0) {
+        <app-estado-vacio
+          icono="sin-resultados"
+          titulo="Ninguna etiqueta coincide"
+          descripcion="Prueba con otra palabra."
+          data-prueba="sin-resultados"
+        />
+      } @else {
+      <div class="tabla-desplazable" appAparecer>
+        <!-- Anchos fijos: la etiqueta y las acciones miden lo que su contenido
+             necesita y descripción y «Quién la usa» se reparten el resto. -->
+        <table class="tabla tabla--etiquetas" data-prueba="lista">
+          <colgroup>
+            <col class="col-etiqueta" />
+            <col class="col-descripcion" />
+            <col class="col-uso" />
+            <col class="col-acciones" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Etiqueta</th>
+              <th scope="col">Qué significa</th>
+              <th scope="col">Quién la usa</th>
+              <th scope="col" class="tabla__acciones-columna"><span class="visualmente-oculto">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of vista.visibles(); track e.id) {
+              <tr data-prueba="fila" [attr.data-etiqueta]="e.titulo">
+                <th scope="row" class="tabla__nombre celda-etiqueta">
+                  <!-- La flexbox va en un div y no en la celda: una celda con
+                       `display: flex` deja de ser celda y desalinea la fila. -->
+                  <div class="etq-nombre">
+                    <span class="etq-muestra" [style.background-color]="e.color" aria-hidden="true"></span>
+                    <code class="recorte" [title]="e.titulo">{{ e.titulo }}</code>
+                  </div>
+                </th>
+                <td class="celda-descripcion">
+                  @if (edicion()?.id === e.id) {
+                    <div class="etq-edicion" data-prueba="edicion">
+                      <label class="visualmente-oculto" [for]="'etq-edicion-' + e.id">Qué significa «{{ e.titulo }}»</label>
+                      <input class="etq-edicion__texto" [id]="'etq-edicion-' + e.id" data-prueba="edicion-descripcion" maxlength="300" autocomplete="off"
+                        [value]="edicion()!.descripcion" (input)="escribirEdicion($event)" />
+                      <input type="color" class="etq-color" data-prueba="edicion-color" [attr.aria-label]="'Color de ' + e.titulo" [value]="edicion()!.color" (input)="escribirColorEdicion($event)" />
+                      @if (edicion()!.error; as m) {
+                        <p class="campo__error">{{ m }}</p>
+                      }
+                      <div class="etq-botones">
+                        <button matButton type="button" (click)="cancelarEdicion()">Cancelar</button>
+                        <button matButton="filled" type="button" data-prueba="edicion-guardar" [disabled]="guardandoEdicion()" (click)="guardarEdicion(e)">Guardar</button>
+                      </div>
+                    </div>
+                  } @else if (e.descripcion) {
+                    {{ e.descripcion }}
+                  } @else {
+                    <span class="sin-dato">Sin descripción</span>
+                    @if (e.significadoPropuesto; as p) {
+                      <span class="etq-propuesta" data-prueba="propuesta">Sugerencia: «{{ p }}»</span>
+                    }
+                  }
+                </td>
+                <td class="celda-uso">
+                  <!-- QA #1: el badge y una frase corta por motivo; que no se puede eliminar lo dice el badge
+                       (y la ausencia del botón), no un párrafo. -->
+                  @if (e.sistema; as s) {
+                    <span class="crm-badge crm-badge--info" matTooltip="La usa el CRM o la IA por su nombre: no se puede eliminar">Del sistema</span>
+                    <ul class="etq-motivos" data-prueba="motivos">
+                      @for (m of s.motivos; track $index) {
+                        <li>{{ m }}</li>
+                      }
+                    </ul>
+                  } @else {
+                    <span class="crm-badge">Del negocio</span>
+                  }
+                </td>
+                <td class="tabla__acciones celda-acciones">
+                  <div class="etq-acciones">
+                  <button
+                    matIconButton
+                    type="button"
+                    class="accion"
+                    data-prueba="editar"
+                    matTooltip="Editar qué significa"
+                    [attr.aria-label]="'Editar qué significa la etiqueta ' + e.titulo"
+                    [disabled]="edicion()?.id === e.id"
+                    (click)="editar(e)"
+                  >
+                    <app-icono nombre="editar" [tamanoIcono]="18" />
+                  </button>
+                  @if (!e.sistema) {
+                    <button
+                      matIconButton
+                      type="button"
+                      class="accion accion--eliminar"
+                      data-prueba="eliminar"
+                      matTooltip="Eliminar"
+                      [attr.aria-label]="'Eliminar la etiqueta ' + e.titulo"
+                      [disabled]="revision()?.etiqueta?.id === e.id"
+                      (click)="revisar(e)"
+                    >
+                      <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                    </button>
+                  }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-paginacion nombre="etiquetas" [total]="vista.total()" [porPagina]="vista.porPagina" [(pagina)]="vista.pagina" />
+      }
+      <p class="tabla-caja__pie crm-cifra" data-conteo>{{ items().length }} {{ items().length === 1 ? 'etiqueta' : 'etiquetas' }}</p>
+    }
+  </section>
+</div>
+</div>
+}

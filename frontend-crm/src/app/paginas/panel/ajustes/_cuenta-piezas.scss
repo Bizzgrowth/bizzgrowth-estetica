@@ -1,0 +1,298 @@
+// Piezas comunes de «Mi cuenta» (rediseño): cuerpo y pie del
+// frame de cada sección, sus partes, campo de formulario y avisos. Las usan
+// `ajustes` y `seguridad-mfa`; cada componente encapsula sus
+// estilos, así que cada uno la incluye con `@use './cuenta-piezas';` en vez de
+// copiarla. El frame y su encabezado (título y descripción arriba) están en
+// `ajustes.component.scss`, que es el único que los pinta.
+//
+// El campo sigue el estándar del CRM (REGLAS.md, «Campo de formulario»; el
+// login es la referencia): etiqueta fija arriba, caja de 50 px con el borde,
+// radio 12, icono a 10 px, foco con halo, error en `--crm-error`.
+
+//**** Cuerpo y pie del frame ****//
+
+.tarjeta__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4); // 16 px entre campos
+  padding: var(--crm-e5);
+}
+
+.tarjeta__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e5);
+  border-top: 1px solid var(--crm-borde-suave);
+  background-color: var(--crm-fondo-claro);
+  border-radius: 0 0 var(--crm-radio-l) var(--crm-radio-l);
+}
+
+//**** Partes de una sección ****//
+
+// Una sección puede tener varias partes dentro del mismo frame (Seguridad:
+// contraseña y verificación en dos pasos; Plataforma: interruptor y enlace al
+// agente). Cada parte lleva su subtítulo arriba, un escalón por debajo del
+// título de la sección (15 px y 600 frente a 18 px y 700), y una línea la
+// separa de la anterior. Está aquí porque la usan `ajustes` y `seguridad-mfa`.
+.bloque {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bloque + .bloque {
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+.bloque__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e5) var(--crm-e5) 0;
+}
+
+// Sin línea entre el subtítulo y su contenido: basta un espacio menor que el
+// relleno normal del cuerpo, para que el subtítulo se lea pegado a lo suyo.
+.bloque__cabecera + .tarjeta__cuerpo {
+  padding-top: var(--crm-e4);
+}
+
+.bloque__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--crm-texto-titulo);
+}
+
+.bloque__ayuda {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.bloque__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+//**** Botones con icono ****//
+
+// Contenido de un botón con icono (o la ruedita de «guardando») y texto.
+// `matButton` mete lo que recibe en su propia etiqueta interna; esta envoltura
+// es nuestra y fija la alineación sin tocar los estilos de Material. El icono
+// (`app-icono`) es un elemento en línea: sin `inline-flex` se apoya en la
+// línea base del texto y queda unos píxeles más arriba.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2); // 8 px entre icono y texto, en todos los botones
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono,
+  mat-spinner {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+//**** Campo de formulario ****//
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem; // etiqueta a 8 px de la caja
+  min-width: 0;
+}
+
+.campo__etiqueta {
+  font-size: 0.8125rem; // 13 px
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--crm-campo-etiqueta);
+}
+
+.campo__opcional {
+  font-weight: 400;
+  color: var(--crm-texto-suave);
+}
+
+.campo__caja {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem; // 10 px entre icono y texto
+  box-sizing: border-box; // 50 px con el borde incluido
+  height: var(--crm-campo-alto);
+  padding: 0 0.875rem; // 14 px
+  background-color: #fff;
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+  transition:
+    border-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+}
+
+// Con una acción dentro (el ojo), el relleno derecho lo pone el botón.
+.campo__caja:has(.campo__accion) {
+  padding-right: 0.25rem;
+}
+
+// Dato que se ve pero no se cambia aquí (el correo).
+.campo__caja--bloqueada {
+  background-color: var(--crm-fondo-claro);
+
+  .campo__input {
+    color: var(--crm-texto-suave);
+    cursor: not-allowed;
+  }
+}
+
+.campo__icono {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--crm-campo-icono);
+}
+
+.campo__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9375rem; // 15 px
+  color: var(--crm-texto-titulo);
+
+  &::placeholder {
+    color: var(--crm-campo-icono);
+    opacity: 1;
+  }
+
+  // El autocompletado del navegador pinta el campo de celeste: se mantiene blanco.
+  &:-webkit-autofill,
+  &:-webkit-autofill:hover,
+  &:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px #fff inset;
+    -webkit-text-fill-color: var(--crm-texto-titulo);
+    caret-color: var(--crm-texto-titulo);
+    transition: background-color 9999s;
+  }
+
+  &--select {
+    cursor: pointer;
+    appearance: auto;
+  }
+}
+
+// Ojo de mostrar/ocultar: 40×40, sin fondo, en el gris de acción.
+.campo__accion {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--crm-campo-radio) - 4px);
+  background: none;
+  color: var(--crm-campo-accion);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+
+  // El icono centrado de verdad en los 40×40 (en línea, se iba hacia arriba).
+  app-icono {
+    display: inline-flex;
+  }
+}
+
+.campo__error,
+.campo__pista {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.campo__error {
+  color: var(--crm-error);
+}
+
+.campo__pista {
+  color: var(--crm-texto-suave);
+}
+
+.campo--error .campo__caja {
+  border-color: var(--crm-error);
+
+  &:focus-within {
+    box-shadow: 0 0 0 4px rgba(99, 45, 0, 0.12);
+  }
+}
+
+//**** Textos y avisos ****//
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-info);
+  background-color: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  &--alerta {
+    color: var(--crm-aviso);
+    background-color: var(--crm-aviso-fondo);
+  }
+
+  &--error {
+    color: var(--crm-error);
+    background-color: var(--crm-error-fondo);
+    border: 1px solid currentColor;
+  }
+}
+
+.esqueleto-campo {
+  display: block;
+  width: 100%;
+  height: var(--crm-campo-alto);
+  border-radius: var(--crm-campo-radio);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campo__caja {
+    transition: none;
+  }
+}

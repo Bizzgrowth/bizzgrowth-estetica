@@ -1,0 +1,1208 @@
+// Piezas comunes de la categoría «Inteligencia artificial». Siguen el estándar
+// de campo nuevo del CRM que ya usa «Modelo y protección» (etiqueta fija arriba,
+// caja blanca y halo en foco). Cada componente lo trae con `@use '../ia'` o
+// `@use 'ia'`; van locales porque ese estándar aún no es global.
+
+:host {
+  display: block;
+  color: var(--crm-texto);
+  font-size: 0.875rem;
+  min-width: 0;
+}
+
+.ia-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+  // antes 62rem, que en 1440–1920 px dejaba un tercio de la pantalla vacío. Las tarjetas y listas llenan
+  // el ancho; solo los párrafos sueltos se quedan en una medida de lectura.
+  max-width: var(--crm-ancho-pagina);
+
+  > p,
+  > .ia-suave {
+    max-inline-size: var(--crm-ancho-lectura);
+  }
+
+  // La página mide su propio ancho para repartir los textos largos del agente (ver abajo).
+  container: ia-pagina / inline-size;
+}
+
+// Columnas que fluyen: cada columna apila sus bloques por su cuenta, sin alinearse en filas con la otra, así un
+// bloque alto nunca deja un hueco en blanco al lado. Con poco ancho, una sola columna.
+.ia-columnas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--crm-e4);
+  min-width: 0;
+
+  > .ia-columna {
+    display: flex;
+    flex: 1 1 20rem;
+    flex-direction: column;
+    gap: var(--crm-e4);
+    min-width: 0;
+  }
+}
+
+// Tarjetas enteras lado a lado (p. ej. «Cuándo responde» y las reglas): cada una necesita más ancho que un campo.
+.ia-columnas--tarjetas > .ia-columna {
+  flex-basis: 24rem;
+}
+
+// «Comportamiento»: un texto de 4.000 caracteres no estira su columna hasta dejar la otra a un tercio; se lee dentro de
+// su caja (con su barra), que sigue creciendo hasta este alto.
+.ia-columnas--textos textarea {
+  max-block-size: 16rem;
+  overflow-y: auto;
+}
+
+// Textos largos dentro de una tarjeta ancha: uno debajo del otro, con un ancho de lectura cómodo.
+:is(.ia-tarjeta, .ia-grupo) > app-campo-texto-ia {
+  max-inline-size: 60rem;
+}
+
+// Lista de un maestro-detalle (`app-maestro-detalle-ia`): la tarjeta mide como mucho el alto disponible; arriba los
+// filtros y la acción, y debajo la lista, que se desplaza sola.
+.ia-maestra {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  min-height: 0;
+}
+
+.ia-maestra__desplazable {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  // Aire para el halo de la fila elegida, que si no se corta contra el borde.
+  margin-inline: calc(-1 * var(--crm-e2));
+  padding: 0.25rem var(--crm-e2);
+}
+
+.ia-suave {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.ia-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// ── Bandas de aviso ─────────────────────────────────────────────
+
+.ia-banda {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+
+  app-icono {
+    flex: none;
+    margin-top: 0.125rem;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.ia-banda__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+  flex: 1;
+}
+
+.ia-banda--info {
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+}
+
+.ia-banda--aviso {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-texto);
+}
+
+.ia-banda--error {
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+}
+
+.ia-banda--exito {
+  background: var(--crm-exito-fondo, var(--crm-info-fondo));
+  color: var(--crm-exito, var(--crm-info));
+}
+
+.ia-banda--vivo {
+  border: 1px solid var(--crm-acento-suave);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+
+  app-icono {
+    color: var(--crm-acento);
+  }
+}
+
+.ia-detalles {
+  margin: var(--crm-e1) 0 0;
+  padding-left: var(--crm-e4);
+}
+
+// ── Tarjetas de sección ─────────────────────────────────────────
+
+.ia-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e5);
+  min-width: 0;
+}
+
+.ia-tarjeta__cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e4);
+}
+
+.ia-tarjeta__titulos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.ia-tarjeta__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo, var(--crm-texto));
+}
+
+.ia-subtitulo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo, var(--crm-texto));
+}
+
+// ── Campos ──────────────────────────────────────────────────────
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+// Un grupo de opciones va en <fieldset> por accesibilidad, sin el marco del navegador.
+fieldset.campo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend.campo__etiqueta {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin-bottom: 0.5rem;
+}
+
+.campo--corto {
+  max-width: 22rem;
+}
+
+.campo__fila {
+  display: flex;
+  // en 360 px el contador («Quedan 3.826 de 4.000») pisaba el «?» de la
+  // ayuda; con poco ancho baja a la línea siguiente.
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.campo__etiqueta {
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--crm-campo-etiqueta, var(--crm-texto));
+}
+
+.campo__caja {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  box-sizing: border-box;
+  min-height: var(--crm-campo-alto, 2.75rem);
+  padding: 0 0.875rem;
+  background-color: #fff;
+  border: 1px solid var(--crm-campo-borde, var(--crm-borde));
+  border-radius: var(--crm-campo-radio, var(--crm-radio-m));
+  transition:
+    border-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo, 0 0 0 4px rgba(176, 87, 122, 0.14));
+  }
+
+  &:has(:disabled),
+  &:has([readonly]) {
+    background-color: var(--crm-superficie-tenue);
+  }
+}
+
+.campo__caja--area {
+  align-items: stretch;
+  padding: 0.625rem 0.875rem;
+}
+
+.campo__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  color: var(--crm-texto-titulo, var(--crm-texto));
+
+  &::placeholder {
+    color: var(--crm-campo-icono, var(--crm-texto-tenue));
+    opacity: 1;
+  }
+
+  &:disabled,
+  &[readonly] {
+    cursor: default;
+    color: var(--crm-texto-suave);
+  }
+}
+
+textarea.campo__input {
+  min-height: 7rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+select.campo__input {
+  cursor: pointer;
+}
+
+.campo__pista,
+.campo__error,
+.campo__contador {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.campo__pista,
+.campo__contador {
+  color: var(--crm-texto-suave);
+}
+
+.campo__contador {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo__contador--poco {
+  color: var(--crm-aviso, var(--crm-texto));
+  font-weight: 600;
+}
+
+.campo__contador--pasado {
+  color: var(--crm-error);
+  font-weight: 700;
+}
+
+.campo__error {
+  color: var(--crm-error);
+}
+
+.campo--error .campo__caja {
+  border-color: var(--crm-error);
+}
+
+.ia-etiqueta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+// Columnas de los campos de la categoría IA. Con `crm-form-rejilla` al lado (styles/settings/_formularios.scss) cada
+// campo usa las filas de la rejilla: etiquetas, cajas y ayudas quedan a la misma altura.
+.ia-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--crm-e4);
+  align-items: start;
+}
+
+// Un formulario: las columnas vacías se pliegan (auto-fit) y los campos ocupan todo el ancho de la tarjeta, sin una
+// columna en blanco a la derecha.
+.ia-rejilla.crm-form-rejilla {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+// Campos cortos en parejas con uno largo a lo ancho (p. ej. «Datos del negocio»): como mucho dos columnas. Un campo
+// a lo ancho ocupa todas las columnas, también las vacías, y con tres la fila de dos dejaba un tercio en blanco.
+.ia-rejilla--dos.crm-form-rejilla {
+  grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 16rem), calc(50% - var(--crm-e4))), 1fr));
+}
+
+/* un horario por día de la semana (casilla del día, desde y hasta). Rejilla fluida: en angosto, un día por fila. */
+.ia-dias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--crm-e2) var(--crm-e4);
+}
+
+/* Flex que envuelve: en angosto, el día en su fila y las dos horas debajo (nunca recortadas). */
+.ia-dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.ia-dia__nombre {
+  flex: 1 1 6.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+
+  input {
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+  }
+}
+
+.ia-dia__hora {
+  flex: 1 1 7.5rem;
+  min-width: 7.5rem;
+  max-width: 10rem;
+  padding: var(--crm-e1) var(--crm-e2);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.ia-casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  input {
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+  }
+
+  &:has(input:disabled) {
+    cursor: default;
+    color: var(--crm-texto-suave);
+  }
+}
+
+// ── Valor por defecto ──
+
+// Bajo un campo vacío: una sola línea discreta («Vacío: usa el texto de siempre. Verlo · Escribir sobre él»).
+.ia-defecto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--crm-e1) var(--crm-e3);
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+.ia-defecto__ver {
+  flex: 1 1 14rem;
+  min-width: 0;
+
+  > summary {
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--crm-acento);
+      outline-offset: 2px;
+      border-radius: var(--crm-radio-s);
+    }
+  }
+
+  &[open] .ia-defecto__texto {
+    margin-top: var(--crm-e2);
+    padding: var(--crm-e3);
+    border-radius: var(--crm-radio-m);
+    background: var(--crm-superficie-tenue);
+  }
+}
+
+.ia-defecto__nota {
+  color: var(--crm-texto-suave);
+}
+
+.ia-defecto__ver > summary > .ia-enlace {
+  margin-inline-start: var(--crm-e1);
+}
+
+.ia-defecto__partir {
+  flex: none;
+  align-self: flex-start;
+}
+
+.ia-defecto__texto {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--crm-texto-suave);
+}
+
+// ── Segmentos (elegir una opción) ───────────────────────────────
+
+.ia-segmentos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--crm-campo-borde, var(--crm-borde));
+  border-radius: var(--crm-campo-radio, var(--crm-radio-m));
+  background: #fff;
+}
+
+.ia-segmento {
+  position: relative;
+  display: inline-flex;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  span {
+    padding: 0.5rem 0.875rem;
+    border-radius: calc(var(--crm-campo-radio, var(--crm-radio-m)) - 4px);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--crm-texto-suave);
+    transition:
+      background-color var(--crm-transicion),
+      color var(--crm-transicion);
+  }
+
+  input:checked + span {
+    background: var(--crm-acento);
+    color: var(--crm-texto-inverso);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  input:disabled {
+    cursor: default;
+  }
+
+  input:disabled:not(:checked) + span {
+    opacity: 0.6;
+  }
+}
+
+// ── Botones ─────────────────────────────────────────────────────
+
+.ia-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+// Con cambios sin guardar, la barra queda visible al pie de la pantalla aunque el formulario sea largo (el componente
+// `app-pie-edicion-ia` es el que se pega; ver `.ia-pie--fijo` en comun-ia.scss).
+.ia-acciones--fija {
+  padding: var(--crm-e2) var(--crm-e3);
+  margin-inline: calc(-1 * var(--crm-e3));
+  background-color: var(--crm-superficie, #fff);
+  border-top: 1px solid var(--crm-borde);
+  box-shadow: 0 -0.25rem 0.75rem rgb(0 0 0 / 0.08);
+}
+
+.ia-acciones--izquierda {
+  justify-content: flex-start;
+}
+
+.ia-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  // el hueco y el alto de la escala del CRM; interlineado fijo para que el texto quede en el centro.
+  gap: var(--crm-boton-hueco);
+  min-height: var(--crm-control-alto);
+  padding: 0 var(--crm-boton-relleno);
+  line-height: 1.25;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  // nunca más ancho que su fila. «Crear dato de conocimiento a partir de
+  // esta pregunta» se salía 90 px de su tarjeta en 1280 px.
+  max-width: 100%;
+
+  &:hover:not(:disabled) {
+    background: var(--crm-superficie-hover);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+// En una fila de acciones, un rótulo que no cabe salta de línea dentro del
+// botón (antes solo en el celular, `_ia-celular.scss`).
+.ia-acciones .ia-boton {
+  white-space: normal;
+  text-align: center;
+}
+
+.ia-boton--primario {
+  border-color: var(--crm-acento);
+  background: var(--crm-acento);
+  color: var(--crm-texto-inverso);
+
+  &:hover:not(:disabled) {
+    background: var(--crm-acento);
+    filter: brightness(1.06);
+  }
+}
+
+.ia-boton--peligro {
+  border-color: var(--crm-error);
+  color: var(--crm-error);
+}
+
+.ia-boton--suave {
+  min-height: var(--crm-control-alto-compacto);
+  padding: 0 var(--crm-boton-relleno-compacto);
+  border-style: solid;
+  font-size: 0.8125rem;
+}
+
+.ia-boton--chico {
+  min-height: var(--crm-control-alto-compacto);
+  padding: 0 var(--crm-boton-relleno-compacto);
+  font-size: 0.8125rem;
+}
+
+.ia-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--crm-acento);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.ia-icono-boton {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  // el alto compacto, el mismo de «Apagar» o «Quitar» a su lado (antes 2,25rem junto a 2rem).
+  width: var(--crm-control-alto-compacto);
+  height: var(--crm-control-alto-compacto);
+  padding: 0;
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--crm-superficie-hover);
+    color: var(--crm-texto);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+.ia-icono-boton--abajo app-icono {
+  transform: rotate(180deg);
+}
+
+// ── Chips de estado ─────────────────────────────────────────────
+
+.ia-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.0625rem var(--crm-e2);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-neutro-fondo);
+  color: var(--crm-texto-suave);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.6;
+  // una sola línea mientras quepa; en una fila angosta (320 px) un chip largo
+  // se parte dentro de su pastilla en vez de salirse de la fila.
+  white-space: normal;
+  max-inline-size: 100%;
+}
+
+.ia-chip--aviso {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso, var(--crm-texto));
+}
+
+.ia-chip--exito {
+  background: var(--crm-exito-fondo, var(--crm-acento-suave));
+  color: var(--crm-exito, var(--crm-acento));
+}
+
+.ia-chip--error {
+  background: var(--crm-error-fondo);
+  color: var(--crm-error);
+}
+
+.ia-chip--acento {
+  background: var(--crm-acento-suave);
+  color: var(--crm-acento);
+}
+
+// ── Listas de elementos ─────────────────────────────────────────
+
+.ia-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  min-height: 3rem;
+  padding: var(--crm-e2) var(--crm-e2) var(--crm-e2) var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+}
+
+.ia-fila--activa {
+  border-color: var(--crm-acento);
+  box-shadow: 0 0 0 3px var(--crm-acento-suave);
+}
+
+.ia-fila--apagada {
+  background: var(--crm-superficie-tenue);
+
+  .ia-fila__titulo {
+    color: var(--crm-texto-suave);
+  }
+}
+
+.ia-fila__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.ia-fila__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  // un código largo sin espacios (`ia_pregunta_sin_respuesta_registrada`
+  // en el historial) se parte en vez de salirse de la fila.
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--crm-texto-titulo, var(--crm-texto));
+}
+
+// QA: el resumen se lee (hasta tres líneas), no se corta en una con «…».
+.ia-fila__resumen {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.ia-fila__resumen--libre {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+
+// «Ver más» de un resumen largo: debajo del texto, como enlace.
+.ia-ver-mas {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--crm-acento);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+    border-radius: var(--crm-radio-s);
+  }
+}
+
+// Conocimiento: cada fila apila el texto y su «Ver más».
+.ia-fila--conocimiento {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--crm-e1);
+
+  .ia-boton-fila {
+    flex: none;
+  }
+}
+
+// Conocimiento: un grupo por tipo, con su nombre y cuántos datos tiene.
+.ia-grupo-conocimiento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.ia-grupo-conocimiento__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo, var(--crm-texto));
+}
+
+.ia-grupo-conocimiento__fuente {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--crm-texto-suave);
+}
+
+// QA (3): rótulo de un tramo de versiones del historial («Carga inicial · versiones 7 a 16»).
+.ia-tramo {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+// QA (2): pie de una fila de conocimiento: «Ver más» y «Aparece N veces», en una línea que se envuelve.
+.ia-fila__pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1) var(--crm-e3);
+  min-width: 0;
+}
+
+// Los datos con el mismo texto, desplegados: uno por línea, cada uno se abre para editarlo.
+.ia-repetidos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: var(--crm-e1) 0 0;
+  border-top: 1px solid var(--crm-borde-suave, var(--crm-borde));
+  list-style: none;
+}
+
+.ia-repetidos__boton {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  inline-size: 100%;
+  min-width: 0;
+  padding: var(--crm-e1) var(--crm-e2);
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  color: var(--crm-texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+.ia-repetidos__boton--activo {
+  background: var(--crm-acento-suave);
+}
+
+.ia-repetidos__titulo {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ia-repetidos__fuente {
+  color: var(--crm-texto-suave);
+}
+
+.ia-repetidos__editar {
+  color: var(--crm-acento);
+  font-weight: 600;
+}
+
+.ia-fila__acciones {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--crm-e1);
+}
+
+.ia-boton-fila {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+    border-radius: var(--crm-radio-s);
+  }
+}
+
+// ── Tabla sencilla ──────────────────────────────────────────────
+
+.ia-tabla-envoltorio {
+  overflow-x: auto;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.ia-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+
+  th,
+  td {
+    padding: var(--crm-e2) var(--crm-e3);
+    border-bottom: 1px solid var(--crm-borde);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--crm-superficie-tenue);
+    font-weight: 700;
+    color: var(--crm-texto-suave);
+    white-space: nowrap;
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+// ── Disposición en dos columnas (lista + editor) ────────────────
+
+.ia-dos-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  gap: var(--crm-e4);
+  align-items: start;
+
+  // sin editor abierto (una sola columna), la lista usa todo el ancho y sus filas se reparten en tantas
+  // columnas como quepan; antes quedaba en 22rem con el resto de la pantalla vacío.
+  &:not(:has(> :nth-child(2))) {
+    grid-template-columns: minmax(0, 1fr);
+
+    > .ia-tarjeta > .ia-lista,
+    > .ia-tarjeta > .ia-grupo-conocimiento > .ia-lista {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+      align-items: start;
+    }
+  }
+}
+
+// Con lista y editor en pantallas anchas, la lista gana columnas propias hasta un tercio.
+@media (min-width: 100rem) {
+  .ia-dos-columnas:not(.ia-dos-columnas--iguales):has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (max-width: 56.25rem) {
+  .ia-dos-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .ia-tarjeta {
+    padding: var(--crm-e4);
+  }
+
+  .ia-acciones .ia-boton {
+    flex: 1 1 100%;
+  }
+}
+
+// ──: filas de solo lectura (un dato por fila, marcas a la derecha) ──
+
+.ia-filas-datos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.ia-fila-dato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+  padding: var(--crm-e3) var(--crm-e4);
+  min-width: 0;
+
+  & + & {
+    border-top: 1px solid var(--crm-borde);
+  }
+}
+
+.ia-fila-dato__nombre {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ia-fila-dato__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+}
+
+// Un campo largo (textarea) de una rejilla ocupa toda la fila: los cortos quedan alineados en la de arriba.
+.ia-rejilla > .campo--ancho {
+  grid-column: 1 / -1;
+}
+
+// cómo llega el cambio a la IA, en una línea discreta (antes una banda de aviso con dos frases).
+.ia-modo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  p {
+    margin: 0;
+  }
+}
+
+// la nota del pie («Cambios sin guardar») a la izquierda; los botones juntos a la derecha.
+.ia-acciones__nota {
+  margin-inline-end: auto;
+}
+
+// casillas en fila que bajan de línea (sin escalera).
+.ia-casillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e4);
+  min-width: 0;
+}
+
+// los ajustes de encender y apagar son interruptores de verdad (`mat-slide-toggle`, como en el resto del
+// panel), uno por fila: la etiqueta y su ayuda a la izquierda, el interruptor a la derecha, todos alineados.
+.ia-interruptores {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.ia-interruptores__fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  min-width: 0;
+  min-height: var(--crm-control-alto);
+  padding: var(--crm-e2) var(--crm-e3);
+
+  & + & {
+    border-top: 1px solid var(--crm-borde);
+  }
+
+  mat-slide-toggle {
+    flex: none;
+  }
+}
+
+.ia-interruptores__texto {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.ia-interruptores__etiqueta {
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--crm-texto-titulo, var(--crm-texto));
+}
+
+// El interruptor que enciende una tarjeta entera va en su cabecera, a la derecha del título.
+.ia-tarjeta__interruptor {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+// La unidad al lado del número («minutos», «segundos»), dentro de la caja del campo.
+.campo__unidad {
+  flex: none;
+  padding-inline-end: var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}

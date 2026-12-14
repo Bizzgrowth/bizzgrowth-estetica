@@ -1,0 +1,351 @@
+// Pestaña de Chatwoot «Prompt de la IA»: ocupa el panel de la conversación
+// (≈ 360–900 px), fija sobre la ventana del iframe y con su propio scroll, como
+// las otras pestañas (`chatwoot-respuestas-ia.component.scss`). Dentro del
+// panel del CRM (`/panel/prompt-ia`, clase `en-panel`) fluye con el layout.
+:host {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--crm-fondo);
+  color: var(--crm-texto);
+  font-size: 0.875rem;
+}
+
+:host(.en-panel) {
+  position: static;
+  overflow: visible;
+}
+
+.pi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--crm-e4);
+}
+
+/* Envoltorio del contenido para el fundido de entrada: mismo ritmo que `.pi`. */
+.pi__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+.pi__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding-bottom: var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde);
+}
+
+.pi__quien {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.pi__tipo {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+.pi__titulo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pi__solo-lectura {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  border-left: 0; /* Aura: sin franja lateral de color */
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-info-fondo);
+  line-height: 1.5;
+}
+
+.pi__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+}
+
+.pi__resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  // cada dato mide lo suyo; «Cerebro del negocio» (una línea) no se
+  // estira a la altura de «Modelo» (un párrafo) con el resto vacío.
+  align-items: start;
+  gap: var(--crm-e3);
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--crm-e1);
+    padding: var(--crm-e3);
+    border: 1px solid var(--crm-borde-suave);
+    border-radius: var(--crm-radio-m);
+    background: var(--crm-superficie);
+  }
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.pi__secciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+}
+
+.pi__seccion {
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+
+  h3 {
+    margin: 0;
+    padding: var(--crm-e2) var(--crm-e3);
+    border-bottom: 1px solid var(--crm-borde-suave);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--crm-texto-suave);
+  }
+}
+
+// El prompt es texto para leer, no código: la letra del panel, con sus saltos de línea.
+.pi__texto,
+.pi__cita,
+.pi__linea {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.pi__texto {
+  padding: var(--crm-e3);
+}
+
+// De dónde sale cada bloque y, si viene del CRM, en qué sección se cambia.
+.pi__origen {
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3) 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.pi__enlace {
+  color: var(--crm-acento);
+  font-weight: 600;
+}
+
+.pi__acciones--copiar {
+  justify-content: flex-start;
+}
+
+.pi__cita {
+  padding: var(--crm-e2);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.8125rem;
+}
+
+.pi__subtitulo {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.pi__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding-left: var(--crm-e5);
+  line-height: 1.5;
+}
+
+.pi__variantes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--crm-e1);
+  }
+}
+
+.pi__linea {
+  padding: var(--crm-e1) var(--crm-e2);
+  border-radius: var(--crm-radio-s);
+  font-size: 0.8125rem;
+}
+
+.pi__linea--anade {
+  background: var(--crm-exito-fondo);
+}
+
+.pi__linea--quita {
+  background: var(--crm-error-fondo);
+}
+
+.pi__completo summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.pi__completo[open] summary {
+  margin-bottom: var(--crm-e2);
+}
+
+.pi__tabla-marco {
+  overflow-x: auto;
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+}
+
+.pi__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+
+  caption {
+    padding: var(--crm-e2) var(--crm-e3);
+    text-align: left;
+    font-weight: 700;
+    color: var(--crm-texto-suave);
+  }
+
+  th,
+  td {
+    padding: var(--crm-e2) var(--crm-e3);
+    border-top: 1px solid var(--crm-borde-suave);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  thead th {
+    border-top: 0;
+    font-size: 0.75rem;
+    color: var(--crm-texto-suave);
+    white-space: nowrap;
+  }
+
+  tbody th {
+    font-weight: 600;
+  }
+}
+
+.pi__tabla--reglas {
+  min-width: 40rem;
+
+  th:first-child {
+    width: 24%;
+  }
+}
+
+.pi__nota,
+.pi__suave {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+code {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.pi__boton {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--crm-e1);
+  min-height: 2rem;
+  padding: 0 var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pi__boton--primario {
+  border-color: var(--crm-acento);
+  background: var(--crm-acento);
+  color: var(--crm-texto-inverso);
+}
+
+.pi__aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e6) var(--crm-e4);
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.pi__aviso--error {
+  color: var(--crm-error);
+}
+
+.pi__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--crm-e2);
+}
+

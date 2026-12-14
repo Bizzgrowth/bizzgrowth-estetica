@@ -1,0 +1,25 @@
+@if (visible) {
+  <app-fila-conector
+    clave="elevenlabs"
+    titulo="ElevenLabs"
+    [estado]="estadoFila()"
+    [resumen]="vista()?.resumen ?? ''"
+    [cargando]="!vista() && !error()"
+    [error]="error()"
+    [configurable]="!!vista() && vista()!.estado !== 'no_autorizado'"
+    textoAbrir="Saldo y aviso"
+    [(abierta)]="abierta"
+  >
+    <app-icono logo nombre="bot" [tamanoIcono]="22" />
+
+    <div panel>
+      @if (vista(); as v) {
+        <app-saldo-proveedor clave="elevenlabs" [vista]="v" [editable]="editable" [guardando]="guardando()" (guardar)="guardarUmbral($event)" />
+        <p class="el-clave">
+          La clave se cambia en <a [routerLink]="v.rutaClave" data-prueba="el-ir-claves">Inteligencia artificial › Proveedores y claves</a>@if (v.huellaClave) {
+            (la de ahora termina en {{ v.huellaClave }})}.
+        </p>
+      }
+    </div>
+  </app-fila-conector>
+}

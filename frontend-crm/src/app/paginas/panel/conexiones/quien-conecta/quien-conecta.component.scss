@@ -1,0 +1,152 @@
+@use '../../leads/campo';
+
+// «Quién puede conectar números», compacto. Todo en rem; la tabla se vuelve tarjetas apiladas en angosto.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.qc-caras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-left: 0.5rem;
+}
+
+.qc-cara {
+  display: inline-flex;
+  margin-left: -0.5rem;
+  border: 2px solid var(--crm-superficie);
+  border-radius: 50%;
+  background: var(--crm-superficie);
+}
+
+.qc-mas {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin-left: -0.5rem;
+  padding: 0 0.375rem;
+  border: 2px solid var(--crm-superficie);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-acento-suave);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-acento);
+}
+
+.qc-panel {
+  display: grid;
+  gap: var(--crm-e3);
+  min-width: 0;
+  container-type: inline-size;
+  container-name: quien;
+}
+
+.qc-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+}
+
+.qc-buscar {
+  flex: 1 1 16rem;
+  max-inline-size: 28rem;
+}
+
+.qc-tabla {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th {
+    padding: var(--crm-e2) var(--crm-e3);
+    border-bottom: 1px solid var(--crm-borde);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: left;
+    color: var(--crm-texto-suave);
+  }
+
+  td {
+    padding: var(--crm-e2) var(--crm-e3);
+    border-bottom: 1px solid var(--crm-borde-suave);
+    color: var(--crm-texto);
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+}
+
+.qc-nombre {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.qc-accion {
+  text-align: right;
+}
+
+.qc-enlace {
+  font-weight: 600;
+  color: var(--crm-acento);
+}
+
+.qc-oculto {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// En angosto, cada persona es un bloque: nombre arriba; rol, Chatwoot y la acción debajo.
+@container quien (max-width: 36rem) {
+  .qc-tabla thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .qc-tabla tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--crm-e1) var(--crm-e3);
+    padding: var(--crm-e2) 0;
+    border-bottom: 1px solid var(--crm-borde-suave);
+  }
+
+  .qc-tabla td {
+    padding: 0;
+    border: 0;
+  }
+
+  .qc-nombre {
+    flex-basis: 100%;
+  }
+
+  .qc-accion {
+    margin-left: auto;
+  }
+}
+
+.qc-ver-mas {
+  justify-self: center;
+}
+
+.qc-vacio,
+.qc-nota {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}

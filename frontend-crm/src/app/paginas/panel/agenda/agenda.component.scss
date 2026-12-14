@@ -1,0 +1,522 @@
+// Agenda en calendario, vista Día (AGENDA-CALENDARIO, fase 2).
+//
+// Colores del pedido del usuario: bordes #EFE6E1, texto principal #2B1A21
+// (`--crm-texto-titulo`), texto secundario #8A7178 (`--crm-campo-accion`) y
+// la opción activa en #F6E4EA con texto azul (`--crm-acento`). Los que no
+// tienen token propio todavía van como variables locales con el valor del
+// pedido; cuando lleguen los tokens de la plataforma (`_crm.scss`), se
+// sustituyen aquí y en ningún otro sitio.
+//
+// Todo se acomoda al ancho del contenido (container query): con el sidebar
+// abierto o plegado cambia el espacio útil más que con la ventana.
+
+:host {
+  --agenda-borde: var(--crm-agenda-borde, #EFE6E1);
+  --agenda-activo-fondo: var(--crm-agenda-activo-fondo, #F6E4EA);
+  --agenda-texto-secundario: var(--crm-campo-accion);
+  --agenda-por-confirmar: var(--crm-agenda-por-confirmar, #b25e09);
+  --agenda-por-confirmar-fondo: #fef0c7;
+  --agenda-sin-llegar: var(--crm-agenda-sin-llegar, #8e5400);
+  --agenda-sin-llegar-fondo: #fef3f2;
+  // Colores por tipo de cita (los mismos del bloque de cita, para la leyenda).
+  --agenda-asesoria-fondo: var(--crm-cita-asesoria-fondo, #F6E4EA);
+  --agenda-asesoria-franja: var(--crm-cita-asesoria-franja, #B0577A);
+  --agenda-servicio-fondo: var(--crm-cita-servicio-fondo, #FBEFF3);
+  --agenda-servicio-franja: var(--crm-cita-servicio-franja, #D08BA5);
+  --agenda-control-fondo: var(--crm-cita-control-fondo, #FBEFF3);
+  --agenda-control-franja: var(--crm-cita-control-franja, #8A7178);
+
+  display: block;
+  container: agenda / inline-size;
+}
+
+// ── Encabezado ───────────────────────────────────────────────────────────
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin-bottom: var(--crm-e4);
+}
+
+.encabezado__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+}
+
+.encabezado__navegacion,
+.encabezado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+// El título conserva el tamaño de las demás páginas (h1 = rótulo del menú, REGLAS.md).
+.encabezado__titulo {
+  margin: 0 var(--crm-e2) 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--crm-texto-titulo);
+}
+
+.encabezado__periodo {
+  margin: 0 0 0 var(--crm-e1);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+  white-space: nowrap;
+}
+
+// «Hoy», las flechas y «Ir a una fecha»: el mismo alto (36 px), borde y radio.
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 2.25rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--agenda-borde);
+  border-radius: var(--crm-radio-m);
+  cursor: pointer;
+  transition:
+    border-color var(--crm-transicion),
+    background-color var(--crm-transicion);
+
+  &:hover:not(:disabled) {
+    border-color: var(--crm-borde-fuerte);
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  // Ya se ve hoy: «Hoy» queda apagado para que se sepa dónde se está.
+  &:disabled {
+    color: var(--crm-texto-tenue);
+    cursor: default;
+  }
+
+  &--texto {
+    padding: 0 var(--crm-e3);
+  }
+
+  &--icono {
+    width: 2.25rem;
+    color: var(--agenda-texto-secundario);
+
+    app-icono {
+      display: inline-flex;
+    }
+  }
+}
+
+.flechas {
+  display: inline-flex;
+  gap: var(--crm-e1);
+}
+
+// El campo del calendario no se ve: solo ancla el desplegable junto al botón.
+.ir-a-fecha {
+  position: relative;
+  display: inline-flex;
+}
+
+.ir-a-fecha__campo {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+// Selector de vista: un grupo segmentado; la activa en #F6E4EA y texto azul.
+.vistas {
+  display: inline-flex;
+  padding: 0.1875rem;
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--agenda-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.vistas__opcion {
+  // el grupo entero (opción + 0,1875rem de relleno arriba y abajo + el borde) mide lo mismo que los
+  // botones de la fila («Agendar cita», «Hoy»): el alto de los controles del CRM.
+  height: calc(var(--crm-control-alto) - 0.375rem - 2px);
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--agenda-texto-secundario);
+  background: none;
+  border: 0;
+  border-radius: calc(var(--crm-radio-m) - 3px);
+  cursor: pointer;
+
+  &--activa {
+    color: var(--crm-acento);
+    background-color: var(--agenda-activo-fondo);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 1px;
+  }
+}
+
+// Icono y texto del botón principal, centrados (mismo patrón que Leads).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Selector de profesionales ────────────────────────────────────────────
+
+// Campo del selector: la misma altura y borde que los demás controles.
+.selector {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  box-sizing: border-box;
+  height: 2.25rem;
+  min-width: min(14rem, 100%);
+  max-width: 100%;
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--agenda-borde);
+  border-radius: var(--crm-radio-m);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+  }
+
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    outline: none;
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+}
+
+// El profesional solo ve su agenda: no hay nada que elegir.
+.selector--fijo {
+  cursor: default;
+
+  &:hover {
+    border-color: var(--agenda-borde);
+  }
+}
+
+.selector__icono {
+  display: inline-flex;
+  flex: none;
+  color: var(--agenda-texto-secundario);
+}
+
+.selector__texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Flecha hacia abajo (el icono «adelante», girado).
+.selector__flecha {
+  display: inline-flex;
+  flex: none;
+  color: var(--agenda-texto-secundario);
+  transform: rotate(90deg);
+}
+
+// Panel del desplegable. Vive en la capa de Material (fuera de `:host`), así
+// que no ve las variables locales: usa tokens globales y los valores del pedido.
+.panel-profesionales {
+  display: flex;
+  flex-direction: column;
+  width: 18rem;
+  max-width: calc(100vw - 2rem);
+  margin-top: var(--crm-e1);
+  background-color: var(--crm-superficie);
+  border: 1px solid #EFE6E1;
+  border-radius: var(--crm-radio-m);
+  box-shadow: var(--crm-sombra-m);
+}
+
+.panel-profesionales__buscar {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) var(--crm-e3);
+  border-bottom: 1px solid #EFE6E1;
+  color: var(--crm-campo-icono);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 2rem;
+    padding: 0;
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--crm-texto-titulo);
+    background: transparent;
+    border: 0;
+    outline: none;
+  }
+}
+
+// Con 200 profesionales la lista se desplaza dentro del panel.
+.panel-profesionales__lista {
+  max-height: 20rem;
+  margin: 0;
+  padding: var(--crm-e1);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.panel-profesionales__vacio {
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e2);
+  font-size: 0.875rem;
+  color: var(--crm-campo-accion);
+  border: 1px solid transparent;
+  border-radius: calc(var(--crm-radio-m) - 2px);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  // Elegido: borde azul y fondo #F6E4EA; los demás quedan atenuados.
+  &--elegida {
+    color: var(--crm-texto-titulo);
+    border-color: var(--crm-acento);
+    background-color: #F6E4EA;
+  }
+
+  &--todos {
+    font-weight: 600;
+    color: var(--crm-texto-titulo);
+  }
+
+  input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--crm-acento);
+  }
+}
+
+.opcion__nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// quien no tiene horario cargado se ve en el selector (y en su columna, con «Configurar»).
+.opcion__sin-horario {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-aviso);
+}
+
+// Círculo con las iniciales en el color del profesional (o su foto).
+.avatar-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+// ── Resumen en pastillas ─────────────────────────────────────────────────
+
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.pastilla {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding: 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--agenda-borde);
+  border-radius: var(--crm-radio-pildora);
+  white-space: nowrap;
+
+  &--aviso {
+    color: var(--agenda-por-confirmar);
+    background-color: var(--agenda-por-confirmar-fondo);
+    border-color: transparent;
+  }
+
+  &--error {
+    color: var(--agenda-sin-llegar);
+    background-color: var(--agenda-sin-llegar-fondo);
+    border-color: transparent;
+  }
+}
+
+.pastilla__numero {
+  font-weight: 700;
+}
+
+// ── Leyenda ──────────────────────────────────────────────────────────────
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: var(--crm-e3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leyenda__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem; // 12 px: el mínimo de la escala
+  color: var(--agenda-texto-secundario);
+}
+
+.leyenda__muestra {
+  display: inline-block;
+  flex: none;
+  width: 1rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  border-left: 4px solid transparent;
+  box-sizing: border-box;
+
+  &--asesoria {
+    background-color: var(--agenda-asesoria-fondo);
+    border-left-color: var(--agenda-asesoria-franja);
+  }
+
+  &--servicio {
+    background-color: var(--agenda-servicio-fondo);
+    border-left-color: var(--agenda-servicio-franja);
+  }
+
+  &--control {
+    background-color: var(--agenda-control-fondo);
+    border-left-color: var(--agenda-control-franja);
+  }
+
+  &--punteada {
+    border: 1px solid var(--crm-borde-fuerte);
+    background-color: var(--crm-superficie);
+  }
+
+  &--rayada {
+    border: 1px solid var(--agenda-borde);
+    background-image: repeating-linear-gradient(
+      135deg,
+      transparent,
+      transparent 3px,
+      var(--crm-borde) 3px,
+      var(--crm-borde) 4px
+    );
+  }
+}
+
+// ── Celular ──────────────────────────────────────────────────────────────
+
+// En un celular el periodo baja a su propia línea y el resumen deja de
+// empujarse a la derecha: así no hay desborde a 390 px.
+@container agenda (max-width: 36rem) {
+  // La fecha arriba, a todo el ancho; «Hoy», las flechas y el calendario juntos debajo (dos renglones, no tres).
+  .encabezado__periodo {
+    order: -1;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .resumen {
+    margin-left: 0;
+  }
+
+  // Cinco vistas (Día · Semana · Mes · Año · Lista): opciones más estrechas
+  // para que el grupo quepa en una línea a 390 px.
+  .vistas__opcion {
+    padding: 0 var(--crm-e2);
+  }
+}
+
+// en 320 px las cinco vistas no cabían ni estrechas (se salían 18 px): el grupo toma el ancho de la fila y
+// las opciones se reparten ese ancho.
+@container agenda (max-width: 22rem) {
+  .encabezado__acciones,
+  .vistas {
+    inline-size: 100%;
+  }
+
+  .vistas__opcion {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 var(--crm-e1);
+    font-size: 0.8125rem;
+  }
+}

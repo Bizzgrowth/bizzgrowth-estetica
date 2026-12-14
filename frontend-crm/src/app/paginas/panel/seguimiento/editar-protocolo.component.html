@@ -1,0 +1,180 @@
+<h2 mat-dialog-title class="titulo">{{ esNuevo ? 'Nuevo protocolo' : 'Editar protocolo' }}</h2>
+
+<mat-dialog-content class="crm-scroll">
+  <form [formGroup]="formulario" class="formulario" novalidate (ngSubmit)="guardar()" id="editar-protocolo">
+    <div class="campo">
+      <div class="campo__cabecera">
+        <label class="campo__etiqueta" for="protocolo-nombre">Nombre</label>
+        <app-ayuda tema="el nombre del protocolo" texto="Así lo ve el equipo en Seguimiento. El cliente no lo ve." />
+      </div>
+      <div class="campo__caja">
+        <input id="protocolo-nombre" class="campo__control" type="text" formControlName="nombre" maxlength="120" data-prueba="nombre" />
+      </div>
+    </div>
+
+    <div class="campo">
+      <div class="campo__cabecera">
+        <label class="campo__etiqueta" for="protocolo-servicio">Se abre al marcar este servicio</label>
+        <app-ayuda
+          tema="el servicio que abre el protocolo"
+          texto="Cuando en la orden se marca hecho este servicio, al cliente le empieza este calendario. Con «Ninguno», no empieza solo."
+        />
+      </div>
+      <div class="campo__caja">
+        <app-selector id="protocolo-servicio" class="campo__control campo__control--select" formControlName="servicioId" data-prueba="servicio">
+          <app-opcion value="">Ninguno: no se abre solo</app-opcion>
+          @for (servicio of datos.servicios; track servicio.id) {
+            <app-opcion [value]="servicio.id">{{ servicio.nombre }}</app-opcion>
+          }
+        </app-selector>
+      </div>
+    </div>
+
+    <div class="campo">
+      <div class="campo__cabecera">
+        <label class="campo__etiqueta" for="protocolo-descripcion">Descripción</label>
+        <app-ayuda tema="la descripción" texto="Una nota para el equipo sobre para qué es este protocolo. No se le envía a nadie." />
+      </div>
+      <div class="campo__caja campo__caja--area">
+        <textarea id="protocolo-descripcion" class="campo__control campo__control--area" formControlName="descripcion" maxlength="1000" rows="2"></textarea>
+      </div>
+    </div>
+
+    <section class="pasos" aria-labelledby="protocolo-pasos">
+      <h3 class="pasos__titulo" id="protocolo-pasos">Pasos, contados desde el día del servicio</h3>
+      <div formArrayName="pasos" class="pasos__lista">
+        @for (paso of pasos.controls; track paso; let i = $index) {
+          <div class="paso" [formGroupName]="i" data-prueba="paso">
+            <div class="paso__campos crm-form-rejilla">
+              <div class="campo paso__nombre">
+                <div class="campo__cabecera">
+                  <label class="campo__etiqueta" [for]="'paso-nombre-' + i">Paso {{ i + 1 }}</label>
+                  <app-ayuda tema="el nombre del paso" texto="Lo que verá el equipo en la tarea, por ejemplo «Control a los 21 días»." />
+                </div>
+                <div class="campo__caja">
+                  <input [id]="'paso-nombre-' + i" class="campo__control" type="text" formControlName="nombre" maxlength="120" />
+                </div>
+              </div>
+              <div class="campo paso__tipo">
+                <div class="campo__cabecera">
+                  <label class="campo__etiqueta" [for]="'paso-tipo-' + i">Tipo</label>
+                  <app-ayuda
+                    tema="el tipo de paso"
+                    texto="Seguimiento: preguntar cómo sigue. Control: cita con el mismo profesional. Aviso de nueva aplicación: cuando el producto deja de hacer efecto."
+                  />
+                </div>
+                <div class="campo__caja">
+                  <app-selector [id]="'paso-tipo-' + i" class="campo__control campo__control--select" formControlName="tipo">
+                    @for (tipo of tipos; track tipo.valor) {
+                      <app-opcion [value]="tipo.valor">{{ tipo.etiqueta }}</app-opcion>
+                    }
+                  </app-selector>
+                </div>
+              </div>
+            </div>
+            <div class="paso__campos crm-form-rejilla">
+              <div class="campo paso__numero">
+                <div class="campo__cabecera">
+                  <label class="campo__etiqueta" [for]="'paso-dias-' + i">Día</label>
+                  <app-ayuda tema="el día del paso" texto="Cuántos días después del servicio toca. Un mes son 30 días: el mes 4 es el día 120." />
+                </div>
+                <div class="campo__caja">
+                  <input [id]="'paso-dias-' + i" class="campo__control crm-tabular" type="number" min="0" [max]="diasMaximos" formControlName="diasDesdeServicio" data-prueba="dias" />
+                </div>
+              </div>
+              <div class="campo paso__numero">
+                <div class="campo__cabecera">
+                  <label class="campo__etiqueta" [for]="'paso-margen-' + i">Margen (días)</label>
+                  <app-ayuda tema="el margen" texto="Cuántos días después todavía vale hacerlo. Pasado el margen, la tarea sale como vencida." />
+                </div>
+                <div class="campo__caja">
+                  <input [id]="'paso-margen-' + i" class="campo__control crm-tabular" type="number" min="0" max="365" formControlName="ventanaDias" />
+                </div>
+              </div>
+              <div class="campo paso__escalar">
+                <div class="campo__cabecera">
+                  <label class="campo__etiqueta" [for]="'paso-escalar-' + i">A quién se escala</label>
+                  <app-ayuda
+                    tema="a quién se escala"
+                    texto="Si el cliente cuenta un síntoma, manda una foto o tiene una duda, la tarea le llega a esta persona."
+                  />
+                </div>
+                <div class="campo__caja">
+                  <app-selector [id]="'paso-escalar-' + i" class="campo__control campo__control--select" formControlName="escalarA" data-prueba="escalar-a">
+                    @for (opcion of escalarA; track opcion.valor) {
+                      <app-opcion [value]="opcion.valor">{{ opcion.etiqueta }}</app-opcion>
+                    }
+                  </app-selector>
+                </div>
+              </div>
+            </div>
+            <div class="paso__fila">
+              <span class="con-ayuda">
+                <label class="paso__foto">
+                  <input type="checkbox" formControlName="pideFoto" />
+                  Pide foto
+                </label>
+                <app-ayuda tema="pedir foto" texto="Se le pide una foto al cliente; la revisa el profesional." />
+              </span>
+              <button
+                matButton
+                type="button"
+                class="paso__quitar"
+                [disabled]="pasos.length <= 1"
+                (click)="quitarPaso(i)"
+                [attr.aria-label]="'Quitar el paso ' + (i + 1)"
+                data-prueba="quitar-paso"
+              >
+                Quitar
+              </button>
+            </div>
+            <div class="campo">
+              <div class="campo__cabecera">
+                <label class="campo__etiqueta" [for]="'paso-guia-' + i">Guía para quien escribe (no es el mensaje literal)</label>
+                <app-ayuda
+                  tema="la guía del mensaje"
+                  texto="Qué decir en este paso, para quien le escribe al cliente. No se envía tal cual y nunca lleva precios."
+                />
+              </div>
+              <div class="campo__caja">
+                <input [id]="'paso-guia-' + i" class="campo__control" type="text" formControlName="guiaMensaje" maxlength="1000" />
+              </div>
+            </div>
+            @if (errorDePaso(i); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+        }
+      </div>
+      <button matButton="outlined" type="button" (click)="agregarPaso()" data-prueba="agregar-paso">
+        <app-icono nombre="mas" [tamanoIcono]="16" />
+        Agregar un paso
+      </button>
+    </section>
+
+    <span class="con-ayuda">
+      <label class="confirmado">
+        <input type="checkbox" formControlName="confirmadoPorNegocio" data-prueba="confirmado" />
+        El negocio confirmó estos pasos
+      </label>
+      <app-ayuda
+        tema="la confirmación del negocio"
+        texto="Mientras no esté marcado, el protocolo sale «Sin confirmar». Márcalo cuando el negocio haya revisado los pasos."
+      />
+    </span>
+
+    @if (cambianPasos()) {
+      <p class="aviso" role="status" data-prueba="aviso-version">
+        <app-icono nombre="informacion" [tamanoIcono]="16" />
+        Cambiaste los pasos: se guarda como versión {{ versionSiguiente }}. Los clientes que ya empezaron siguen con su calendario.
+      </p>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" [disabled]="guardando()" (click)="cancelar()">{{ 'APP.CANCELAR' | translate }}</button>
+  <button matButton="filled" type="submit" form="editar-protocolo" data-prueba="guardar" [disabled]="guardando()">
+    {{ guardando() ? 'Guardando…' : ('APP.GUARDAR' | translate) }}
+  </button>
+</mat-dialog-actions>

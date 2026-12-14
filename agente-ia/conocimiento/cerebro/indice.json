@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "fecha": "2026-01-01",
+  "estado_documento": "Ejemplo genérico: reemplázalo con el conocimiento de tu negocio",
+  "fuentes": [
+    {
+      "tipo": "decision",
+      "ref": "Ejemplo inicial del negocio"
+    }
+  ],
+  "apartadas": {},
+  "conteos": {}
+}

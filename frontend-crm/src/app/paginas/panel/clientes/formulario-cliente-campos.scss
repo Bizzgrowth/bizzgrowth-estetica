@@ -1,0 +1,184 @@
+// Campo del CRM (estándar): el mismo de «Nuevo lead» y del
+// login, para que los formularios midan igual. Cuando exista la clase global
+// de campo (TABLERO F4-T02), este `@use` se cambia por ella.
+@use '../leads/campo';
+
+// Formulario «Nuevo cliente» / «Editar ficha» (rediseño).
+//
+// El diálogo mide 42rem (lo fijan `ClientesComponent` y la ficha 360). Por
+// dentro, la rejilla se acomoda al ancho del propio formulario (container
+// query): en el celular el diálogo ocupa el 96 % de la pantalla y todo va en
+// una columna.
+
+// ── Cabecera ─────────────────────────────────────────────────────────────
+
+.cabecera {
+  padding: var(--crm-e5) var(--crm-e5) var(--crm-e4);
+}
+
+// El título de Material trae relleno y una línea fantasma de 40px (before)
+// pensada para un título suelto; aquí va con su ayuda debajo y los quita.
+.cabecera .cabecera__titulo {
+  margin: 0;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+
+  &::before {
+    display: none;
+  }
+}
+
+.cabecera__ayuda {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// ── Formulario ───────────────────────────────────────────────────────────
+
+.formulario {
+  container: formulario-cliente / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+  padding: var(--crm-e1) 0 var(--crm-e3);
+}
+
+.formulario__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border: 1px solid var(--crm-aviso-error-borde);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// Rótulo del grupo: pequeño y en mayúsculas por CSS (el lector lo lee normal).
+.grupo__titulo {
+  margin-bottom: var(--crm-e3);
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+// Celular: una columna.
+.grupo__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4); // 16px entre campos
+}
+
+// Desde 30rem de formulario: dos columnas. `align-items: start` para que el
+// error o la pista de un campo no estire la caja del vecino.
+@container formulario-cliente (min-width: 30rem) {
+  .grupo__rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .campo--ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+// Seguimiento son tres selectores: en el diálogo de escritorio van en una
+// fila de tres en vez de dejar uno solo en la segunda.
+@container formulario-cliente (min-width: 36rem) {
+  .grupo__rejilla--tres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+// Las etiquetas largas («Cómo prefiere que le escriban») saltan de línea sin bajar su caja: `crm-form-rejilla`
+// (global) alinea etiquetas, cajas y ayudas de cada fila con subgrid.
+
+// Celular fijado de antemano (`telefonoFijo`): se ve, pero no se edita.
+.campo__caja:has(.campo__control:disabled) {
+  background-color: var(--crm-superficie-tenue);
+
+  .campo__control {
+    color: var(--crm-texto-suave);
+    cursor: not-allowed;
+  }
+}
+
+// Aviso de cédula: informa sin bloquear el guardado.
+.aviso-cedula {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: var(--crm-e4) 0 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+// ── Acciones ─────────────────────────────────────────────────────────────
+
+.acciones {
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+// Contenido de «Guardar»: la ruedita de «guardando» y el texto. `matButton`
+// mete lo que recibe en su propia etiqueta interna; esta envoltura fija la
+// alineación sin tocar los estilos de Material (mismo patrón que Leads).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  mat-spinner {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// En el celular los botones van a lo ancho, «Guardar» primero (arriba),
+// donde el pulgar llega sin estirarse.
+@media (max-width: 30rem) {
+  .acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    button {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}

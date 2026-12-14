@@ -1,0 +1,181 @@
+<section class="plantillas" aria-labelledby="titulo-plantillas">
+  <div class="plantillas__barra">
+    <h2 id="titulo-plantillas" class="plantillas__titulo">Plantillas de WhatsApp</h2>
+    <div class="plantillas__acciones">
+      @if (puedeEnviar) {
+        <button
+          matButton
+          type="button"
+          data-prueba="sincronizar"
+          [disabled]="ocupado() || !!meta()?.motivo"
+          [attr.title]="meta()?.motivo || null"
+          (click)="sincronizar()"
+        >
+          Actualizar estado desde Meta
+        </button>
+      }
+      @if (puedeCrear) {
+        <button matButton="filled" type="button" data-prueba="nueva-plantilla" (click)="nueva()">
+          <app-icono nombre="mas" [tamanoIcono]="18" />
+          Nueva plantilla
+        </button>
+      }
+    </div>
+  </div>
+  <!-- qué es una plantilla y en qué se diferencia de una campaña. -->
+  <p class="plantillas__intro" data-prueba="intro-plantillas">
+    El texto fijo de un mensaje, que Meta revisa y aprueba antes de usarlo. Una plantilla sola no le envía nada a nadie: la eliges al
+    escribir una campaña, y solo sirven las que dicen «Aprobada por Meta».
+  </p>
+
+  @if (meta()?.motivo; as motivo) {
+    <div class="plantillas__apagado" data-prueba="meta-apagado">
+      <app-icono nombre="informacion" [tamanoIcono]="16" />
+      @if (esTecnico(motivo)) {
+        <!-- Los nombres de los ajustes del servidor no se enseñan: qué pasa y qué hacer, en una línea. -->
+        <span>
+          El envío de plantillas a Meta está apagado en el servidor: las plantillas se guardan como borrador y no salen del
+          CRM.
+        </span>
+      } @else {
+        <span>{{ motivo }}</span>
+      }
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="esqueleto" aria-busy="true"></div>
+  } @else if (fallo()) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar las plantillas" descripcion="Vuelve a intentarlo en un momento." textoAccion="Reintentar" (accion)="cargar()" />
+  } @else if (items().length === 0) {
+    <app-estado-vacio
+      icono="documento"
+      titulo="Todavía no hay plantillas"
+      descripcion="Pulsa «Nueva plantilla», escribe el texto y envíala a Meta para revisión. Cuando Meta la apruebe, ya la puedes usar en una campaña."
+    />
+  } @else {
+    <!-- QA: buscar y filtrar; la lista entera medía de 7 000 a 12 500 px. -->
+    <div class="plantillas__filtros crm-form-rejilla crm-form-rejilla--filtros" data-prueba="filtros-plantillas">
+      <app-buscador etiqueta="Buscar" placeholder="Nombre o texto" [(valor)]="lista.busqueda" />
+      <div class="campo">
+        <label class="campo__etiqueta" for="plantillas-estado">Estado</label>
+        <app-selector id="plantillas-estado" [valor]="filtroEstado()" (cambio)="elegirEstado($event)">
+          <app-opcion value="">Todas</app-opcion>
+          <app-opcion value="aprobada">Aprobadas por Meta</app-opcion>
+          <app-opcion value="pendiente">Borradores y en revisión</app-opcion>
+          <app-opcion value="no_disponible">Rechazadas o pausadas</app-opcion>
+        </app-selector>
+      </div>
+      @if (lineas().length > 1) {
+        <div class="campo">
+          <label class="campo__etiqueta" for="plantillas-linea">Línea</label>
+          <app-selector id="plantillas-linea" [valor]="filtroLinea()" (cambio)="elegirLinea($event)">
+            <app-opcion value="">Todas</app-opcion>
+            @for (l of lineas(); track l) {
+              <app-opcion [value]="l">{{ l }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      }
+    </div>
+
+    @if (lista.total() === 0) {
+      <app-estado-vacio icono="sin-resultados" titulo="Ninguna plantilla coincide" descripcion="Prueba con otra palabra o quita los filtros." />
+    } @else {
+      <ul class="lista">
+        @for (g of lista.visibles(); track g.clave) {
+          @let p = g.principal;
+          <li class="plantilla" [attr.data-prueba]="'plantilla-' + p.nombre">
+            <div class="plantilla__cabecera">
+              <div class="plantilla__titulos">
+                <h3 class="plantilla__nombre">{{ p.nombre }} <span class="plantilla__idioma">{{ p.idioma }}</span></h3>
+                <div class="plantilla__marcas">
+                  <span class="categoria" [class]="'categoria categoria--' + p.categoria" data-prueba="categoria">
+                    {{ nombreCategoria[p.categoria] }}
+                  </span>
+                  @if (p.categoriaMeta) {
+                    <span class="categoria categoria--aviso" data-prueba="categoria-meta">Meta la clasificó como {{ nombreCategoria[p.categoriaMeta] }}</span>
+                  }
+                  <span class="estado" [class]="'estado estado--' + p.estado">{{ nombreEstado[p.estado] }}</span>
+                  @if (p.esEjemplo) {
+                    <span class="estado estado--ejemplo" data-prueba="ejemplo" title="Lo dejamos para que veas cómo funciona; no tiene datos reales">De ejemplo</span>
+                  }
+                  <!-- / QA: por qué línea sale (Meta aprueba por línea), con el nombre de la línea. -->
+                  @for (l of g.lineas; track l) {
+                    <span class="categoria" data-prueba="linea">{{ l }}</span>
+                  }
+                </div>
+              </div>
+              @if (puedeCrear) {
+                <button
+                  matIconButton
+                  type="button"
+                  class="plantilla__menu"
+                  data-prueba="menu-plantilla"
+                  [attr.aria-label]="'Opciones de la plantilla ' + p.nombre"
+                  [disabled]="ocupado()"
+                  [matMenuTriggerFor]="menuPlantilla"
+                >
+                  <app-icono nombre="opciones" [tamanoIcono]="20" />
+                </button>
+                <mat-menu #menuPlantilla="matMenu" xPosition="before">
+                  @if (sePuedeEditar(p)) {
+                    <button mat-menu-item type="button" data-prueba="editar-plantilla" (click)="editar(p)">
+                      <span class="plantilla__opcion"><app-icono nombre="editar" [tamanoIcono]="18" />Editar</span>
+                    </button>
+                  }
+                  <button mat-menu-item type="button" class="plantilla__opcion--peligro" data-prueba="eliminar-plantilla" (click)="eliminar(g)">
+                    <span class="plantilla__opcion"><app-icono nombre="eliminar" [tamanoIcono]="18" />Eliminar</span>
+                  </button>
+                </mat-menu>
+              }
+            </div>
+            <p class="plantilla__cuerpo" [class.plantilla__cuerpo--plegado]="esLargo(p) && !abiertas().has(g.clave)">{{ p.cuerpo }}</p>
+            @if (esLargo(p)) {
+              <button matButton type="button" class="plantilla__ver" data-prueba="ver-texto" (click)="alternarTexto(g.clave)">
+                {{ abiertas().has(g.clave) ? 'Ver menos' : 'Ver el texto completo' }}
+              </button>
+            }
+            <!-- lo delicado del texto, en calma (los precios y las ofertas no dan aviso). -->
+            @for (aviso of avisosDe(p); track aviso) {
+              <p class="plantilla__aviso" data-prueba="aviso-contenido">
+                <app-icono nombre="informacion" [tamanoIcono]="14" />
+                {{ aviso }}
+              </p>
+            }
+            @if (p.descripcion) {
+              <p class="plantilla__dato">{{ p.descripcion }}</p>
+            }
+            <!-- una plantilla que ya se envió a Meta no muestra un botón deshabilitado que confunde. -->
+            @if (puedeEnviarAMeta && p.estado === 'borrador') {
+              <div class="plantilla__acciones">
+                <button
+                  matButton
+                  type="button"
+                  data-prueba="enviar-a-meta"
+                  [disabled]="ocupado() || !!motivoNoEnviar(p)"
+                  [attr.title]="motivoNoEnviar(p)"
+                  [attr.aria-describedby]="motivoNoEnviar(p) ? 'motivo-' + p.id : null"
+                  (click)="enviar(p)"
+                >
+                  Enviar a Meta para revisión
+                </button>
+                @if (motivoNoEnviar(p); as motivo) {
+                  <span class="plantilla__motivo" [id]="'motivo-' + p.id" data-prueba="motivo-no-enviar">{{ motivo }}</span>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      <app-paginacion
+        class="plantillas__paginacion"
+        nombre="plantillas"
+        etiqueta="Páginas de plantillas"
+        [total]="lista.total()"
+        [porPagina]="lista.porPagina"
+        [(pagina)]="lista.pagina"
+      />
+    }
+  }
+</section>

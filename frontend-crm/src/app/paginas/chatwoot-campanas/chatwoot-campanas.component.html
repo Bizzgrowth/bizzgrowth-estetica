@@ -1,0 +1,106 @@
+<main class="cc">
+  @switch (estado()) {
+    @case ('cargando') {
+      <div class="cc__carga" aria-busy="true" data-prueba="cargando"><span class="cc__hueso"></span><span class="cc__hueso"></span></div>
+    }
+
+    @case ('sin_sesion') {
+      <section class="cc__aviso" data-prueba="sin-sesion">
+        <app-icono nombre="persona" [tamanoIcono]="28" />
+        <h1>Inicia sesión en el CRM para ver las campañas</h1>
+        <p>Se abre en una pestaña nueva. Cuando entres, esta pestaña se carga sola.</p>
+        <div class="cc__acciones">
+          <button type="button" class="cc__boton cc__boton--primario" data-prueba="entrar" (click)="entrar()">
+            Iniciar sesión en el CRM <app-icono nombre="externo" [tamanoIcono]="16" />
+          </button>
+          <button type="button" class="cc__boton" (click)="cargar()">Ya inicié sesión</button>
+        </div>
+      </section>
+    }
+
+    @case ('sin_permiso') {
+      <section class="cc__aviso" data-prueba="sin-permiso">
+        <app-icono nombre="alerta" [tamanoIcono]="28" />
+        <h1>Tu usuario del CRM no tiene permiso para ver las campañas</h1>
+        <p>Si lo necesitas, pídelo a administración.</p>
+      </section>
+    }
+
+    @case ('sin_cuenta') {
+      <section class="cc__aviso" data-prueba="sin-cuenta">
+        <app-icono nombre="cuentas" [tamanoIcono]="28" />
+        <h1>Elige en el CRM el negocio con la que trabajas</h1>
+        <p>Tu usuario trabaja con más de un negocio: elige una en el CRM y vuelve aquí.</p>
+        <div class="cc__acciones">
+          <a class="cc__boton cc__boton--primario" href="/panel" target="_blank" rel="noopener">Abrir el CRM <app-icono nombre="externo" [tamanoIcono]="16" /></a>
+          <button type="button" class="cc__boton" (click)="cargar()">Ya la elegí</button>
+        </div>
+      </section>
+    }
+
+    @case ('error') {
+      <section class="cc__aviso cc__aviso--error" role="alert" data-prueba="error">
+        <app-icono nombre="alerta" [tamanoIcono]="28" />
+        <h1>No pudimos abrir las campañas</h1>
+        <p data-prueba="mensaje-error">{{ mensajeError() }}</p>
+        <div class="cc__acciones">
+          <button type="button" class="cc__boton cc__boton--primario" (click)="cargar()">
+            <app-icono nombre="refrescar" [tamanoIcono]="16" /> Reintentar
+          </button>
+        </div>
+      </section>
+    }
+
+    @case ('lista') {
+      <header class="cc__cabecera">
+        <span class="cc__tipo">CRM</span>
+        <div class="cc__pestanas" appDeslizable role="tablist" aria-label="Campañas del CRM" tabindex="-1" (keydown)="moverPestana($event)">
+          @for (p of pestanas; track p.id) {
+            <button
+              type="button"
+              role="tab"
+              class="cc__pestana"
+              [id]="'cc-pestana-' + p.id"
+              [attr.data-pestana]="p.id"
+              [attr.data-prueba]="'cc-pestana-' + p.id"
+              [attr.aria-selected]="pestana() === p.id"
+              [attr.aria-controls]="'cc-panel-' + p.id"
+              [attr.tabindex]="pestana() === p.id ? 0 : -1"
+              [class.cc__pestana--activa]="pestana() === p.id"
+              (click)="elegir(p.id)"
+            >
+              {{ p.nombre }}
+            </button>
+          }
+        </div>
+        <a class="cc__boton cc__abrir" data-prueba="abrir-panel" [href]="rutaPanel" target="_blank" rel="noopener">
+          En el CRM <app-icono nombre="externo" [tamanoIcono]="16" />
+        </a>
+      </header>
+
+      <section class="cc__contenido" role="tabpanel" [id]="'cc-panel-' + pestana()" [attr.aria-labelledby]="'cc-pestana-' + pestana()">
+        @switch (pestana()) {
+          @case ('campanas') {
+            <div class="cc__modulo" data-prueba="modulo-campanas">
+              <app-campanas />
+            </div>
+          }
+          @case ('segmentos') {
+            <app-segmentos-guardados />
+          }
+          @case ('plantillas') {
+            <div class="cc__leyenda" data-prueba="leyenda-plantillas">
+              <p>{{ notaCategoria }}</p>
+              <ul>
+                @for (linea of leyenda; track linea) {
+                  <li>{{ linea }}</li>
+                }
+              </ul>
+            </div>
+            <app-plantillas-whatsapp />
+          }
+        }
+      </section>
+    }
+  }
+</main>

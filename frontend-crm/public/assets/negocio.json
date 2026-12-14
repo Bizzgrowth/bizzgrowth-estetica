@@ -1,0 +1,36 @@
+{
+  "marca": {
+    "nombre": "Aura Clínica Estética",
+    "subtitulo": "con Bizzgrowth CRM",
+    "logo": "assets/marca-aura.svg"
+  },
+  "avatares": "iniciales",
+  "ocultar": [
+    "/panel/inventario",
+    "/panel/documentos",
+    "/panel/promociones",
+    "/panel/ejecutivo",
+    "/panel/exportar",
+    "/panel/etiquetas",
+    "/panel/auditoria",
+    "/panel/cuentas"
+  ],
+  "menu": {},
+  "traducciones": {
+    "PANEL.INICIO": "Inicio",
+    "PANEL.CLIENTES": "Clientas",
+    "INICIO.TAREA_CLIENTE": "Clienta",
+    "PANEL.SERVICIOS": "Tratamientos",
+    "PANEL.PAGOS": "Pagos y señas",
+    "PANEL.ORDENES": "Paquetes de sesiones",
+    "PANEL.SEGUIMIENTO": "Seguimiento de tratamientos",
+    "PANEL.GRUPO_VENTAS": "Paquetes y cobros",
+    "PANEL.GRUPO_NEGOCIO": "Clínica",
+    "CLIENTES.VACIO_TITULO": "Todavía no hay clientas",
+    "SERVICIOS.VACIO_TITULO": "Todavía no hay tratamientos",
+    "ORDENES.DESCRIPCION": "Los paquetes de sesiones de cada clienta y cuántas sesiones le faltan.",
+    "ORDENES.NUEVA": "Nuevo paquete",
+    "ORDENES.VACIO_TITULO": "No hay paquetes todavía",
+    "SEGUIMIENTO.TITULO": "Seguimiento de tratamientos"
+  }
+}

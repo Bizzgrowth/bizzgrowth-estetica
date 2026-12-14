@@ -1,0 +1,85 @@
+<div class="recortar">
+  <h2 class="recortar__titulo" mat-dialog-title>Ajusta tu foto</h2>
+
+  <mat-dialog-content class="recortar__contenido">
+    <p class="recortar__ayuda" id="recortar-ayuda">
+      Arrástrala para moverla y acércala con el control de zoom. Lo que quede dentro del círculo es lo que verá el equipo.
+    </p>
+
+    <!-- El recuadro recibe el arrastre, la rueda y el teclado. La foto va
+         detrás; la máscara oscurece lo que queda fuera del círculo. -->
+    <div
+      class="recortar__escenario"
+      [class.recortar__escenario--arrastrando]="arrastrando()"
+      tabindex="0"
+      role="group"
+      aria-label="Encuadre de la foto"
+      aria-describedby="recortar-ayuda recortar-teclado"
+      (pointerdown)="empezarArrastre($event)"
+      (pointermove)="arrastrar($event)"
+      (pointerup)="terminarArrastre($event)"
+      (pointercancel)="terminarArrastre($event)"
+      (wheel)="rueda($event)"
+      (keydown)="tecla($event)"
+      data-escenario
+    >
+      <div class="recortar__ventana" #ventana>
+        <img
+          class="recortar__imagen"
+          [src]="datos.foto.url"
+          alt=""
+          draggable="false"
+          [style.left.%]="posicion().izquierda"
+          [style.top.%]="posicion().arriba"
+          [style.width.%]="posicion().ancho"
+          [style.height.%]="posicion().alto"
+          data-imagen-recorte
+        />
+      </div>
+      <span class="recortar__mascara" aria-hidden="true"></span>
+    </div>
+    <p class="recortar__teclado" id="recortar-teclado">Con el teclado: flechas para mover, + y − para acercar o alejar.</p>
+
+    <div class="recortar__zoom">
+      <button
+        type="button"
+        class="recortar__lupa"
+        aria-label="Alejar"
+        [disabled]="encuadre().zoom <= zoomMinimo"
+        (click)="alejar()"
+        data-alejar
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14" /></svg>
+      </button>
+      <mat-slider class="recortar__control" [min]="zoomMinimo" [max]="zoomMaximo" [step]="0.01" [displayWith]="formatoZoom">
+        <input
+          matSliderThumb
+          [value]="encuadre().zoom"
+          (input)="zoomDesdeControl($event)"
+          aria-label="Zoom de la foto"
+          data-control-zoom
+        />
+      </mat-slider>
+      <button
+        type="button"
+        class="recortar__lupa"
+        aria-label="Acercar"
+        [disabled]="encuadre().zoom >= zoomMaximo"
+        (click)="acercar()"
+        data-acercar
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
+      <span class="recortar__valor" aria-hidden="true">{{ zoomTexto() }}</span>
+    </div>
+
+    @if (error(); as mensaje) {
+      <p class="recortar__error" role="alert" data-error-recorte>{{ mensaje }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="recortar__acciones">
+    <button matButton type="button" (click)="cancelar()" data-cancelar-recorte>Cancelar</button>
+    <button matButton="filled" type="button" (click)="guardar()" data-guardar-recorte>Guardar foto</button>
+  </mat-dialog-actions>
+</div>

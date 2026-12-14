@@ -1,0 +1,33 @@
+// «Cargar documento» en un panel encima. Los campos, los grupos y las píldoras de responsables son los de la pantalla
+// de Documentos (`documentos.component.scss`); aquí solo lo propio del panel.
+
+.dialogo__titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.dialogo__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+}
+
+.dialogo__ayuda {
+  margin: 0;
+}
+
+// Lo que falta a la izquierda; cancelar y cargar a la derecha. En angosto, lo que falta va arriba, a todo el ancho.
+.dialogo__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e2) var(--crm-e3);
+}
+
+.formulario__falta {
+  flex: 1 1 16rem;
+  margin: 0;
+}

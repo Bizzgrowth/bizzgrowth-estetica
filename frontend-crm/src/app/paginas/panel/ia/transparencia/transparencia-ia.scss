@@ -1,0 +1,311 @@
+// Transparencia: «Qué ve la IA», «Qué hizo la IA» y «Probar».
+@use '../ia';
+
+// ── Un turno contado en llano ───────────────────────────────────
+
+.traza {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+}
+
+.traza--persona {
+  border-left: 0; /* Aura: sin franja lateral de color */
+}
+
+.traza__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.traza__hora {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.traza__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+.traza__titulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+.traza__mensaje {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.traza__mensaje--cliente {
+  background: var(--crm-superficie-tenue);
+}
+
+.traza__mensaje--agente {
+  background: var(--crm-acento-suave);
+}
+
+.traza__pasos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--crm-e2);
+    align-items: flex-start;
+    line-height: 1.45;
+  }
+
+  app-icono {
+    flex: none;
+    margin-top: 0.2rem;
+    color: var(--crm-acento);
+  }
+}
+
+.traza__decision {
+  font-size: 0.9375rem;
+}
+
+// Tiempo por etapa: una serie, barras finas con el extremo redondeado y la cifra en texto.
+.traza__etapas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.traza__etapa {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.8125rem;
+}
+
+.traza__etapa-nombre {
+  color: var(--crm-texto-suave);
+}
+
+.traza__barra {
+  display: block;
+  height: 0.5rem;
+  border-radius: 0 4px 4px 0;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: var(--crm-acento);
+  }
+}
+
+.traza__etapa-valor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+// ── Chat de «Probar» ────────────────────────────────────────────
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  // Sin altura fija: crece con la conversación y, pasado un tope, se desplaza por dentro sin cortar nada.
+  min-height: 8rem;
+  max-height: min(32rem, 70dvh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+// Las burbujas no se encogen (si no, en la columna con tope de alto se montan unas sobre otras) y heredan la letra del panel.
+.chat__burbuja {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  max-width: min(85%, 32rem);
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 0;
+  border-radius: var(--crm-radio-m);
+  font: inherit;
+  color: var(--crm-texto);
+  text-align: left;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat__burbuja--cliente {
+  align-self: flex-end;
+  background: var(--crm-superficie);
+  box-shadow: 0 0 0 1px var(--crm-borde);
+}
+
+.chat__burbuja--agente {
+  align-self: flex-start;
+  background: var(--crm-acento-suave);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.chat__burbuja--elegida {
+  box-shadow: 0 0 0 2px var(--crm-acento);
+}
+
+.chat__escribir {
+  display: flex;
+  gap: var(--crm-e2);
+  align-items: flex-end;
+
+  .campo {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .chat__burbuja {
+    max-width: 92%;
+  }
+
+  // En el celular el campo ocupa todo el ancho y el botón va debajo.
+  .chat__escribir {
+    flex-direction: column;
+    align-items: stretch;
+
+    .campo {
+      flex: none;
+    }
+  }
+}
+
+// ── Vista previa ────────────────────────────────────────────────
+
+.previa__seccion {
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--crm-e2);
+    padding: var(--crm-e3);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &[open] summary {
+    border-bottom: 1px solid var(--crm-borde);
+  }
+}
+
+.previa__cuerpo {
+  padding: var(--crm-e3);
+}
+
+.previa__texto {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.previa__bloques {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+}
+
+.previa__bloque {
+  padding-left: var(--crm-e3);
+  border-left: 0; /* Aura: sin franja lateral de color */
+}
+
+// De qué sección del CRM sale una parte.
+.previa__origen {
+  margin: 0 0 var(--crm-e1);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+
+  .ia-enlace {
+    font-size: 0.75rem;
+  }
+}
+
+mark {
+  background: var(--crm-aviso-fondo);
+  color: inherit;
+  border-radius: 2px;
+}
+
+.previa__lista {
+  margin: 0;
+  padding-left: var(--crm-e4);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.ficha__estado {
+  white-space: nowrap;
+}
+
+.ia-dos-columnas--iguales {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+textarea[data-alto-corto] {
+  min-height: 3rem;
+}
+
+@media (max-width: 56.25rem) {
+  .ia-dos-columnas--iguales {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .traza__etapa {
+    grid-template-columns: minmax(0, 1fr) 3.5rem;
+
+    .traza__barra {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}

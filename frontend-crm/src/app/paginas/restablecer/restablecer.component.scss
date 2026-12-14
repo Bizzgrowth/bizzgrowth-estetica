@@ -1,0 +1,114 @@
+// Pantalla pública. Ocupa la ventana y se desplaza por dentro, igual que el
+// login: el documento no scrollea (styles.scss).
+.restablecer {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: var(--crm-e4);
+  background-color: var(--crm-fondo);
+}
+
+.tarjeta {
+  width: 100%;
+  max-width: 26rem;
+  padding: var(--crm-e6);
+  border-radius: var(--crm-radio-l);
+  background: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  box-shadow: var(--crm-sombra-m);
+}
+
+.marca {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--crm-e5);
+  color: var(--crm-acento);
+  text-decoration: none;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+  text-align: center;
+}
+
+.subtitulo {
+  margin: var(--crm-e2) 0 var(--crm-e5);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+  text-align: center;
+}
+
+.estado {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+}
+
+.formulario mat-form-field {
+  width: 100%;
+}
+
+.boton {
+  margin-top: var(--crm-e3);
+  height: 2.75rem;
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: var(--crm-e5) 0 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.resultado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-e3);
+  text-align: center;
+}
+
+.resultado--ok {
+  color: var(--crm-exito);
+}
+
+.resultado--error {
+  color: var(--crm-aviso);
+}
+
+.resultado__titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.resultado__texto {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--crm-texto-suave);
+}
+
+
+/* Aura: marca con su logo y nombre; sin animaciones decorativas. */
+.restablecer, .restablecer * { animation: none !important; }
+.marca { display: inline-flex; align-items: center; gap: 0.625rem; text-decoration: none; }
+.marca__nombre-aura { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 1.25rem; color: #3B1F2B; }

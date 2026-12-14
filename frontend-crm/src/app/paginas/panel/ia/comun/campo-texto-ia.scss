@@ -1,0 +1,30 @@
+// `app-campo-texto-ia` dentro de la rejilla de formularios (`crm-form-rejilla`, styles/settings/_formularios.scss):
+// el componente usa las filas de la rejilla igual que un `.campo` de la pantalla (etiqueta, caja, ayuda y el texto
+// por defecto), así su caja queda a la altura de la de al lado aunque su etiqueta lleve contador o «?».
+// (F7): antes, junto a un desplegable, la caja de texto quedaba más abajo (escalera).
+:host-context(.crm-form-rejilla) {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  align-content: start;
+  min-width: 0;
+
+  > .campo {
+    display: contents;
+  }
+
+  .campo > * + * {
+    margin-top: var(--crm-e2);
+  }
+}
+
+// «Comportamiento» en dos columnas: un texto largo se lee dentro de su caja (con su barra) en vez de estirar su columna
+// hasta dejar la otra con un hueco en blanco al lado. La regla de `_ia.scss` no llega aquí (es otro componente). En el
+// celular hay una sola columna y la caja sigue creciendo con el texto.
+@media (min-width: 48rem) {
+  :host-context(.ia-columnas--textos) textarea {
+    max-block-size: 16rem;
+    overflow-y: auto;
+  }
+}

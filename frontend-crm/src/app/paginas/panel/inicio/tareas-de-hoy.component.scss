@@ -1,0 +1,178 @@
+// «Tareas y llamadas» de «Tu día»: el selector Mías / Todo el equipo, dos grupos (vencidas y hoy) y una fila por tarea.
+// Sin px: rem, % y la escala `--crm-e*`. La fila pone las acciones a la derecha si caben y debajo si no (celular).
+
+// En «Tu día» la tarjeta se estira al alto de la fila, como las de al lado.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  > app-bloque-tablero {
+    flex: 1;
+  }
+}
+
+// El contenido con el mismo margen que las filas de los demás bloques del Inicio.
+.tareas {
+  padding: var(--crm-e3) var(--crm-e5) var(--crm-e4);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  white-space: nowrap;
+}
+
+.alcance {
+  display: inline-flex;
+  margin-bottom: var(--crm-e3);
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+  padding: var(--crm-e1);
+  background-color: var(--crm-superficie-tenue);
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-pildora);
+}
+
+.alcance__opcion {
+  padding: var(--crm-e2) var(--crm-e4);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background: none;
+  border: none;
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+}
+
+.alcance__opcion--activa {
+  color: var(--crm-acento);
+  background-color: var(--crm-superficie);
+  box-shadow: 0 0.0625rem 0.1875rem rgb(0 0 0 / 0.08);
+}
+
+.resumen {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+// Las dos listas con su propio scroll: el bloque no empuja el resto del Inicio hacia abajo.
+.listas {
+  max-height: 28rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.grupo + .grupo {
+  margin-top: var(--crm-e4);
+}
+
+.grupo__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.grupo__titulo--vencidas {
+  color: var(--crm-error);
+}
+
+.vacio {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-tenue);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e3) var(--crm-e2) var(--crm-e3) var(--crm-e3);
+  border-left: 0.25rem solid transparent;
+
+  & + & {
+    border-top: 0.0625rem solid var(--crm-borde-suave);
+  }
+}
+
+.tarea--vencida {
+  border-left-color: var(--crm-error);
+}
+
+.tarea__principal {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.tarea__persona {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--crm-e2);
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--crm-acento);
+    text-decoration: underline;
+  }
+}
+
+.tarea__tipo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-tenue);
+}
+
+.tarea__titulo {
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.tarea__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.tarea__vencida {
+  font-weight: 700;
+  color: var(--crm-error);
+}
+
+.tarea__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}

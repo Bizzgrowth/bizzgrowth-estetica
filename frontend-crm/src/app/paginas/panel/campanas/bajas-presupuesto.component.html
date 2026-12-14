@@ -1,0 +1,131 @@
+<!-- límite de mensajes del mes y bajas por WhatsApp.: sin dinero ni cifras de
+     gasto; solo se avisa cerca del límite o al llegar, y sin límite configurado no se dice nada. -->
+@if (presupuesto(); as p) {
+  @if (p.activo && p.alerta) {
+    <section class="prerrequisito" data-prueba="presupuesto" aria-live="polite">
+      <p
+        class="prerrequisito__titulo"
+        [class.prerrequisito__titulo--aviso]="p.alerta === 80"
+        [class.prerrequisito__titulo--error]="p.alerta === 100"
+        data-prueba="presupuesto-alerta"
+      >
+        <app-icono nombre="alerta" [tamanoIcono]="16" />
+        @if (p.agotado) {
+          Se alcanzó el límite de mensajes de campaña de este mes; los envíos siguen el mes próximo.
+        } @else {
+          Queda poco del límite de mensajes de campaña de este mes.
+        }
+      </p>
+    </section>
+  }
+}
+
+<section class="prerrequisito" data-prueba="bajas">
+  @if (bajas(); as b) {
+    <p class="prerrequisito__titulo">
+      <app-icono nombre="informacion" [tamanoIcono]="16" />
+      <span>
+        <span class="crm-tabular" data-prueba="bajas-activas">{{ b.activas }}</span>
+        {{ b.activas === 1 ? 'persona pidió no recibir campañas (baja por WhatsApp)' : 'personas pidieron no recibir campañas (bajas por WhatsApp)' }}
+      </span>
+    </p>
+    @if (!b.lecturaActiva && b.conectando) {
+      <!-- la primera lectura tras una actualización, en neutro. QA (#18): una vez por pantalla. -->
+      @if (!conectandoArriba()) {
+      <p class="prerrequisito__detalle" data-prueba="bajas-conectando">
+        Conectando con Chatwoot… tarda unos minutos después de una actualización; las bajas nuevas se ven cuando termine.
+      </p>
+      }
+    } @else if (!b.lecturaActiva) {
+      <p class="prerrequisito__detalle prerrequisito__detalle--aviso" data-prueba="bajas-sin-lectura">
+        Sin conexión con Chatwoot: no se ven bajas nuevas y no sale ninguna campaña. Su estado se ve en Conexiones.
+      </p>
+    }
+    @for (aviso of b.avisos; track aviso) {
+      <p class="prerrequisito__detalle prerrequisito__detalle--aviso">{{ aviso }}</p>
+    }
+    <div class="prerrequisito__acciones">
+      <!-- QA (#20): si el número dice que hay bajas, el botón está (antes solo aparecía con la lista cargada). -->
+      @if (b.activas > 0 || b.items.length > 0) {
+        <button matButton type="button" data-prueba="ver-bajas" (click)="verBajas.set(!verBajas())">
+          {{ verBajas() ? 'Ocultar las bajas' : 'Ver las bajas' }}
+        </button>
+      }
+      <button matButton type="button" data-prueba="ver-lista-baja" (click)="verLista.set(!verLista())">
+        {{ verLista() ? 'Ocultar qué cuenta como baja' : 'Qué cuenta como baja' }}
+      </button>
+    </div>
+    @if (verLista()) {
+      <div data-prueba="lista-baja">
+        <p class="prerrequisito__detalle">
+          El mensaje entero (sin saludos ni «gracias»): {{ b.lista.mensajes.join(' · ') }}. Dentro de un mensaje, salvo que vaya negado:
+        </p>
+        <ul class="lista-baja">
+          @for (r of b.lista.reglas; track r.id) {
+            <li>{{ r.descripcion }}</li>
+          }
+          @for (f of b.lista.frases; track f) {
+            <li>«{{ f }}» (configurada)</li>
+          }
+        </ul>
+        @if (b.lista.excepciones.length > 0) {
+          <p class="prerrequisito__detalle">No cuentan las frases si el mensaje dice: {{ b.lista.excepciones.join(' · ') }}.</p>
+        }
+        <p class="prerrequisito__detalle">
+          No cuentan, a propósito: «bájale el precio», «quiero bajar de peso», «stop, espera», «cancelar» (la cita), «no me interesa».
+        </p>
+      </div>
+    }
+    @if (verBajas()) {
+      <div class="bajas__filtros" role="group" aria-label="Filtrar las bajas">
+        @for (f of filtros; track f.clave) {
+          <button type="button" class="chip" [attr.aria-pressed]="filtro() === f.clave" [attr.data-filtro-baja]="f.clave" (click)="filtro.set(f.clave)">
+            {{ f.nombre }} ({{ conteo()[f.clave] }})
+          </button>
+        }
+      </div>
+      <ul class="bajas" data-prueba="lista-bajas">
+        @for (baja of ordenadas(); track baja.id) {
+          <li class="baja" [class.baja--levantada]="baja.levantada !== null">
+            <div class="baja__cuerpo">
+              <p class="baja__persona">{{ personas(baja) }}</p>
+              <p class="baja__detalle">
+                {{ fecha(baja.escritoEn) }} · {{ motivoBaja(baja) }}
+                @if (baja.confirmada) {
+                  · <span class="baja__estado baja__estado--ok" data-prueba="baja-confirmada">Confirmada</span>
+                }
+                @if (baja.levantada; as l) {
+                  · <span class="baja__estado">Deshecha por {{ l.por ?? 'una persona' }} el {{ fecha(l.en) }}: {{ l.motivo }}</span>
+                }
+              </p>
+              @if (mensajes()[baja.id] !== undefined) {
+                <p class="baja__mensaje" data-prueba="baja-mensaje">«{{ mensajes()[baja.id] }}»</p>
+              }
+            </div>
+            <div class="baja__acciones">
+              @if (enlace(baja); as url) {
+                <a matButton class="baja__enlace" [href]="url" target="_blank" rel="noopener" data-prueba="baja-chat">Abrir la conversación</a>
+              }
+              <button matButton type="button" data-prueba="baja-ver-mensaje" [disabled]="trabajando() === baja.id" (click)="verMensaje(baja)">
+                {{ mensajes()[baja.id] !== undefined ? 'Ocultar mensaje' : 'Ver mensaje' }}
+              </button>
+              @if (!baja.levantada && puedeLevantar) {
+                @if (!baja.confirmada) {
+                  <button matButton="filled" type="button" data-prueba="baja-confirmar" [disabled]="trabajando() === baja.id" (click)="confirmar(baja)">Confirmar baja</button>
+                }
+                <button matButton type="button" data-prueba="levantar-baja" (click)="levantar(baja)">Deshacer</button>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="baja baja--vacia">No hay bajas en este filtro.</li>
+        }
+      </ul>
+    }
+  } @else if (falloBajas()) {
+    <p class="prerrequisito__titulo prerrequisito__titulo--aviso" data-prueba="bajas-fallo">
+      <app-icono nombre="alerta" [tamanoIcono]="16" />
+      No pudimos cargar las bajas por WhatsApp. Vuelve a intentarlo en un momento.
+    </p>
+  }
+</section>

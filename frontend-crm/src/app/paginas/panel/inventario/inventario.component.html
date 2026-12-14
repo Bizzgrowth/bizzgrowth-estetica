@@ -1,0 +1,871 @@
+<app-cabecera-pagina
+  titulo="Inventario"
+  descripcion="Productos e insumos de cada bodega, con lote y vencimiento."
+  [pasos]="pasos"
+/>
+
+@if (cargando()) {
+  <app-cargando-marca texto="Cargando el inventario…" />
+} @else if (errorCarga(); as e) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar el inventario" [descripcion]="e" textoAccion="Reintentar" (accion)="cargar()" />
+} @else {
+  <div class="inv" data-prueba="inventario">
+    <!-- Lo de todos los días primero; la configuración al final. La misma fila de pestañas de los demás módulos: en el
+         celular se desliza de lado. -->
+    <app-pestanas-modulo
+      titulo="Inventario"
+      [soloPestanas]="true"
+      [pestanas]="pestanas()"
+      [activa]="pestanaVisible()"
+      (elegir)="irA($event)"
+    />
+
+    @if (codigoDesconocido(); as codigo) {
+      <div class="ia-banda ia-banda--aviso inv__desconocido" role="alert" data-codigo-desconocido>
+        <div class="ia-banda__cuerpo">
+          <span>No hay ningún producto con el código <strong class="inv__codigo">{{ codigo }}</strong>.</span>
+          @if (puedeEscribir) {
+            <button type="button" class="ia-boton ia-boton--chico" (click)="crearDesdeCodigo()" data-crear-desde-codigo>Crear producto con este código</button>
+          }
+        </div>
+      </div>
+    }
+
+    @switch (pestana()) {
+      <!-- Estado: acciones, lo que requiere atención y las existencias -->
+      @case ('estado') {
+        @if (!bodegas().length) {
+          <section class="crm-tarjeta ia-tarjeta inv__primer-paso" data-primer-paso>
+            <app-estado-vacio icono="caja" titulo="Empieza por crear tus bodegas" descripcion="La bodega principal, la de insumos y cada sede. Después registras las entradas." [textoAccion]="puedeEscribir ? 'Crear bodegas' : ''" (accion)="irAConfiguracion('bodegas')" />
+          </section>
+        } @else {
+          @if (puedeEscribir) {
+            <div class="inv__acciones" role="group" aria-label="Acciones del inventario">
+              <button type="button" class="inv__accion inv__accion--principal" (click)="abrirMovimiento('entrada')" data-accion="entrada">
+                <app-icono nombre="subir" [tamanoIcono]="22" />
+                <span class="inv__accion-texto">Registrar entrada<span class="inv__accion-pista">Llega del proveedor</span></span>
+              </button>
+              <button type="button" class="inv__accion" (click)="abrirMovimiento('salida')" data-accion="salida">
+                <app-icono nombre="descargar" [tamanoIcono]="22" />
+                <span class="inv__accion-texto">Registrar salida<span class="inv__accion-pista">Uso, vencido o dañado</span></span>
+              </button>
+              <button type="button" class="inv__accion" (click)="abrirMovimiento('traslado')" data-accion="traslado">
+                <app-icono nombre="pasar" [tamanoIcono]="22" />
+                <span class="inv__accion-texto">Trasladar<span class="inv__accion-pista">De una bodega a otra</span></span>
+              </button>
+              <button type="button" class="inv__accion" (click)="irAArqueo()" data-accion="arqueo">
+                <app-icono nombre="tareas" [tamanoIcono]="22" />
+                <span class="inv__accion-texto">
+                  {{ arqueoAbierto() ? 'Seguir arqueo' : 'Hacer arqueo' }}
+                  <span class="inv__accion-pista">{{ arqueoAbierto() ? 'En conteo: ' + arqueoAbierto()!.bodega : 'Contar lo que hay' }}</span>
+                </span>
+              </button>
+            </div>
+            @if (puedeAprobar) {
+              <p class="inv__ajuste"><button type="button" class="ia-enlace" (click)="abrirMovimiento('ajuste')" data-accion="ajuste">Hacer un ajuste a mano</button></p>
+            }
+          }
+
+          <section class="crm-tarjeta ia-tarjeta inv__atencion" aria-labelledby="inv-atencion" data-atencion>
+            <div class="inv__atencion-cabeza">
+              <h2 id="inv-atencion" class="ia-tarjeta__titulo">Requiere atención</h2>
+              <div class="inv__contadores" role="group" aria-label="Filtrar lo que requiere atención">
+                <button type="button" class="inv__contador inv__contador--error" [attr.aria-pressed]="filtroAlerta() === 'vencidos'" (click)="filtroAlerta.set(filtroAlerta() === 'vencidos' ? 'todas' : 'vencidos')" data-contador="vencidos">
+                  <span class="inv__contador-n crm-cifra">{{ cuentaAlertas().vencidos }}</span> Vencidos
+                </button>
+                <button type="button" class="inv__contador inv__contador--aviso" [attr.aria-pressed]="filtroAlerta() === 'por_vencer'" (click)="filtroAlerta.set(filtroAlerta() === 'por_vencer' ? 'todas' : 'por_vencer')" data-contador="por-vencer">
+                  <span class="inv__contador-n crm-cifra">{{ cuentaAlertas().por_vencer }}</span> Por vencer
+                </button>
+                <button type="button" class="inv__contador inv__contador--aviso" [attr.aria-pressed]="filtroAlerta() === 'bajo_minimo'" (click)="filtroAlerta.set(filtroAlerta() === 'bajo_minimo' ? 'todas' : 'bajo_minimo')" data-contador="bajo-minimo">
+                  <span class="inv__contador-n crm-cifra">{{ cuentaAlertas().bajo_minimo }}</span> Bajo el mínimo
+                </button>
+              </div>
+            </div>
+            @if (alertasVisibles().length) {
+              <ul class="inv__alertas" data-alertas>
+                @for (a of alertasVisibles(); track a.clave) {
+                  <li class="inv__alerta" [attr.data-alerta]="a.tipo">
+                    <span class="ia-chip" [class.ia-chip--error]="a.tipo === 'vencidos'" [class.ia-chip--aviso]="a.tipo !== 'vencidos'">{{ a.chip }}</span>
+                    <span class="inv__alerta-cuerpo">
+                      <span class="inv__alerta-producto">{{ a.producto }}</span>
+                      <span class="inv__alerta-detalle">{{ a.detalle }}</span>
+                    </span>
+                    @if (puedeEscribir || a.tipo === 'por_vencer') {
+                      <button type="button" class="ia-boton ia-boton--chico inv__alerta-accion" (click)="atenderAlerta(a)" [attr.data-atender]="a.tipo">{{ textoAccionAlerta(a) }}</button>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="ia-suave inv__todo-bien" data-sin-alertas>
+                <app-icono nombre="exito" [tamanoIcono]="16" />
+                {{ filtroAlerta() === 'todas' ? 'Nada vencido, nada por vencer en ' + (resumen()?.diasAvisoVencimiento ?? 30) + ' días y nada bajo el mínimo.' : 'Nada en este grupo.' }}
+              </p>
+            }
+          </section>
+
+          <section id="inv-existencias" class="crm-tarjeta ia-tarjeta inv__existencias" aria-labelledby="inv-existencias-titulo">
+            <h2 id="inv-existencias-titulo" class="ia-tarjeta__titulo">Existencias</h2>
+            <div class="inv__filtros">
+              <div class="campo inv__buscar">
+                <label class="campo__etiqueta" for="inv-buscar-existencia">Buscar producto</label>
+                <div class="campo__caja">
+                  <input id="inv-buscar-existencia" class="campo__input" type="search" autocomplete="off" placeholder="Nombre, lote o escanea el código" [value]="buscarExistencia()" (input)="buscarExistencia.set(valor($event).toLowerCase())" (keydown.enter)="escanearBusqueda($event)" data-buscar-existencia />
+                </div>
+              </div>
+              <div class="campo">
+                <label class="campo__etiqueta" for="inv-f-bodega">Bodega</label>
+                <div class="campo__caja">
+                  <app-selector id="inv-f-bodega" class="campo__input" aria-label="Bodega" [valor]="bodegaExistencia()" (cambio)="bodegaExistencia.set($event)">
+                    <app-opcion value="">Todas</app-opcion>
+                    @for (b of bodegas(); track b.id) {
+                      <app-opcion [value]="b.id">{{ b.nombre }}</app-opcion>
+                    }
+                  </app-selector>
+                </div>
+              </div>
+            </div>
+            @if (existenciasVisibles().length) {
+              <div class="inv__tabla-caja">
+                <table class="inv-tabla" data-tabla="existencias">
+                  <thead>
+                    <tr><th scope="col">Producto</th><th scope="col">Bodega</th><th scope="col">Lote</th><th scope="col">Vence</th><th scope="col" class="inv-tabla__num">Cantidad</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (e of existenciasVisibles(); track e.bodegaId + e.loteId) {
+                      <tr [attr.data-estado]="e.estado">
+                        <td data-etiqueta="Producto" class="inv-tabla__producto">{{ e.producto }}</td>
+                        <td data-etiqueta="Bodega">{{ e.bodega }}</td>
+                        <td data-etiqueta="Lote">{{ e.lote || 'Sin lote' }}</td>
+                        <td data-etiqueta="Vence">
+                          {{ fecha(e.vence) }}
+                          @if (e.estado === 'vencido' || e.estado === 'por_vencer') {
+                            <span class="ia-chip" [class.ia-chip--error]="e.estado === 'vencido'" [class.ia-chip--aviso]="e.estado === 'por_vencer'">{{ nombreEstadoLote[e.estado] }}</span>
+                          }
+                        </td>
+                        <td data-etiqueta="Cantidad" class="inv-tabla__num">{{ cuantas(e.cantidad, e.unidad) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="ia-suave inv__conteo-pie">{{ existenciasVisibles().length }} {{ existenciasVisibles().length === 1 ? 'lote' : 'lotes' }}</p>
+            } @else {
+              <p class="ia-suave" data-sin-existencias>{{ todasExistencias().length ? 'Ningún producto coincide con la búsqueda.' : 'Todavía no hay existencias. Registra la primera entrada.' }}</p>
+            }
+          </section>
+        }
+      }
+
+      <!-- Registrar un movimiento (se abre desde las acciones del estado) -->
+      @case ('movimiento') {
+        @if (!puedeEscribir) {
+          <p class="ia-suave">Solo consulta.</p>
+        } @else if (!bodegasActivas().length) {
+          <app-estado-vacio icono="sin-datos" titulo="Primero crea una bodega" descripcion="Los movimientos se registran en una bodega o sede." textoAccion="Crear bodegas" (accion)="irAConfiguracion('bodegas')" />
+        } @else {
+          <section class="crm-tarjeta ia-tarjeta inv__registro" aria-labelledby="inv-registrar" data-registrar>
+            <div class="inv__registro-cabeza">
+              <button type="button" class="ia-boton ia-boton--chico" (click)="irA('estado')" data-volver-estado><app-icono nombre="atras" [tamanoIcono]="14" /> Volver al inventario</button>
+              <h2 id="inv-registrar" class="ia-tarjeta__titulo">{{ mov().tipo === 'traslado' ? 'Trasladar' : mov().tipo === 'ajuste' ? 'Ajuste a mano' : 'Registrar ' + nombreMovimiento[mov().tipo].toLowerCase() }}</h2>
+            </div>
+            <div class="ia-segmentos inv__tipos" role="radiogroup" aria-label="Tipo de movimiento">
+              @for (t of tiposRegistro; track t) {
+                <label class="ia-segmento"><input type="radio" name="inv-tipo" [checked]="mov().tipo === t" (change)="elegirTipo(t)" [attr.data-tipo]="t" /><span>{{ nombreMovimiento[t] }}</span></label>
+              }
+              @if (puedeAprobar) {
+                <label class="ia-segmento"><input type="radio" name="inv-tipo" [checked]="mov().tipo === 'ajuste'" (change)="elegirTipo('ajuste')" data-tipo="ajuste" /><span>Ajuste</span></label>
+              }
+            </div>
+            @if (ultimo(); as m) {
+              <p class="ia-banda ia-banda--exito inv__ultimo" role="status" data-ultimo>{{ textoUltimo(m) }} Escanea el siguiente.</p>
+            }
+
+            <div class="crm-form-rejilla">
+              <div class="campo">
+                <label class="campo__etiqueta" for="inv-escaner">Escanea el código</label>
+                <div class="campo__caja">
+                  <input id="inv-escaner" class="campo__input inv__escaner" type="text" autocomplete="off" spellcheck="false" placeholder="Pasa el lector aquí" (keydown.enter)="escanearRegistro($event)" data-escaner />
+                </div>
+                <p class="campo__pista">Cada lectura del mismo producto suma lo que trae su presentación.</p>
+              </div>
+              <div class="campo">
+                <label class="campo__etiqueta" for="inv-producto">O búscalo por nombre</label>
+                <div class="campo__caja">
+                  <app-selector id="inv-producto" class="campo__input" aria-label="Producto" [valor]="mov().productoId" [buscable]="true" [error]="!!erroresMov()['productoId']" (cambio)="elegirProducto($event)" data-campo="productoId">
+                    <app-opcion value="">Elige un producto</app-opcion>
+                    @for (p of productosActivos(); track p.id) {
+                      <app-opcion [value]="p.id">{{ p.nombre }}</app-opcion>
+                    }
+                  </app-selector>
+                </div>
+                @if (erroresMov()['productoId']; as error) {
+                  <p class="campo__error" role="alert">{{ error }}</p>
+                }
+              </div>
+            </div>
+
+            @if (productoMov(); as p) {
+              <p class="inv__elegido" data-producto-elegido>
+                <strong>{{ p.nombre }}</strong>
+                <span class="ia-chip">{{ nombreTipoProducto[p.tipo] }}</span>
+                @if (p.requiereFrio) {
+                  <span class="ia-chip ia-chip--acento">Nevera</span>
+                }
+                <span class="ia-suave">{{ p.presentacion || p.unidad }} · hay {{ cuantas(p.existencias, p.unidad) }} en total</span>
+              </p>
+
+              <div class="crm-form-rejilla">
+                @if (mov().tipo === 'entrada' || mov().tipo === 'traslado') {
+                  @if (mov().tipo === 'traslado') {
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-origen">Sale de</label>
+                      <div class="campo__caja">
+                        <app-selector id="inv-origen" class="campo__input" aria-label="Sale de" [valor]="mov().bodegaOrigenId" [error]="!!erroresMov()['bodegaOrigenId']" (cambio)="elegirOrigen($event)" data-campo="bodegaOrigenId">
+                          <app-opcion value="">Elige la bodega</app-opcion>
+                          @for (b of origenesMov(); track b.id) {
+                            <app-opcion [value]="b.id">{{ b.nombre }}</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                      @if (!origenesMov().length) {
+                        <p class="campo__pista">No hay unidades de este producto en ninguna bodega.</p>
+                      }
+                      @if (erroresMov()['bodegaOrigenId']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                  }
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-destino">{{ mov().tipo === 'entrada' ? 'Bodega que recibe' : 'Va a' }}</label>
+                    <div class="campo__caja">
+                      <app-selector id="inv-destino" class="campo__input" [attr.aria-label]="mov().tipo === 'entrada' ? 'Bodega que recibe' : 'Va a'" [valor]="mov().bodegaDestinoId" [error]="!!erroresMov()['bodegaDestinoId']" (cambio)="campoMov({ bodegaDestinoId: $event })" data-campo="bodegaDestinoId">
+                        <app-opcion value="">Elige la bodega</app-opcion>
+                        @for (b of destinosMov(); track b.id) {
+                          @if (b.id !== mov().bodegaOrigenId) {
+                            <app-opcion [value]="b.id">{{ b.nombre }}</app-opcion>
+                          }
+                        }
+                      </app-selector>
+                    </div>
+                    @if (erroresMov()['bodegaDestinoId']; as error) {
+                      <p class="campo__error" role="alert">{{ error }}</p>
+                    }
+                  </div>
+                } @else {
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-origen">{{ mov().tipo === 'salida' ? 'Sale de' : 'Bodega' }}</label>
+                    <div class="campo__caja">
+                      <app-selector id="inv-origen" class="campo__input" aria-label="Bodega" [valor]="mov().bodegaOrigenId" [error]="!!erroresMov()['bodegaOrigenId']" (cambio)="elegirOrigen($event)" data-campo="bodegaOrigenId">
+                        <app-opcion value="">Elige la bodega</app-opcion>
+                        @for (b of mov().tipo === 'salida' ? origenesMov() : bodegasActivas(); track b.id) {
+                          <app-opcion [value]="b.id">{{ b.nombre }}</app-opcion>
+                        }
+                      </app-selector>
+                    </div>
+                    @if (mov().tipo === 'salida' && !origenesMov().length) {
+                      <p class="campo__pista">No hay unidades de este producto en ninguna bodega.</p>
+                    }
+                    @if (erroresMov()['bodegaOrigenId']; as error) {
+                      <p class="campo__error" role="alert">{{ error }}</p>
+                    }
+                  </div>
+                }
+
+                @if (mov().tipo === 'entrada') {
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-lote">Lote{{ pideLote() ? '' : ' (si tiene)' }}</label>
+                    <div class="campo__caja">
+                      <input id="inv-lote" class="campo__input" type="text" maxlength="40" autocomplete="off" [value]="mov().lote" (input)="campoMov({ lote: valor($event) })" data-campo="lote" />
+                    </div>
+                    @if (erroresMov()['lote']; as error) {
+                      <p class="campo__error" role="alert">{{ error }}</p>
+                    }
+                  </div>
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-vence">Vence{{ pideLote() ? '' : ' (si tiene)' }}</label>
+                    <div class="campo__caja">
+                      <input id="inv-vence" class="campo__input" type="date" [min]="venceMinimo" [value]="mov().vence" (change)="campoMov({ vence: valor($event) })" data-campo="vence" />
+                    </div>
+                    @if (erroresMov()['vence']; as error) {
+                      <p class="campo__error" role="alert">{{ error }}</p>
+                    }
+                  </div>
+                } @else {
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-lote-id">Lote</label>
+                    <div class="campo__caja">
+                      <app-selector id="inv-lote-id" class="campo__input" aria-label="Lote" [valor]="mov().loteId" [error]="!!erroresMov()['loteId']" (cambio)="campoMov({ loteId: $event })" data-campo="loteId">
+                        <app-opcion value="">Elige el lote</app-opcion>
+                        @if (mov().tipo === 'ajuste') {
+                          @for (l of lotesProducto(); track l.id) {
+                            <app-opcion [value]="l.id">{{ etiquetaLote(l, p.unidad) }}</app-opcion>
+                          }
+                        } @else {
+                          @for (l of lotesOrigen(); track l.loteId) {
+                            <app-opcion [value]="l.loteId">{{ etiquetaLote(l, p.unidad) }}</app-opcion>
+                          }
+                        }
+                      </app-selector>
+                    </div>
+                    @if (erroresMov()['loteId']; as error) {
+                      <p class="campo__error" role="alert">{{ error }}</p>
+                    }
+                  </div>
+                }
+
+                @if (mov().tipo === 'ajuste') {
+                  <div class="campo">
+                    <span class="campo__etiqueta" id="inv-sentido">El ajuste</span>
+                    <div class="ia-segmentos" role="radiogroup" aria-labelledby="inv-sentido">
+                      <label class="ia-segmento"><input type="radio" name="inv-sentido" [checked]="mov().sentido === 'restar'" (change)="campoMov({ sentido: 'restar' })" data-sentido="restar" /><span>Resta</span></label>
+                      <label class="ia-segmento"><input type="radio" name="inv-sentido" [checked]="mov().sentido === 'sumar'" (change)="campoMov({ sentido: 'sumar' })" data-sentido="sumar" /><span>Suma</span></label>
+                    </div>
+                  </div>
+                }
+
+                <div class="campo">
+                  <label class="campo__etiqueta" for="inv-cantidad">Cantidad ({{ pluralUnidad(p.unidad) }})</label>
+                  <div class="campo__caja">
+                    <input id="inv-cantidad" class="campo__input" type="number" min="1" step="1" inputmode="numeric" [value]="mov().cantidad" (input)="campoMov({ cantidad: numero($event) })" data-campo="cantidad" />
+                  </div>
+                  @if (erroresMov()['cantidad']; as error) {
+                    <p class="campo__error" role="alert">{{ error }}</p>
+                  }
+                </div>
+
+                @if (mov().tipo === 'salida') {
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-motivo">Motivo</label>
+                    <div class="campo__caja">
+                      <app-selector id="inv-motivo" class="campo__input" aria-label="Motivo" [valor]="mov().motivo" [error]="!!erroresMov()['motivo']" (cambio)="campoMov({ motivo: $event })" data-campo="motivo">
+                        <app-opcion value="">Elige el motivo</app-opcion>
+                        @for (m of motivos; track m) {
+                          <app-opcion [value]="m">{{ nombreMotivo[m] }}</app-opcion>
+                        }
+                      </app-selector>
+                    </div>
+                    @if (erroresMov()['motivo']; as error) {
+                      <p class="campo__error" role="alert">{{ error }}</p>
+                    }
+                  </div>
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-referencia">Cliente o servicio (opcional)</label>
+                    <div class="campo__caja">
+                      <input id="inv-referencia" class="campo__input" type="text" maxlength="120" autocomplete="off" [value]="mov().referencia" (input)="campoMov({ referencia: valor($event) })" data-campo="referencia" />
+                    </div>
+                    <p class="campo__pista">Solo como referencia interna, por ejemplo el número de historia. Sin datos sensibles.</p>
+                  </div>
+                }
+
+                @if (mov().tipo === 'entrada') {
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-proveedor">Proveedor (opcional)</label>
+                    <div class="campo__caja">
+                      <input id="inv-proveedor" class="campo__input" type="text" maxlength="80" [value]="mov().proveedor" (input)="campoMov({ proveedor: valor($event) })" data-campo="proveedor" />
+                    </div>
+                  </div>
+                  <label class="ia-casilla inv__casilla crm-form-rejilla__completo">
+                    <input type="checkbox" [checked]="mov().sinCosto" (change)="campoMov({ sinCosto: $any($event.target).checked })" data-campo="sinCosto" />
+                    Sin costo (regalo o bonificación del laboratorio)
+                  </label>
+                }
+
+                <div class="campo crm-form-rejilla__completo">
+                  <label class="campo__etiqueta" for="inv-nota">{{ mov().tipo === 'ajuste' ? 'Por qué se ajusta' : 'Nota (opcional)' }}</label>
+                  <div class="campo__caja">
+                    <input id="inv-nota" class="campo__input" type="text" maxlength="300" [value]="mov().nota" (input)="campoMov({ nota: valor($event) })" data-campo="nota" />
+                  </div>
+                  @if (erroresMov()['nota']; as error) {
+                    <p class="campo__error" role="alert">{{ error }}</p>
+                  }
+                </div>
+              </div>
+
+              <div class="crm-form-acciones">
+                <button type="button" class="ia-boton ia-boton--primario" [disabled]="guardando()" (click)="registrar()" data-registrar-boton>
+                  {{ guardando() ? 'Guardando…' : 'Registrar ' + nombreMovimiento[mov().tipo].toLowerCase() }}
+                </button>
+              </div>
+            } @else {
+              <p class="ia-suave" data-sin-producto>Escanea un producto o búscalo por nombre para seguir.</p>
+            }
+          </section>
+        }
+      }
+
+      <!-- Configuración: productos, bodegas y aviso de vencimiento -->
+      @case ('configuracion') {
+        <div class="inv__config">
+          <div class="ia-segmentos inv__secciones" role="radiogroup" aria-label="Qué configurar">
+            @for (c of secciones; track c.clave) {
+              <label class="ia-segmento"><input type="radio" name="inv-seccion" [checked]="seccion() === c.clave" (change)="seccion.set(c.clave)" [attr.data-seccion]="c.clave" /><span>{{ c.texto }}</span></label>
+            }
+          </div>
+          @switch (seccion()) {
+            @case ('productos') {
+            <div class="inv__maestro" [class.inv__maestro--detalle]="!!producto()">
+              <section class="crm-tarjeta ia-tarjeta inv__lista-caja" aria-labelledby="inv-productos">
+                <div class="ia-editor__cabeza">
+                  <h2 id="inv-productos" class="ia-tarjeta__titulo">Productos</h2>
+                  @if (puedeEscribir) {
+                    <button type="button" class="ia-boton ia-boton--primario" (click)="nuevoProducto()" data-nuevo-producto><app-icono nombre="mas" [tamanoIcono]="14" /> Nuevo producto</button>
+                  }
+                </div>
+                <div class="inv__fila-accion">
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-buscar">Buscar</label>
+                    <div class="campo__caja">
+                      <input id="inv-buscar" class="campo__input" type="search" placeholder="Nombre, casa comercial o código" [value]="buscar()" (input)="buscar.set(valor($event))" />
+                    </div>
+                  </div>
+                  <label class="ia-casilla"><input type="checkbox" [checked]="verInactivos()" (change)="verInactivos.set($any($event.target).checked)" /> Ver desactivados</label>
+                </div>
+                <ul class="ia-lista inv__lista">
+                  @for (p of productosVisibles(); track p.id) {
+                    <li class="ia-fila inv__producto" [class.ia-fila--apagada]="!p.activo" [class.ia-fila--activa]="producto()?.id === p.id" [attr.data-producto]="p.id">
+                      <div class="ia-fila__cuerpo">
+                        <span class="ia-fila__titulo">
+                          {{ p.nombre }}
+                          @if (p.bajoMinimo) {
+                            <span class="ia-chip ia-chip--aviso">Bajo el mínimo</span>
+                          }
+                          @if (!p.activo) {
+                            <span class="ia-chip">Desactivado</span>
+                          }
+                        </span>
+                        <span class="ia-fila__resumen">{{ nombreTipoProducto[p.tipo] }}{{ p.casaComercial ? ' · ' + p.casaComercial : '' }} · {{ cuantas(p.existencias, p.unidad) }}</span>
+                      </div>
+                      @if (puedeEscribir) {
+                        <div class="ia-fila__acciones">
+                          <button type="button" class="ia-boton ia-boton--chico" (click)="editarProducto(p)" data-editar-producto>Editar</button>
+                        </div>
+            }
+                    </li>
+                  } @empty {
+                    <li><p class="ia-suave">{{ productos().length ? 'Ningún producto coincide.' : 'Todavía no hay productos. Créalos aquí o escaneando su código al registrar una entrada.' }}</p></li>
+                  }
+                </ul>
+              </section>
+
+              @if (producto(); as f) {
+                <section class="crm-tarjeta ia-tarjeta ia-editor inv__ficha" aria-labelledby="inv-ficha" data-ficha-producto>
+                  <div class="ia-editor__cabeza">
+                    <h2 id="inv-ficha" class="ia-tarjeta__titulo">{{ f.id ? 'Editar producto' : 'Nuevo producto' }}</h2>
+                    <button type="button" class="ia-boton ia-boton--chico inv__volver" (click)="cerrarProducto()"><app-icono nombre="atras" [tamanoIcono]="14" /> Volver</button>
+                  </div>
+                  <div class="crm-form-rejilla">
+                    <div class="campo crm-form-rejilla__completo">
+                      <span class="campo__etiqueta" id="inv-l-tipo">Tipo</span>
+                      <div class="ia-segmentos" role="radiogroup" aria-labelledby="inv-l-tipo">
+                        @for (t of tiposProducto; track t) {
+                          <label class="ia-segmento"><input type="radio" name="inv-tipo-producto" [checked]="f.tipo === t" (change)="campoProducto({ tipo: t })" [attr.data-tipo-producto]="t" /><span>{{ nombreTipoProducto[t] }}</span></label>
+                        }
+                      </div>
+                      @if (erroresProducto()['tipo']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                    <div class="campo crm-form-rejilla__completo">
+                      <label class="campo__etiqueta" for="inv-p-nombre">Nombre</label>
+                      <div class="campo__caja">
+                        <input id="inv-p-nombre" class="campo__input" type="text" maxlength="120" [value]="f.nombre" (input)="campoProducto({ nombre: valor($event) })" data-campo="nombre" />
+                      </div>
+                      @if (erroresProducto()['nombre']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-p-casa">Casa comercial</label>
+                      <div class="campo__caja">
+                        <input id="inv-p-casa" class="campo__input" type="text" maxlength="80" [value]="f.casaComercial" (input)="campoProducto({ casaComercial: valor($event) })" data-campo="casaComercial" />
+                      </div>
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-p-registro">Registro INVIMA{{ f.tipo === 'insumo' ? ' (si tiene)' : '' }}</label>
+                      <div class="campo__caja">
+                        <input id="inv-p-registro" class="campo__input" type="text" maxlength="60" [value]="f.registroSanitario ?? ''" (input)="campoProducto({ registroSanitario: valor($event) || null })" data-campo="registroSanitario" />
+                      </div>
+                      @if (erroresProducto()['registroSanitario']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-p-codigo">Código de barras</label>
+                      <div class="campo__caja">
+                        <input id="inv-p-codigo" class="campo__input inv__escaner" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Escanéalo aquí" [value]="f.codigoBarras ?? ''" (input)="campoProducto({ codigoBarras: valor($event) || null })" (keydown.enter)="codigoEnFicha($event)" data-campo="codigoBarras" />
+                      </div>
+                      @if (erroresProducto()['codigoBarras']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-p-presentacion">Presentación</label>
+                      <div class="campo__caja">
+                        <input id="inv-p-presentacion" class="campo__input" type="text" maxlength="80" placeholder="Caja x 4 jeringas" [value]="f.presentacion" (input)="campoProducto({ presentacion: valor($event) })" data-campo="presentacion" />
+                      </div>
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-p-unidad">Se cuenta por</label>
+                      <div class="campo__caja">
+                        <input id="inv-p-unidad" class="campo__input" type="text" maxlength="30" placeholder="unidad, jeringa, frasco…" [value]="f.unidad" (input)="campoProducto({ unidad: valor($event) })" data-campo="unidad" />
+                      </div>
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-p-por">Unidades por presentación</label>
+                      <div class="campo__caja">
+                        <input id="inv-p-por" class="campo__input" type="number" min="1" step="1" inputmode="numeric" [value]="f.unidadesPorPresentacion" (input)="campoProducto({ unidadesPorPresentacion: $any(numero($event)) })" data-campo="unidadesPorPresentacion" />
+                      </div>
+                      <p class="campo__pista">Lo que suma cada escaneo.</p>
+                      @if (erroresProducto()['unidadesPorPresentacion']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-p-minimo">Stock mínimo</label>
+                      <div class="campo__caja">
+                        <input id="inv-p-minimo" class="campo__input" type="number" min="0" step="1" inputmode="numeric" [value]="f.stockMinimo" (input)="campoProducto({ stockMinimo: $any(numero($event) ?? 0) })" data-campo="stockMinimo" />
+                      </div>
+                      <p class="campo__pista">0: sin alerta.</p>
+                      @if (erroresProducto()['stockMinimo']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                    <div class="ia-casillas crm-form-rejilla__completo">
+                      <label class="ia-casilla"><input type="checkbox" [checked]="f.requiereFrio" (change)="campoProducto({ requiereFrio: $any($event.target).checked })" data-campo="requiereFrio" /> Va en nevera</label>
+                      <label class="ia-casilla"><input type="checkbox" [checked]="f.activo" (change)="campoProducto({ activo: $any($event.target).checked })" data-campo="activo" /> Activo</label>
+                      @if (!f.activo && existenciasProductoForm(f.id) > 0) {
+                        <p class="campo__pista" data-aviso-desactivar-producto>
+                          Quedan {{ cuantas(existenciasProductoForm(f.id), f.unidad || 'unidad') }}. Desactivado no recibe entradas, pero lo que queda se puede sacar o trasladar.
+                        </p>
+                      }
+                    </div>
+                  </div>
+                  <div class="crm-form-acciones">
+                    <button type="button" class="ia-boton crm-form-acciones__aparte" (click)="cerrarProducto()">Cancelar</button>
+                    <button type="button" class="ia-boton ia-boton--primario" [disabled]="guardando()" (click)="guardarProducto()" data-guardar-producto>{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+                  </div>
+                </section>
+              }
+            </div>
+                  }
+            @case ('bodegas') {
+            <div class="inv__maestro" [class.inv__maestro--detalle]="!!bodega()">
+              <section class="crm-tarjeta ia-tarjeta inv__lista-caja" aria-labelledby="inv-bodegas">
+                <div class="ia-editor__cabeza">
+                  <h2 id="inv-bodegas" class="ia-tarjeta__titulo">Bodegas y sedes</h2>
+                  @if (puedeEscribir) {
+                    <button type="button" class="ia-boton ia-boton--primario" (click)="nuevaBodega()" data-nueva-bodega><app-icono nombre="mas" [tamanoIcono]="14" /> Nueva bodega</button>
+                  }
+                </div>
+                <ul class="ia-lista inv__lista">
+                  @for (b of bodegas(); track b.id) {
+                    <li class="ia-fila" [class.ia-fila--apagada]="!b.activa" [attr.data-bodega]="b.id">
+                      <div class="ia-fila__cuerpo">
+                        <span class="ia-fila__titulo">
+                          {{ b.nombre }}
+                          @if (!b.activa) {
+                            <span class="ia-chip">Desactivada</span>
+                          }
+                        </span>
+                        <span class="ia-fila__resumen">{{ nombreTipoBodega[b.tipo] }} · {{ b.grupo ? nombreGrupo[b.grupo] : 'Guarda de todo' }} · {{ cuantas(b.unidades, 'unidad') }}</span>
+                      </div>
+                      @if (puedeEscribir) {
+                        <div class="ia-fila__acciones">
+                          <button type="button" class="ia-boton ia-boton--chico" (click)="editarBodega(b)" data-editar-bodega>Editar</button>
+                        </div>
+            }
+                    </li>
+                  } @empty {
+                    <li><p class="ia-suave">Todavía no hay bodegas. Crea la bodega principal, la de insumos, las secundarias y las sedes.</p></li>
+                  }
+                </ul>
+              </section>
+
+              @if (bodega(); as f) {
+                <section class="crm-tarjeta ia-tarjeta ia-editor inv__ficha" aria-labelledby="inv-ficha-bodega" data-ficha-bodega>
+                  <div class="ia-editor__cabeza">
+                    <h2 id="inv-ficha-bodega" class="ia-tarjeta__titulo">{{ f.id ? 'Editar bodega' : 'Nueva bodega' }}</h2>
+                    <button type="button" class="ia-boton ia-boton--chico inv__volver" (click)="bodega.set(null)"><app-icono nombre="atras" [tamanoIcono]="14" /> Volver</button>
+                  </div>
+                  <div class="crm-form-rejilla">
+                    <div class="campo crm-form-rejilla__completo">
+                      <label class="campo__etiqueta" for="inv-b-nombre">Nombre</label>
+                      <div class="campo__caja">
+                        <input id="inv-b-nombre" class="campo__input" type="text" maxlength="80" [value]="f.nombre" (input)="campoBodega({ nombre: valor($event) })" data-campo="nombreBodega" />
+                      </div>
+                      @if (erroresBodega()['nombre']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-b-tipo">Tipo</label>
+                      <div class="campo__caja">
+                        <app-selector id="inv-b-tipo" class="campo__input" aria-label="Tipo" [valor]="f.tipo" (cambio)="campoBodega({ tipo: tipoBodega($event) })" data-campo="tipoBodega">
+                          @for (t of tiposBodega; track t) {
+                            <app-opcion [value]="t">{{ nombreTipoBodega[t] }}</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                      <p class="campo__pista" data-ayuda-tipo-bodega>{{ ayudaTipoBodega[f.tipo] }}</p>
+                    </div>
+                    <div class="campo">
+                      <label class="campo__etiqueta" for="inv-b-grupo">Qué guarda</label>
+                      <div class="campo__caja">
+                        <app-selector id="inv-b-grupo" class="campo__input" aria-label="Qué guarda" [valor]="f.grupo ?? ''" (cambio)="elegirGrupo($event)" data-campo="grupo">
+                          <app-opcion value="">De todo</app-opcion>
+                          @for (g of grupos; track g) {
+                            <app-opcion [value]="g">Solo {{ nombreGrupo[g].toLowerCase() }}</app-opcion>
+                          }
+                        </app-selector>
+                      </div>
+                      <p class="campo__pista">Los productos con control de lote no se mezclan con los insumos.</p>
+                      @if (erroresBodega()['grupo']; as error) {
+                        <p class="campo__error" role="alert">{{ error }}</p>
+                      }
+                    </div>
+                    <label class="ia-casilla crm-form-rejilla__completo"><input type="checkbox" [checked]="f.activa" [disabled]="f.activa && unidadesBodega(f.id) > 0" (change)="campoBodega({ activa: $any($event.target).checked })" data-campo="activa" /> Activa</label>
+                    @if (f.activa && unidadesBodega(f.id) > 0) {
+                      <p class="campo__pista crm-form-rejilla__completo" data-aviso-desactivar-bodega>
+                        Tiene {{ cuantas(unidadesBodega(f.id), 'unidad') }}. Para desactivarla, trasládalas a otra bodega o regístralas como salida.
+                      </p>
+                    }
+                    @if (erroresBodega()['activa']; as error) {
+                      <p class="campo__error crm-form-rejilla__completo" role="alert">{{ error }}</p>
+                    }
+                  </div>
+                  <div class="crm-form-acciones">
+                    <button type="button" class="ia-boton crm-form-acciones__aparte" (click)="bodega.set(null)">Cancelar</button>
+                    <button type="button" class="ia-boton ia-boton--primario" [disabled]="guardando()" (click)="guardarBodega()" data-guardar-bodega>{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+                  </div>
+                </section>
+              }
+            </div>
+                  }
+            @case ('avisos') {
+            <section class="crm-tarjeta ia-tarjeta inv__aviso" aria-labelledby="inv-aviso">
+              <h2 id="inv-aviso" class="ia-tarjeta__titulo">Aviso de vencimiento</h2>
+              <p class="ia-suave">Cuántos días antes de que venza un lote sale en «Por vencer». Por ejemplo, con 30, un lote que vence el 31 de enero aparece desde el 1 de enero.</p>
+              <div class="inv__fila-accion">
+                <div class="campo campo--corto">
+                  <label class="campo__etiqueta" for="inv-dias">Avisar con estos días de anticipación</label>
+                  <div class="campo__caja">
+                    <input id="inv-dias" class="campo__input" type="number" min="1" max="365" inputmode="numeric" [value]="diasAviso()" [disabled]="!puedeEscribir" (input)="diasAviso.set(numero($event))" data-campo="diasAviso" />
+                  </div>
+                </div>
+                @if (puedeEscribir) {
+                  <button type="button" class="ia-boton ia-boton--primario" (click)="guardarDias()" data-guardar-dias>Guardar</button>
+                }
+              </div>
+            </section>
+            }
+          }
+        </div>
+      }
+
+      <!-- Arqueo -->
+      @case ('arqueo') {
+        @if (arqueo(); as a) {
+          <section class="crm-tarjeta ia-tarjeta" aria-labelledby="inv-arqueo" data-arqueo>
+            <div class="ia-editor__cabeza">
+              <h2 id="inv-arqueo" class="ia-tarjeta__titulo">
+                Arqueo de {{ a.bodega }}
+                <span class="ia-chip" [class.ia-chip--aviso]="a.estado === 'abierto'" [class.ia-chip--exito]="a.estado === 'aprobado'">{{ nombreEstadoArqueo[a.estado] }}</span>
+              </h2>
+              <button type="button" class="ia-boton ia-boton--chico" (click)="cerrarArqueo()" data-volver-arqueos>Ver todos</button>
+            </div>
+            <dl class="ia-cifras">
+              <div class="ia-cifra"><dt>Líneas</dt><dd>{{ a.lineas.length }}</dd></div>
+              <div class="ia-cifra"><dt>Sin contar</dt><dd data-sin-contar>{{ a.sinContar }}</dd></div>
+              <div class="ia-cifra"><dt>Con diferencia</dt><dd data-con-diferencia>{{ a.conDiferencia }}</dd></div>
+            </dl>
+
+            @if (a.estado === 'abierto' && puedeEscribir) {
+              <div class="campo">
+                <label class="campo__etiqueta" for="inv-escaner-arqueo">Escanea lo que cuentas</label>
+                <div class="campo__caja">
+                  <input id="inv-escaner-arqueo" class="campo__input inv__escaner" type="text" autocomplete="off" spellcheck="false" placeholder="Pasa el lector aquí" (keydown.enter)="escanearArqueo($event)" data-escaner-arqueo />
+                </div>
+                <p class="campo__pista">Cada lectura suma lo que trae la presentación. También puedes escribir el número en cada línea.</p>
+              </div>
+              @if (avisoArqueo(); as aviso) {
+                <p class="ia-banda ia-banda--aviso" role="status">{{ aviso }}</p>
+              }
+              @if (lotesParaAgregar(); as agregar) {
+                <div class="ia-banda ia-banda--info" data-agregar-lote>
+                  <div class="ia-banda__cuerpo">
+                    <span>«{{ agregar.producto.nombre }}» no figura en esta bodega. ¿De qué lote es?</span>
+                    <div class="inv__botones">
+                      @for (l of agregar.lotes; track l.id) {
+                        <button type="button" class="ia-boton ia-boton--chico" (click)="agregarLote(agregar.producto, l)">{{ l.lote ? 'Lote ' + l.lote : 'Sin lote' }}{{ l.vence ? ' · ' + fecha(l.vence) : '' }}</button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+
+            @if (a.lineas.length) {
+              <table class="inv-tabla" data-tabla="arqueo">
+                <thead>
+                  <tr><th scope="col">Producto</th><th scope="col">Lote</th><th scope="col" class="inv-tabla__num">Sistema</th><th scope="col" class="inv-tabla__num">Contado</th><th scope="col" class="inv-tabla__num">Diferencia</th></tr>
+                </thead>
+                <tbody>
+                  @for (l of a.lineas; track l.loteId) {
+                    <tr [attr.data-linea]="l.loteId">
+                      <td data-etiqueta="Producto">{{ l.producto }}</td>
+                      <td data-etiqueta="Lote">{{ l.lote || 'Sin lote' }}{{ l.vence ? ' · ' + fecha(l.vence) : '' }}</td>
+                      <td data-etiqueta="Sistema" class="inv-tabla__num">{{ l.sistema }}</td>
+                      <td data-etiqueta="Contado" class="inv-tabla__num">
+                        @if (a.estado === 'abierto' && puedeEscribir) {
+                          <input class="inv__conteo" type="number" min="0" step="1" inputmode="numeric" [attr.aria-label]="'Contado de ' + l.producto" [value]="l.contado ?? ''" (change)="contarLinea(l, numero($event))" data-contado />
+                        } @else {
+                          {{ l.contado ?? '—' }}
+                        }
+                      </td>
+                      <td data-etiqueta="Diferencia" class="inv-tabla__num" [class.inv__dif--falta]="(l.diferencia ?? 0) < 0" [class.inv__dif--sobra]="(l.diferencia ?? 0) > 0">
+                        {{ l.diferencia === null ? 'Sin contar' : l.diferencia > 0 ? '+' + l.diferencia : l.diferencia }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="ia-suave">Esta bodega no tiene existencias en el sistema. Escanea lo que encuentres.</p>
+            }
+
+            @if (a.estado === 'abierto' && puedeEscribir) {
+              <div class="crm-form-acciones">
+                <button type="button" class="ia-boton ia-boton--peligro crm-form-acciones__aparte" (click)="descartarArqueo()" data-descartar-arqueo>Descartar</button>
+                @if (puedeAprobar) {
+                  <button type="button" class="ia-boton ia-boton--primario" [disabled]="a.sinContar > 0" (click)="aprobarArqueo()" data-aprobar-arqueo>Aprobar y ajustar</button>
+                } @else {
+                  <p class="ia-suave" data-sin-aprobar>Cuando termines, avisa a Gestión del negocio para que lo apruebe.</p>
+                }
+              </div>
+              @if (a.sinContar > 0 && puedeAprobar) {
+                <p class="ia-suave inv__nota-final">Para aprobar, cuenta todas las líneas. Si no hay unidades de un lote, escribe 0.</p>
+              }
+            }
+          </section>
+        } @else {
+          <div class="ia-dos-columnas inv__catalogo">
+            @if (puedeEscribir) {
+              <section class="crm-tarjeta ia-tarjeta" aria-labelledby="inv-nuevo-arqueo">
+                <h2 id="inv-nuevo-arqueo" class="ia-tarjeta__titulo">Nuevo arqueo</h2>
+                <p class="ia-suave">Cuenta lo que hay en una bodega y compáralo con el sistema. Las diferencias se ajustan al aprobarlo.</p>
+                <div class="inv__fila-accion">
+                  <div class="campo">
+                    <label class="campo__etiqueta" for="inv-arqueo-bodega">Bodega</label>
+                    <div class="campo__caja">
+                      <app-selector id="inv-arqueo-bodega" class="campo__input" aria-label="Bodega" [valor]="bodegaArqueo()" (cambio)="bodegaArqueo.set($event)" data-campo="bodegaArqueo">
+                        <app-opcion value="">Elige la bodega</app-opcion>
+                        @for (b of bodegasActivas(); track b.id) {
+                          <app-opcion [value]="b.id">{{ b.nombre }}</app-opcion>
+                        }
+                      </app-selector>
+                    </div>
+                  </div>
+                  <button type="button" class="ia-boton ia-boton--primario" (click)="empezarArqueo()" data-empezar-arqueo>Empezar</button>
+                </div>
+              </section>
+            }
+            <section class="crm-tarjeta ia-tarjeta" aria-labelledby="inv-arqueos">
+              <h2 id="inv-arqueos" class="ia-tarjeta__titulo">Arqueos</h2>
+              <ul class="ia-lista inv__lista">
+                @for (x of arqueos(); track x.id) {
+                  <li class="ia-fila" [attr.data-arqueo-fila]="x.id">
+                    <div class="ia-fila__cuerpo">
+                      <span class="ia-fila__titulo">{{ x.bodega }} <span class="ia-chip" [class.ia-chip--aviso]="x.estado === 'abierto'" [class.ia-chip--exito]="x.estado === 'aprobado'">{{ nombreEstadoArqueo[x.estado] }}</span></span>
+                      <span class="ia-fila__resumen">{{ fechaHora(x.creadoEn) }}{{ x.creadoPor ? ' · ' + x.creadoPor : '' }}{{ x.conDiferencia ? ' · ' + x.conDiferencia + ' con diferencia' : '' }}</span>
+                    </div>
+                    <div class="ia-fila__acciones">
+                      <button type="button" class="ia-boton ia-boton--chico" (click)="abrirVista(x.id)">{{ x.estado === 'abierto' ? 'Seguir' : 'Ver' }}</button>
+                    </div>
+                  </li>
+                } @empty {
+                  <li><p class="ia-suave">Todavía no hay arqueos.</p></li>
+                }
+              </ul>
+            </section>
+          </div>
+        }
+      }
+
+      <!-- Historial -->
+      @case ('historial') {
+        <section class="crm-tarjeta ia-tarjeta" aria-label="Historial">
+          <div class="crm-form-rejilla crm-form-rejilla--filtros">
+            <div class="campo">
+              <label class="campo__etiqueta" for="inv-h-bodega">Bodega</label>
+              <div class="campo__caja">
+                <app-selector id="inv-h-bodega" class="campo__input" aria-label="Bodega" [valor]="filtroBodega()" (cambio)="filtrar({ bodega: $event })">
+                  <app-opcion value="">Todas</app-opcion>
+                  @for (b of bodegas(); track b.id) {
+                    <app-opcion [value]="b.id">{{ b.nombre }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="inv-h-producto">Producto</label>
+              <div class="campo__caja">
+                <app-selector id="inv-h-producto" class="campo__input" aria-label="Producto" [buscable]="true" [valor]="filtroProducto()" (cambio)="filtrar({ producto: $event })">
+                  <app-opcion value="">Todos</app-opcion>
+                  @for (p of productos(); track p.id) {
+                    <app-opcion [value]="p.id">{{ p.nombre }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="inv-h-tipo">Tipo</label>
+              <div class="campo__caja">
+                <app-selector id="inv-h-tipo" class="campo__input" aria-label="Tipo" [valor]="filtroTipo()" (cambio)="filtrar({ tipo: $event })">
+                  <app-opcion value="">Todos</app-opcion>
+                  @for (t of tiposMovimiento; track t) {
+                    <app-opcion [value]="t">{{ nombreMovimiento[t] }}</app-opcion>
+                  }
+                </app-selector>
+              </div>
+            </div>
+          </div>
+          @if (movimientos().length) {
+            <table class="inv-tabla" data-tabla="historial">
+              <thead>
+                <tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Producto</th><th scope="col">Dónde</th><th scope="col" class="inv-tabla__num">Cantidad</th><th scope="col">Quién</th></tr>
+              </thead>
+              <tbody>
+                @for (m of movimientos(); track m.id) {
+                  <tr [attr.data-movimiento]="m.tipo">
+                    <td data-etiqueta="Fecha">{{ fechaHora(m.creadoEn) }}</td>
+                    <td data-etiqueta="Tipo">
+                      {{ nombreMovimiento[m.tipo] }}
+                      @if (m.sinCosto) {
+                        <span class="ia-chip">Sin costo</span>
+                      }
+                    </td>
+                    <td data-etiqueta="Producto">
+                      {{ m.producto }}
+                      <span class="inv__detalle">{{ m.lote ? 'Lote ' + m.lote : 'Sin lote' }}{{ m.motivo ? ' · ' + nombreMotivo[m.motivo] : '' }}{{ m.referencia ? ' · ' + m.referencia : '' }}{{ m.nota ? ' · ' + m.nota : '' }}</span>
+                    </td>
+                    <td data-etiqueta="Dónde">{{ trayecto(m) }}</td>
+                    <td data-etiqueta="Cantidad" class="inv-tabla__num">{{ m.tipo === 'ajuste' && m.origen ? '−' : '' }}{{ cuantas(m.cantidad, m.unidad) }}</td>
+                    <td data-etiqueta="Quién">
+                      {{ m.persona ?? 'Persona eliminada' }}
+                      @if (m.aprobadoPor) {
+                        <span class="inv__detalle">Aprobó {{ m.aprobadoPor }}</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="ia-suave" data-sin-movimientos>No hay movimientos con estos filtros.</p>
+          }
+        </section>
+      }
+    }
+  </div>
+}

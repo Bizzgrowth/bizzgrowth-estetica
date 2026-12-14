@@ -1,0 +1,193 @@
+@use "settings/colors" as *;
+@use 'settings/utils' as util;
+
+$disabled-color: rgba(10, 10, 10, 0.12);
+$border-radius: 80px;
+$padding: util.px-to-rem(8px) util.px-to-rem(24px);
+$font-size: util.px-to-rem(16px);
+$hover-opacity: 0.8;
+$focus-opacity: 1;
+
+// Mixins
+@mixin button-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Inter", sans-serif;
+  font-size: $font-size;
+  font-weight: 700;
+  padding: $padding;
+  border-radius: $border-radius;
+  cursor: pointer;
+  transition: background-color 0.3s, opacity 0.3s;
+  text-decoration: none;
+  white-space: nowrap;
+  gap: util.px-to-rem(8px);
+}
+
+@mixin button-states($color, $text-color, $hover-color) {
+  background-color: $color;
+  color: $text-color !important;
+  border: 1px solid;
+
+  &:hover {
+    opacity: $hover-opacity;
+    background-color: $hover-color;
+  }
+
+  &:focus {
+    opacity: $focus-opacity;
+  }
+
+  &:disabled {
+    background-color: $disabled-color;
+    cursor: not-allowed;
+  }
+}
+
+@mixin button-outline($color, $text-color, $outline-color) {
+  background: transparent;
+  border: 1px solid $outline-color;
+  color: $text-color;
+
+  &:hover {
+    background-color: rgba($color, $hover-opacity);
+    color: $text-color;
+  }
+
+  &:focus {
+    background-color: rgba($color, $focus-opacity);
+    color: $text-color;
+  }
+
+  &:disabled {
+    border-color: $disabled-color;
+    color: $disabled-color;
+    cursor: not-allowed;
+  }
+}
+
+// Primary button
+.btn-primary {
+  @include button-base;
+  @include button-states($core-primary-primary50,
+    $core-primary-primary100,
+    $core-primary-primary50 );
+
+  .mat-mdc-button:not(:disabled) {
+    color: $core-primary-primary100;
+  }
+}
+
+.btn-primary-outline {
+  @include button-base;
+  @include button-outline($core-primary-primary50,
+    $core-primary-primary100,
+    $md3tokens-outline );
+}
+
+// Secondary button
+.btn-secondary {
+  @include button-base;
+  @include button-states($core-primary-primary100,
+    $core-primary-primary50,
+    $core-secondary-secondary90 );
+
+  .mat-mdc-button:not(:disabled) {
+    color: $core-primary-primary50;
+  }
+}
+
+.btn-secondary-outline {
+  @include button-base;
+  @include button-outline($core-primary-primary100,
+    $core-primary-primary50,
+    $md3tokens-outline );
+}
+
+// Link button
+.btn-link {
+  @include button-base;
+  background-color: transparent;
+  color: $core-secondary-secondary50;
+  border: none;
+  padding: util.px-to-rem(8px) util.px-to-rem(16px);
+  font-size: util.px-to-rem(12px);
+
+  .material-icons-outlined {
+    font-size: util.px-to-rem(16px);
+  }
+
+  &:hover {
+    background-color: $md3state-layers-primary-opacity-8;
+  }
+
+  &:disabled {
+    color: $disabled-color;
+    cursor: not-allowed;
+  }
+
+  &.active {
+    background-color: $md3state-layers-secondary-opacity-16;
+    color: $core-secondary-secondary50;
+  }
+}
+
+.btn-icon {
+  padding: util.px-to-rem(8px);
+  border-radius: 50%;
+  border: 1px solid $md3tokens-outline;
+  color: $md3tokens-on-surface-variant;
+  background: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+
+  span {
+    font-size: util.px-to-rem(16px);
+  }
+}
+
+//stroke button
+.btn-stroker {
+  @include button-base;
+  background-color: transparent;
+  color: $core-secondary-secondary50;
+  border: none;
+  padding: util.px-to-rem(8px) util.px-to-rem(16px);
+  font-size: util.px-to-rem(12px);
+  border: 1px solid $core-neutral-variant-neutral-variant50;
+
+  &:hover {
+    background-color: $md3state-layers-secondary-opacity-8;
+  }
+
+  &.active {
+    background-color: $md3state-layers-secondary-opacity-16;
+  }
+}
+
+// Size
+.btn-large {
+  font-size: util.px-to-rem(18px);
+  padding: util.px-to-rem(14px) util.px-to-rem(28px);
+}
+
+.btn-small {
+  font-size: util.px-to-rem(14px);
+  padding: util.px-to-rem(8px) util.px-to-rem(16px);
+}
+
+// Icons
+.btn-icon-left {
+  display: flex;
+  flex-direction: row;
+  gap: util.px-to-rem(8px);
+}
+
+.btn-icon-right {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: util.px-to-rem(8px);
+}

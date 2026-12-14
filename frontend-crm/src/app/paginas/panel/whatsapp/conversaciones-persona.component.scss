@@ -1,0 +1,242 @@
+:host {
+  display: block;
+  // Dentro del panel lateral (diálogo) la tipografía del panel no siempre llega.
+  font-family: "Open Sans", sans-serif;
+}
+
+.esqueletos {
+  display: grid;
+  gap: var(--crm-e2);
+}
+
+.esqueletos__fila {
+  height: 4.5rem;
+  border-radius: var(--crm-radio-m);
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e3);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+  font-size: 0.8125rem;
+}
+
+.aviso--error {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+
+.conversaciones {
+  display: grid;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conv {
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.conv__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+}
+
+.conv__titulo {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.conv__bandeja {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.conv__meta,
+.conv__id {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.conv__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+.embudo {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  margin: var(--crm-e3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.embudo__paso {
+  padding: 0.3rem 0.25rem;
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-borde-suave);
+  color: var(--crm-texto-suave);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.embudo__paso--alcanzado {
+  background: var(--crm-acento-suave);
+  color: var(--crm-acento-fuerte);
+}
+
+.embudo__paso--actual {
+  background: var(--crm-acento);
+  color: var(--crm-texto-inverso);
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+
+  dt {
+    margin: 0;
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--crm-texto);
+  }
+}
+
+.quien {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: var(--crm-e2);
+}
+
+.quien--agente {
+  color: var(--crm-acento-fuerte);
+}
+
+.vacio {
+  color: var(--crm-texto-suave);
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+  margin-top: var(--crm-e3);
+}
+
+.etiqueta {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  font-size: 0.6875rem;
+  color: var(--crm-texto-suave);
+}
+
+.notas {
+  margin-top: var(--crm-e3);
+}
+
+.notas__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.notas__lista {
+  display: grid;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nota {
+  padding: var(--crm-e2) var(--crm-e3);
+  border-left: 0; /* Aura: sin franja lateral de color */
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-aviso-fondo);
+}
+
+.nota--agente {
+  border-left-color: var(--crm-acento);
+  background: var(--crm-superficie-tenue);
+}
+
+.nota__autor {
+  font-size: 0.6875rem;
+  color: var(--crm-texto-suave);
+}
+
+.nota__texto {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  white-space: pre-wrap;
+}
+
+// QA 24-nov #15: las conversaciones anteriores de la misma línea, plegadas.
+.anteriores {
+  margin-top: var(--crm-e3);
+
+  > .conversaciones {
+    margin-top: var(--crm-e3);
+  }
+}
+
+.anteriores__resumen {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+}
+
+.pie {
+  margin: var(--crm-e3) 0 0;
+  font-size: 0.6875rem;
+  color: var(--crm-texto-suave);
+}
+
+@media (max-width: 30rem) {
+  .datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

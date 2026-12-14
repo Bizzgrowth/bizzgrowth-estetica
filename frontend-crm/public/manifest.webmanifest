@@ -1,0 +1,10 @@
+{
+  "name": "Bizzgrowth CRM",
+  "short_name": "Bizzgrowth CRM",
+  "description": "CRM con agente de IA para cualquier tipo de negocio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2c4b86",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

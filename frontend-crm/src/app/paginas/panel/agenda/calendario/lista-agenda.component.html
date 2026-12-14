@@ -1,0 +1,69 @@
+<div class="lista">
+  <label class="lista__buscar">
+    <span class="visualmente-oculto">Buscar por cliente</span>
+    <svg class="lista__lupa" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+    <input
+      class="lista__buscar-input"
+      type="search"
+      placeholder="Buscar cliente"
+      autocomplete="off"
+      [value]="busqueda()"
+      (input)="buscar($event)"
+      data-buscar
+    />
+  </label>
+
+  @for (dia of dias(); track dia.fecha) {
+    <section class="lista__dia" [class.lista__dia--hoy]="dia.esHoy" [attr.aria-labelledby]="'lista-dia-' + dia.fecha" [attr.data-dia]="dia.fecha">
+      <h3 class="lista__dia-titulo" [id]="'lista-dia-' + dia.fecha">
+        <span>{{ dia.titulo }}</span>
+        @if (dia.esHoy) {
+          <span class="lista__hoy">Hoy</span>
+        }
+        <span class="lista__dia-conteo">&nbsp;· {{ conteo(dia.citas) }}</span>
+      </h3>
+
+      <ul class="lista__filas">
+        @for (fila of dia.filas; track fila.clave) {
+          <li>
+            @if (fila.clase === 'cita') {
+              <!-- La fila entera es el botón: se abre con clic, Enter o espacio. -->
+              <button type="button" class="lista__fila" [class.lista__fila--resaltada]="fila.cita.id === resaltada()" [attr.data-tipo]="fila.cita.tipo" [attr.data-cita]="fila.cita.id" (click)="abrirCita.emit(fila.cita)">
+                <span class="lista__horas crm-cifra">{{ fila.horas }}</span>
+                <span class="lista__cliente">{{ nombreCliente(fila.cita) }}</span>
+                <span class="lista__profesional">
+                  <span class="lista__avatar" [style.background-color]="fila.profesional.foto ? null : fila.profesional.color" aria-hidden="true">
+                    @if (fila.profesional.foto) {
+                      <img [src]="fila.profesional.foto" alt="" />
+                    } @else {
+                      {{ fila.profesional.iniciales }}
+                    }
+                  </span>
+                  <span class="lista__profesional-nombre">{{ fila.profesional.nombre }}</span>
+                </span>
+                <span class="lista__tipo">
+                  <span class="lista__tipo-punto" aria-hidden="true"></span>
+                  {{ etiquetaTipo[fila.cita.tipo] }}
+                </span>
+                <span class="lista__estado" [attr.data-estado]="fila.estado">{{ etiquetaEstado[fila.estado] }}</span>
+              </button>
+            } @else {
+              <div class="lista__fila lista__fila--ia" data-reserva>
+                <span class="lista__horas crm-cifra">{{ fila.horas }}</span>
+                <span class="lista__cliente">Reservada por la IA</span>
+                <span class="lista__profesional lista__solo-lectura">Solo lectura</span>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="lista__vacio" data-vacio>
+      {{ buscando() ? 'Ninguna cliente coincide con la búsqueda esta semana.' : 'No hay citas esta semana.' }}
+    </p>
+  }
+</div>

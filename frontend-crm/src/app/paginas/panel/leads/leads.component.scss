@@ -1,0 +1,978 @@
+@use './campo';
+
+// Leads (rediseño).
+//
+// - Todo se acomoda al ancho del contenido, no al de la ventana (container
+//   query): con el sidebar abierto, un 1366 deja ~1030px útiles; plegado, ~1270.
+// - Campos con el estándar del CRM (`_campo.scss`): 50px, etiqueta arriba.
+// - Filtros en dos filas: los campos (rejilla que reparte el ancho) y, debajo,
+//   los estados a la izquierda con «Quitar filtros» y el canal a la derecha.
+// - Tarjetas en 1, 2, 3 o 4 columnas: 12 por página llenan siempre filas enteras.
+
+.leads {
+  container: leads / inline-size;
+}
+
+// Contenido de un botón con icono y texto («Nuevo lead», «Quitar filtros»,
+// «Ver ficha»). `matButton` mete lo que recibe en su propia etiqueta interna y
+// el icono (`app-icono`) es un elemento en línea: sin esta envoltura se apoya
+// en la línea base del texto y queda unos píxeles más arriba. Mismo patrón que
+// `.boton` de «Mi cuenta» (`ajustes/_cuenta-piezas.scss`).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2); // 8px entre icono y texto, en todos los botones
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Vistas ─────────────────────────────────────────────────
+//
+// Lista, Por temperatura y Por tiempo de respuesta: enlaces con forma de
+// pastilla, del alto de los controles del CRM (2,5rem; 2,75rem en el celular y
+// en pantallas táctiles). A 360px no caben los tres en una línea: bajan a
+// la siguiente, sin desplazamiento horizontal.
+
+.vistas {
+  margin-bottom: var(--crm-e4);
+  padding-bottom: var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+.vistas__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vista {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  box-sizing: border-box;
+  min-height: var(--crm-control-alto);
+  padding: 0 var(--crm-boton-relleno);
+  font-size: var(--crm-boton-texto);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  text-decoration: none;
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-pildora);
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  &--activa,
+  &--activa:hover {
+    background-color: var(--crm-acento-suave);
+    border-color: var(--crm-acento);
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+// ── Filtros ──────────────────────────────────────────────────────────────
+
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  margin-bottom: var(--crm-e5);
+}
+
+// Rejilla de los campos. Cuántos se ven depende de la lista —campaña solo si
+// hay de dónde elegir; etapa solo con pipelines a la vista; tratamiento y
+// quién responde solo con conversaciones de Chatwoot; en la vista por
+// temperatura, solo el buscador—: entre 1 y 6 contando el buscador. Por eso:
+// - `auto-fit` y `1fr`: las columnas sin campo se pliegan y los que hay se
+//   reparten todo el ancho. Con `auto-fill` las columnas vacías se quedaban a
+// la derecha y los filtros, amontonados a la izquierda (pedido);
+// - un tope de columnas (`--filtros-columnas`): cuando no caben en una fila,
+//   las filas salen parejas (4 + 4, 3 + 3) y no 6 + 1 con un selector suelto;
+// - mínimo de 10rem por columna: «Cualquiera» o «Todas» se leen enteros;
+// - `crm-form-rejilla` (global, subgrid): todas las cajas a la misma altura
+//   aunque una etiqueta ocupe más.
+// Celular (base): dos columnas, el buscador a lo ancho y los selectores de dos
+// en dos.
+.filtros__campos {
+  --filtros-columnas: 2;
+
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      max(10rem, calc((100% - (var(--filtros-columnas) - 1) * var(--crm-e4)) / var(--filtros-columnas))),
+      1fr
+    )
+  );
+  gap: var(--crm-e4); // 16px entre campos
+}
+
+// Las etiquetas pueden saltar de línea: `crm-form-rejilla` (global) alinea las cajas con subgrid.
+
+.campo--buscar {
+  grid-column: 1 / -1;
+}
+
+// Cuántos campos hay, contando el buscador (siempre es el primero). Los `@if`
+// de la plantilla dejan solo comentarios, que `:nth-child` no cuenta.
+@mixin con-campos($n) {
+  .filtros__campos:has(> .campo:nth-child(#{$n}):last-child) {
+    @content;
+  }
+}
+
+@container leads (max-width: 42.99rem) {
+  // Con un número impar de selectores, el último va a lo ancho en vez de
+  // quedarse solo en la mitad izquierda.
+  .filtros__campos > .campo:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+// Desde 43rem (tableta, 1024 y más) caben cuatro columnas de 10rem: el
+// buscador vale por dos —es el que más se usa— y comparte fila. 3 campos van
+// en una fila.
+@container leads (min-width: 43rem) {
+  .filtros__campos {
+    --filtros-columnas: 4;
+  }
+
+  .campo--buscar {
+    grid-column: span 2;
+  }
+
+  // 4 campos que no caben en una fila: buscador arriba y tres selectores debajo.
+  @include con-campos(4) {
+    --filtros-columnas: 3;
+
+    > .campo--buscar {
+      grid-column: 1 / -1;
+    }
+  }
+
+  // 5 campos: buscador y un selector arriba, tres debajo.
+  @include con-campos(5) {
+    --filtros-columnas: 3;
+  }
+}
+
+// Cada cantidad pasa a una sola fila en cuanto caben todas sus columnas de
+// 10rem (columnas × 10rem + huecos de 1rem).
+@container leads (min-width: 54rem) {
+  @include con-campos(4) {
+    --filtros-columnas: 5;
+
+    > .campo--buscar {
+      grid-column: span 2;
+    }
+  }
+}
+
+@container leads (min-width: 65rem) {
+  @include con-campos(5) {
+    --filtros-columnas: 6;
+  }
+}
+
+@container leads (min-width: 76rem) {
+  @include con-campos(6) {
+    --filtros-columnas: 7;
+  }
+}
+
+// Un filtro con valor se distingue sin abrirlo: borde y fondo del acento.
+.campo--activo .campo__caja {
+  border-color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+}
+
+.campo--activo .campo__etiqueta,
+.campo--activo .campo__icono {
+  color: var(--crm-acento-fuerte);
+}
+
+// Canal: los mismos botones de alternar que el estado, con el logo del canal.
+.canales {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.canales__rotulo {
+  margin-right: var(--crm-e1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-campo-etiqueta);
+}
+
+.canal {
+  padding-left: var(--crm-e2);
+}
+
+// Fila de los estados con el canal: estados a la izquierda y,
+// a la derecha, «Quitar filtros» y el canal. Los chips de los dos grupos son
+// el mismo `.estado` (36px), centrados en la fila: misma altura y misma línea
+// base. El grupo de la derecha va con `margin-left: auto`: se queda allí
+// también cuando no cabe y baja a la línea siguiente (con `space-between`, un
+// elemento solo en su línea caía a la izquierda).
+// El alto mínimo es el del botón (40px): al escribir en el buscador aparece
+// «Quitar filtros» y la lista de abajo no salta.
+.filtros__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e3) var(--crm-e5);
+  min-height: 2.5rem;
+}
+
+.filtros__derecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e3);
+  margin-left: auto;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// Estrecho (celular, tableta vertical): el grupo de la derecha ocupa su propia
+// línea, con el canal al inicio, alineado con los estados de arriba, y
+// «Quitar filtros» al final.
+@container leads (max-width: 42.99rem) {
+  .filtros__derecha {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  .canales {
+    order: 0;
+  }
+
+  .filtros__limpiar {
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+.estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  box-sizing: border-box;
+  min-height: var(--crm-control-alto-compacto);
+  padding: 0 var(--crm-boton-relleno-compacto);
+  font: inherit;
+  font-size: var(--crm-boton-texto-compacto);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+    color: var(--crm-texto-titulo);
+  }
+
+  &--activo,
+  &--activo:hover {
+    background-color: var(--crm-acento-suave);
+    border-color: var(--crm-acento);
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+.estado__conteo {
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  text-align: center;
+  border-radius: var(--crm-radio-pildora);
+  background-color: var(--crm-borde-suave);
+
+  .estado--activo & {
+    background-color: var(--crm-superficie);
+  }
+}
+
+
+// ── Avisos de sincronización ─────────────────────────────────────────────
+
+.aviso-whatsapp {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e4);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  color: var(--crm-info);
+  font-size: 0.8125rem;
+}
+
+.aviso-whatsapp--error {
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+}
+
+// ── Tarjetas ─────────────────────────────────────────────────────────────
+
+.resultado {
+  // Al pasar de página, el inicio de la lista queda con aire bajo la cabecera.
+  scroll-margin-top: var(--crm-e4);
+}
+
+.resultado__vacio {
+  overflow: hidden;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container leads (min-width: 38rem) {
+  .tarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container leads (min-width: 60rem) {
+  .tarjetas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container leads (min-width: 90rem) {
+  .tarjetas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+// la tarjeta es un contenedor de tamaño (`tarjeta-lead`).
+// La rejilla elige 1 a 4 columnas por el ancho de la lista, pero lo de DENTRO
+// de la tarjeta (cabecera, datos y pie) depende del ancho de la tarjeta, que
+// cambia con las columnas, el menú abierto o plegado y la ventana: con 4
+// columnas en 1900 px la tarjeta mide ~23rem y el pie de una fila no cabía
+// («Convertir» se salía hacia la tarjeta vecina y la papelera pisaba «Ver
+// ficha»). Aquí todo se mide contra la tarjeta, sin anchos fijos.
+.tarjeta {
+  container: tarjeta-lead / inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  height: 100%;
+  min-inline-size: 0;
+  padding: var(--crm-e4);
+  border-color: var(--crm-borde);
+  cursor: pointer;
+  transition:
+    border-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+    box-shadow: var(--crm-sombra-m);
+  }
+
+  // Con teclado, la tarjeta entera se marca cuando el foco está en uno de sus botones.
+  &:has(:focus-visible) {
+    border-color: var(--crm-acento);
+  }
+}
+
+.tarjeta__cabecera {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'logo quien estado';
+  align-items: start;
+  gap: var(--crm-e2) var(--crm-e3);
+}
+
+.tarjeta__cabecera > app-logo-canal {
+  grid-area: logo;
+}
+
+.tarjeta__quien {
+  display: flex;
+  grid-area: quien;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.tarjeta__cabecera > app-badge-estado {
+  grid-area: estado;
+  min-width: 0;
+}
+
+// Tarjeta muy angosta (celular de 320 px): el estado baja bajo el nombre y el
+// nombre conserva el ancho para leerse.
+@container tarjeta-lead (max-width: 15rem) {
+  .tarjeta__cabecera {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'logo quien'
+      'logo estado';
+  }
+
+  .tarjeta__cabecera > app-badge-estado {
+    justify-self: start;
+  }
+}
+
+// Nombre en una línea con puntos suspensivos: la tarjeta no crece por un apellido largo.
+.tarjeta__nombre {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// El celular en una línea: partido en dos no se lee como un número.
+.tarjeta__telefono {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  white-space: nowrap;
+
+  app-icono {
+    color: var(--crm-campo-icono);
+  }
+
+  // sin celular (Instagram, Facebook): un texto, no una cifra.
+  &--sin {
+    font-style: italic;
+  }
+}
+
+// las líneas de WhatsApp por las que escribió, bajo el celular.
+.tarjeta__lineas {
+  margin-top: var(--crm-e1);
+}
+
+// Los datos en 2 columnas; 1 en una tarjeta muy angosta y, en una tarjeta
+// ancha (una sola columna en la tableta o el escritorio), todos en una fila.
+.tarjeta__datos {
+  --datos-columnas: 2;
+
+  display: grid;
+  grid-template-columns: repeat(var(--datos-columnas), minmax(0, 1fr));
+  gap: var(--crm-e3) var(--crm-e4);
+  margin: 0;
+  padding-top: var(--crm-e3);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+@container tarjeta-lead (max-width: 15rem) {
+  .tarjeta__datos {
+    --datos-columnas: 1;
+  }
+}
+
+@container tarjeta-lead (min-width: 40rem) {
+  .tarjeta__datos {
+    --datos-columnas: 4;
+  }
+
+  .tarjeta__datos--crm {
+    --datos-columnas: 3;
+  }
+}
+
+.dato {
+  min-width: 0;
+}
+
+.dato__rotulo {
+  margin-bottom: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.dato__valor {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// QA #14: la etapa se leía «Pendiente seguimient…»; ahora parte de línea y se lee entera.
+.dato__valor[data-etapa] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  .etapa {
+    align-items: flex-start;
+  }
+
+  .etapa__punto {
+    margin-top: 0.25rem;
+  }
+}
+
+.dato__secundario {
+  margin: 0.125rem 0 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Sin conversación: lo que el CRM ya sabe del lead ocupa el lugar de los datos
+// de Chatwoot (en local no hay Chatwoot y todas las tarjetas caerían aquí).
+.tarjeta__crm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding-top: var(--crm-e3);
+  border-top: 1px solid var(--crm-borde-suave);
+
+  // El borde superior ya lo pone el bloque.
+  .tarjeta__datos {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+// Lo que escribió, en dos líneas como máximo: da el motivo sin alargar la tarjeta.
+.tarjeta__notas {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-texto);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  // Alto fijo de dos líneas: tarjetas con nota corta y larga quedan alineadas.
+  min-height: calc(2 * 1.45em);
+
+  &--vacia {
+    font-style: italic;
+    color: var(--crm-texto-suave);
+  }
+}
+
+// La falta de conversación es un dato secundario: pequeño y en gris.
+.tarjeta__sin-conversacion {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+
+  app-icono {
+    color: var(--crm-campo-icono);
+  }
+}
+
+// Acciones siempre al pie, aunque la tarjeta vecina tenga más datos.
+//
+// QA #14 (antes): el pie tiene dos formas según el ancho de la TARJETA:
+// - angosta (celular, 2–4 columnas): arriba la asesora a cargo, alineada al borde izquierdo como «Ver ficha» (cede
+//   con «…»); abajo, en UNA fila, «Ver ficha» a la izquierda y «Convertir» y la papelera juntos a la derecha. Antes
+//   «Ver ficha» y la asesora quedaban a alturas y bordes distintos, y «Convertir» y la papelera en una fila aparte.
+//   Lo que falte (asesora, «Convertir» o papelera) no deja hueco;
+// - ancha (desde 30rem): todo en una fila; solo la asesora cede.
+// Ningún botón tiene ancho fijo.
+.tarjeta__acciones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'asesora asesora asesora'
+    'ver convertir eliminar';
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  margin-top: auto;
+  padding-top: var(--crm-e3);
+  border-top: 1px solid var(--crm-borde-suave);
+
+  &:not(:has(.tarjeta__asesora)) {
+    grid-template-areas: 'ver convertir eliminar';
+  }
+}
+
+// El botón de texto lleva el relleno de Material: «Ver ficha» y la asesora se alinean al borde de la tarjeta.
+.tarjeta__ver,
+.tarjeta__asesora {
+  margin-inline-start: calc(-1 * var(--crm-e3));
+}
+
+.tarjeta__ver {
+  grid-area: ver;
+  justify-self: start;
+}
+
+// la asesora a cargo (botón para cambiarla, o solo el nombre). Es lo
+// único del pie que cede: el botón, la etiqueta interna de Material y el texto
+// pueden encoger por debajo de su contenido y el texto termina en «…».
+.tarjeta__asesora {
+  grid-area: asesora;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  // Sin `overflow` en el botón: recortaría el anillo de foco de Material.
+  ::ng-deep .mdc-button__label {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+}
+
+.tarjeta__asesora-boton {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tarjeta__asesora-texto {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Solo el nombre (sin permiso para cambiarla): con el mismo relleno que el botón, para que quede alineado igual.
+span.tarjeta__asesora {
+  display: block;
+  overflow: hidden;
+  padding-inline: var(--crm-e3);
+}
+
+// «A cargo: » y « a cargo» se quitan en las tarjetas más angostas (celulares): queda el nombre o «Sin asesora».
+@container tarjeta-lead (max-width: 15rem) {
+  .tarjeta__asesora-extra {
+    display: none;
+  }
+}
+
+.tarjeta__convertir {
+  grid-area: convertir;
+  min-width: 0;
+}
+
+// Destructivo: gris en reposo y rojo solo al apuntarlo, para que no compita con «Convertir».
+// El botón de icono de Material es `inline-block` y apoya el icono (18px, en
+// línea) en la línea base de su texto de 24px: queda corrido hacia arriba.
+// Con flex, el icono queda centrado en el círculo.
+.tarjeta__eliminar {
+  display: inline-flex;
+  grid-area: eliminar;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  color: var(--crm-texto-suave);
+
+  &:hover {
+    color: var(--crm-error);
+  }
+}
+
+// Tarjeta muy angosta (menos de 17rem): «Ver ficha» arriba y «Convertir» a lo ancho con la papelera debajo.
+@container tarjeta-lead (max-width: 17rem) {
+  .tarjeta__acciones {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'asesora asesora'
+      'ver ver'
+      'convertir eliminar';
+
+    &:not(:has(.tarjeta__asesora)) {
+      grid-template-areas:
+        'ver ver'
+        'convertir eliminar';
+    }
+  }
+
+  .tarjeta__convertir {
+    justify-self: stretch;
+  }
+}
+
+// Tarjeta ancha: todo en una fila; «Ver ficha» y la asesora a la izquierda y el
+// resto a la derecha. Una fila flexible (y no la rejilla) para que falte lo que
+// falte —«Convertir», la papelera o la asesora— no queden huecos.
+@container tarjeta-lead (min-width: 30rem) {
+  .tarjeta__acciones {
+    display: flex;
+  }
+
+  .tarjeta__ver {
+    flex: none;
+  }
+
+  .tarjeta__asesora {
+    flex: 0 1 auto;
+    margin-inline: 0 auto;
+  }
+
+  .tarjeta__convertir,
+  .tarjeta__eliminar {
+    flex: none;
+  }
+}
+
+
+// ── Etapa del pipeline y chips de la conversación ────────────────────────
+
+// La etapa con su color en un punto, como en el tablero del
+// Pipeline: el color lo elige quien administra y no tiene por qué contrastar
+// como texto, así que el nombre va en el color normal.
+.etapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.etapa__punto {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--color-etapa, var(--crm-borde-fuerte));
+  box-shadow: 0 0 0 1px var(--crm-borde-suave);
+}
+
+// Bajo la etapa: la IA apartó un cupo y el equipo aún no lo confirma.
+.etapa__cupo {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.responde {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.responde--nadie {
+  color: var(--crm-aviso);
+  font-weight: 600;
+}
+
+.responde__quien {
+  display: block;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ── Paginado ─────────────────────────────────────────────────────────────
+
+.paginado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  margin-top: var(--crm-e5);
+}
+
+.paginado__rango {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.paginado__botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagina {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e1);
+  box-sizing: border-box;
+  min-width: var(--crm-control-alto-compacto);
+  min-height: var(--crm-control-alto-compacto);
+  padding: 0 var(--crm-e2);
+  line-height: 1.25;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-m);
+  cursor: pointer;
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  &:hover:not([aria-disabled='true']):not(.pagina--actual) {
+    border-color: var(--crm-borde-fuerte);
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &--actual {
+    color: var(--crm-texto-inverso);
+    background-color: var(--crm-acento);
+    border-color: var(--crm-acento);
+    cursor: default;
+  }
+
+  &--flecha {
+    padding: 0 var(--crm-e3);
+  }
+
+  &--hueco {
+    min-width: 1.5rem;
+    border-color: transparent;
+    background: none;
+    color: var(--crm-texto-suave);
+    cursor: default;
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--crm-texto-tenue);
+    cursor: not-allowed;
+  }
+}
+
+// En el celular las flechas se quedan sin texto (el nombre lo da el lector de
+// pantalla, que lee el texto oculto) para que todo quepa en una línea.
+@container leads (max-width: 30rem) {
+  .paginado {
+    justify-content: center;
+  }
+
+  .pagina__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .pagina--flecha {
+    padding: 0 var(--crm-e2);
+  }
+}
+
+// ── Filtros plegados en el celular: abiertos ocupaban toda la primera pantalla ─────
+// En pantallas anchas «Filtrar» no se ve y todo está a la vista. En una columna angosta quedan el buscador y
+// «Filtrar (n)»; el resto se abre con el botón.
+.filtros__plegar {
+  display: none;
+}
+
+@container leads (max-width: 42.99rem) {
+  .filtros__plegar {
+    order: 1;
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    justify-content: center;
+    gap: var(--crm-e2);
+    min-height: var(--crm-control-alto);
+    padding: 0 var(--crm-boton-relleno);
+    font: inherit;
+    font-size: var(--crm-boton-texto);
+    font-weight: 600;
+    color: var(--crm-texto-titulo);
+    background-color: var(--crm-superficie);
+    border: 1px solid var(--crm-campo-borde);
+    border-radius: var(--crm-radio-pildora);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--crm-acento);
+      outline-offset: 2px;
+    }
+  }
+
+  .filtros__fila {
+    order: 2;
+  }
+
+  .filtros:not(.filtros--abiertos) {
+    .filtros__campos > .campo:not(.campo--buscar),
+    .filtros__fila {
+      display: none;
+    }
+  }
+}

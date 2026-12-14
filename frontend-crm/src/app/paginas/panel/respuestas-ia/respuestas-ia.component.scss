@@ -1,0 +1,315 @@
+// Respuestas de la IA y cola de correcciones. Lo comparten las dos
+// pestañas. La pregunta y la respuesta van como burbujas de chat, la de la
+// cliente a la izquierda y la de la IA a la derecha, como en Chatwoot: así se
+// lee de un vistazo quién dijo qué.
+
+// Dentro de «Qué hizo la IA»: la frase que va en lugar de la cabecera de página.
+.ria-intro {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--crm-texto-suave);
+}
+
+.ria-pestanas {
+  display: flex;
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e4);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+.ria-pestana {
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--crm-texto-suave);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.ria-pestana--activa {
+  border-bottom-color: var(--crm-acento);
+  color: var(--crm-texto);
+}
+
+// Los filtros van en la rejilla compartida (`crm-form-rejilla--filtros`, styles/settings/_formularios.scss): cada
+// campo con su etiqueta arriba a la misma altura y «Filtrar» al final, a la derecha. F7: antes era una
+// fila flex alineada abajo con anchos fijos por campo y el botón suelto al lado del último.
+.ria-filtros {
+  margin-bottom: var(--crm-e4);
+}
+
+// «Correcciones»: un solo filtro y, al lado, cuántas quedan sin atender (centrado con la caja).
+.ria-filtros--fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e2) var(--crm-e4);
+
+  > .ria-campo {
+    flex: 0 1 16rem;
+  }
+
+  > .ria-suave {
+    display: flex;
+    align-items: center;
+    min-height: var(--crm-control-alto);
+  }
+}
+
+.ria-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  // un select mide lo que su opción más larga (el nombre de una
+  // bandeja); sin tope, en 360 px empujaba la página 332 px a la derecha.
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  input,
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--crm-control-alto);
+    padding: 0 var(--crm-e2);
+    border: 1px solid var(--crm-borde);
+    border-radius: var(--crm-radio-s);
+    background: var(--crm-superficie);
+    color: var(--crm-texto);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
+  textarea {
+    padding: var(--crm-e2);
+    resize: vertical;
+  }
+}
+
+.ria-resumen,
+.ria-aviso {
+  margin: 0 0 var(--crm-e4);
+  max-width: 52rem;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.ria-aviso {
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-info-fondo);
+  color: var(--crm-texto);
+}
+
+.ria-lista,
+.ria-cola {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ria-conversacion,
+.ria-correccion {
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-l);
+  background: var(--crm-superficie);
+}
+
+.ria-conversacion__cabecera,
+.ria-correccion__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  margin-bottom: var(--crm-e3);
+}
+
+.ria-conversacion__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ria-respuesta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e3) 0;
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+.ria-hora {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+.ria-burbuja {
+  max-width: min(40rem, 90%);
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+
+  p {
+    margin: var(--crm-e1) 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+}
+
+.ria-burbuja--cliente {
+  align-self: flex-start;
+  background: var(--crm-neutro-fondo);
+}
+
+.ria-burbuja--ia {
+  align-self: flex-end;
+  background: var(--crm-acento-suave);
+}
+
+.ria-quien {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-texto-suave);
+}
+
+.ria-notas {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  ul {
+    margin: var(--crm-e1) 0 0;
+    padding-left: var(--crm-e5);
+  }
+}
+
+.ria-marca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e3);
+  padding: var(--crm-e2) var(--crm-e3);
+  border-left: 0; /* Aura: sin franja lateral de color */
+  background: var(--crm-superficie-tenue);
+
+  p {
+    flex-basis: 100%;
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: 0.875rem;
+  }
+}
+
+// Marca de una respuesta: rejilla compartida (el comentario a lo ancho, los botones al final).
+.ria-formulario {
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+.ria-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.ria-comentario {
+  margin: 0 0 var(--crm-e2);
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+}
+
+.ria-suave {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.ria-enlace {
+  font-size: 0.8125rem;
+  color: var(--crm-acento-fuerte);
+}
+
+.ria-mas {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--crm-e4);
+}
+
+.ria-hueso {
+  height: 6rem;
+  border-radius: var(--crm-radio-l);
+  background: var(--crm-superficie-tenue);
+}
+
+// 31B: informe mensual de correcciones. Tablas sobrias, con
+// desplazamiento horizontal en pantallas estrechas en vez de partir columnas.
+// Separador del CSV y «Descargar CSV» en una fila: la caja y el botón miden lo mismo y quedan alineados abajo.
+.ria-acciones--informe {
+  align-items: flex-end;
+  margin-bottom: var(--crm-e4);
+
+  > .ria-campo {
+    flex: 0 1 20rem;
+  }
+}
+
+.ria-bloque {
+  margin-bottom: var(--crm-e5);
+}
+
+.ria-bloque__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.ria-desplazable {
+  overflow-x: auto;
+}
+
+.ria-tabla {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--crm-e2);
+    border-bottom: 1px solid var(--crm-borde-suave);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--crm-texto-suave);
+  }
+
+  tbody th {
+    font-weight: 600;
+    color: var(--crm-texto);
+  }
+}

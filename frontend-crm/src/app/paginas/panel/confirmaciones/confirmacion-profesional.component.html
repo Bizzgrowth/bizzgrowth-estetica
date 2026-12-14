@@ -1,0 +1,181 @@
+<section class="crm-tarjeta bloque" data-bloque="profesional" aria-labelledby="conf-esp-titulo">
+  <div class="bloque__cabecera">
+    <h2 class="bloque__titulo" id="conf-esp-titulo">Confirmación del profesional</h2>
+    <label class="filtro">
+      <span class="filtro__rotulo">Mostrar</span>
+      <app-selector [valor]="filtro()" class="selector" compacto data-filtro-profesional (cambio)="cambiarFiltro($event)">
+        <app-opcion value="esperando">Esperando profesional</app-opcion>
+        <app-opcion value="respondidas">Respondidas</app-opcion>
+        <app-opcion value="todas">Todas</app-opcion>
+      </app-selector>
+    </label>
+  </div>
+  <p class="bloque__ayuda">
+    El profesional recibe cada cita propuesta por WhatsApp y responde con un botón. Si responde por teléfono, regístralo aquí. Tras
+    tres avisos sin respuesta, pasa a supervisión. Al cliente se le confirma aparte.
+  </p>
+  @if (lista(); as l) {
+    @if (!l.canal.interruptor || !l.canal.plantilla) {
+      <p class="nota" data-canal-apagado>
+        Por ahora los profesionales no reciben el aviso por WhatsApp, así que registra sus respuestas a mano.
+        @if (!l.canal.interruptor) {<span>El aviso se enciende en Campañas › Plantillas de WhatsApp, «Pedir al profesional que confirme su agenda».</span>}
+        @if (!l.canal.plantilla) {<span>Antes, la plantilla del aviso tiene que quedar aprobada en Campañas › Plantillas de WhatsApp.</span>}
+      </p>
+    }
+  }
+
+  @if (cargando()) {
+    <app-cargando-marca variante="linea" />
+  } @else if (fallo()) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer las confirmaciones del profesional" descripcion="Vuelve a intentarlo en un momento." textoAccion="Reintentar" (accion)="lectura.recargar()" />
+  } @else if ((lista()?.items ?? []).length === 0) {
+    <app-estado-vacio
+      icono="exito"
+      [titulo]="filtro() === 'esperando' ? 'Ninguna cita espera al profesional' : 'No hay confirmaciones del profesional'"
+      descripcion="Aquí aparecen las citas propuestas en la agenda de un profesional."
+    />
+  } @else {
+    <div class="tabla-desplazable" appAparecer>
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Cuándo</th>
+            <th scope="col">Cliente y profesional</th>
+            <th scope="col">Estado del profesional</th>
+            <th scope="col">Detalle</th>
+            <th scope="col" class="tabla__acciones-columna"><span class="visualmente-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of lista()!.items; track s.id) {
+            <tr [attr.data-solicitud]="s.id">
+              <th scope="row" class="crm-cifra">{{ fecha(s.citaInicio) }}</th>
+              <td>
+                <span class="persona">{{ s.clienteNombre }}</span>
+                <span class="secundario">{{ s.profesionalNombre }}</span>
+              </td>
+              <td>
+                <app-badge-estado [etiqueta]="nombreEstado[s.estado]" [tonoBadge]="tonoEstado[s.estado]" data-estado-profesional />
+                <span class="secundario crm-cifra">{{ s.intentos }} de {{ s.maxIntentos }} avisos</span>
+                @if (sinCanal(s); as texto) {
+                  <span class="secundario alerta" data-sin-canal>{{ texto }}</span>
+                }
+              </td>
+              <td>
+                @if (s.propuesta; as p) {
+                  <span class="persona" data-propuesta>Propone {{ fecha(p.inicio) }} ({{ motivoPropuesta(s) }})</span>
+                }
+                @if (s.sugerencia; as sug) {
+                  <span class="persona" data-sugerencia>Siguiente disponibilidad: {{ fecha(sug.inicio) }}</span>
+                } @else if (s.estado === 'rechazada') {
+                  <span class="persona" data-sugerencia>Sin disponibilidad del profesional en 14 días.</span>
+                }
+                @if (s.respondidaEn) {
+                  <span class="secundario">
+                    {{ s.canalRespuesta === 'panel' ? 'Registrado en el panel' : 'Por WhatsApp' }}@if (s.respondidaPorNombre) {<span> por {{ s.respondidaPorNombre }}</span>}
+                  </span>
+                }
+                @if (s.nota) {
+                  <span class="secundario">{{ s.nota }}</span>
+                }
+              </td>
+              <td class="tabla__acciones">
+                @if (aceptaRespuesta(s)) {
+                  @if (proponiendo() === s.id) {
+                    <div class="otra-hora" data-form-otra-hora>
+                      <label class="campo">
+                        <span class="campo__rotulo">Hora que propone (hora del negocio)</span>
+                        <input class="entrada" type="datetime-local" data-hora-propuesta [value]="horaPropuesta()" (input)="escribirHora($event)" />
+                      </label>
+                      <div class="acciones">
+                        <button matButton type="button" (click)="cancelarOtraHora()">Cancelar</button>
+                        <button matButton="filled" type="button" data-guardar-otra-hora [disabled]="enviando() === s.id" (click)="registrarOtraHora(s)">Guardar</button>
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="acciones">
+                      <button matButton="outlined" type="button" data-registrar-confirmacion [disabled]="enviando() === s.id" (click)="registrarConfirmacion(s)">
+                        Registrar confirmación
+                      </button>
+                      <button matButton type="button" data-registrar-rechazo [disabled]="enviando() === s.id" (click)="registrarRechazo(s)">Registrar rechazo</button>
+                      <button matButton type="button" data-otra-hora [disabled]="enviando() === s.id" (click)="abrirOtraHora(s)">Otra hora (lo dijo por teléfono)</button>
+                    </div>
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (lectura.error()) {
+      <!-- Falló el refresco de fondo: la lista es la última buena. -->
+      <p class="nota" role="status" data-sin-actualizar>No pudimos actualizar esta lista. Lo que ves es de {{ fechaLista() }}.</p>
+    }
+  }
+</section>
+
+<section class="crm-tarjeta bloque" data-bloque="avisos-cliente" aria-labelledby="avisos-cliente-titulo">
+  <div class="bloque__cabecera">
+    <h2 class="bloque__titulo" id="avisos-cliente-titulo">Lo que pide el cliente</h2>
+  </div>
+  <p class="bloque__ayuda">
+    Respuestas del cliente al recordatorio que necesitan a Recepción: pidió cambiar la cita, o confirmó una cita que ya se había
+    liberado o cancelado.
+  </p>
+  @if (avisosDelCliente().length === 0) {
+    <p class="nota" data-sin-avisos-cliente>Ninguna cliente espera respuesta.</p>
+  } @else {
+    <ul class="avisos">
+      @for (a of avisosDelCliente(); track a.id) {
+        <li class="aviso aviso--cliente" [attr.data-aviso]="a.id" [attr.data-evento]="a.evento">
+          <span class="aviso__evento alerta">{{ nombreEvento[a.evento] }}</span>
+          <span class="secundario">
+            @if (a.citaInicio) {<span class="crm-cifra">{{ fecha(a.citaInicio) }}</span>}
+            @if (a.profesionalNombre) {<span> · {{ a.profesionalNombre }}</span>}
+          </span>
+          @if (a.detalle) {
+            <span class="secundario">{{ a.detalle }}</span>
+          }
+          <span class="aviso__acciones">
+            @if (tieneAccion(a)) {
+              <button matButton="filled" type="button" data-accion-aviso (click)="actuar(a)">{{ accionAviso[a.evento] }}</button>
+            }
+            @if (puedeMarcarVisto) {
+              <button matButton type="button" data-visto (click)="marcarVisto(a)">Visto</button>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="crm-tarjeta bloque" data-bloque="avisos-agenda" aria-labelledby="avisos-agenda-titulo">
+  <div class="bloque__cabecera">
+    <h2 class="bloque__titulo" id="avisos-agenda-titulo">Avisos de agenda</h2>
+  </div>
+  <p class="bloque__ayuda">Citas creadas, reagendadas, canceladas o liberadas, y lo que respondió el profesional.</p>
+  @if (avisosDeAgenda().length === 0) {
+    <p class="nota" data-sin-avisos>No hay avisos sin ver.</p>
+  } @else {
+    <ul class="avisos">
+      @for (a of avisosDeAgenda(); track a.id) {
+        <li class="aviso" [attr.data-aviso]="a.id">
+          <span class="aviso__evento" [class.alerta]="a.para === 'supervision'">{{ nombreEvento[a.evento] }}</span>
+          <span class="secundario">
+            @if (a.citaInicio) {<span class="crm-cifra">{{ fecha(a.citaInicio) }}</span>}
+            @if (a.profesionalNombre) {<span> · {{ a.profesionalNombre }}</span>}
+            @if (a.para === 'supervision') {<span> · para supervisión</span>}
+          </span>
+          @if (a.detalle) {
+            <span class="secundario">{{ a.detalle }}</span>
+          }
+          @if (puedeMarcarVisto) {
+            <button matButton type="button" data-visto (click)="marcarVisto(a)">Visto</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

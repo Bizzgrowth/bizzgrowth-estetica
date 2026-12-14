@@ -1,0 +1,213 @@
+<!-- Intermedios de sesión. Al entrar se dibuja la marca mientras el panel monta
+     detrás; al salir, el pulso se aplana y se navega a la pantalla de entrada.
+     Ninguno aparece al recargar ni con movimiento reducido. -->
+@if (mostrarDespedida()) {
+  <app-bienvenida modo="despedida" (terminada)="cerrarDespedida()" />
+} @else if (mostrarBienvenida()) {
+  <app-bienvenida [nombre]="nombreDePila()" (terminada)="cerrarBienvenida()" />
+}
+
+<div
+  class="disposicion"
+  [class.disposicion--plegada]="plegada()"
+  [class.disposicion--cajon-abierto]="drawerAbierto()"
+>
+  <!-- Sidebar estable: la navegación no se mueve ni se reordena al cambiar de
+       sección, para que el uso diario sea muscular. Los grupos se pliegan para
+       que quien trabaja solo en agenda no tenga delante todo el menú, y la
+       barra entera se pliega a iconos cuando hace falta el ancho. -->
+  <nav
+    id="barra-lateral"
+    class="barra"
+    [class.barra--plegada]="plegada()"
+    [class.barra--abierta]="drawerAbierto()"
+    [cdkTrapFocus]="drawerAbierto() && estrecho()"
+    aria-label="Secciones del CRM"
+  >
+    <div class="barra__superior">
+      <!-- Plegada solo queda el isotipo. El texto se retira de verdad
+           (`conTexto`), no se esconde con CSS: seguía midiendo 144 px en una
+           barra de 64 y empujaba el logotipo fuera de la pantalla (x = -30). -->
+      <a
+        class="barra__marca"
+        routerLink="/panel"
+        [attr.aria-label]="plegada() ? (marcaNegocio()?.nombre ?? 'Bizzgrowth CRM') : null"
+        [matTooltip]="plegada() ? (marcaNegocio()?.nombre ?? 'Bizzgrowth CRM') : ''"
+        matTooltipPosition="right"
+        (click)="cerrarDrawer()"
+      >
+        <app-logotipo
+          [tamano]="30"
+          [conTexto]="!plegada()"
+          [nombre]="marcaNegocio()?.nombre"
+          [subtitulo]="marcaNegocio()?.subtitulo"
+          [logo]="marcaNegocio()?.logo"
+        />
+      </a>
+
+      <!-- En pantalla estrecha este mismo botón abre y cierra el cajón. -->
+      <button
+        #botonPlegar
+        type="button"
+        class="barra__plegar"
+        aria-controls="barra-lateral"
+        [attr.aria-expanded]="!plegada()"
+        [attr.aria-label]="
+          (plegada() ? 'PANEL.EXPANDIR_MENU' : 'PANEL.PLEGAR_MENU') | translate
+        "
+        [matTooltip]="(plegada() ? 'PANEL.EXPANDIR_MENU' : 'PANEL.PLEGAR_MENU') | translate"
+        matTooltipPosition="right"
+        (click)="alternarBarra()"
+        data-plegar-menu
+      >
+        <!-- El icono dibuja el propio panel con la flecha hacia donde se va.
+             Un chevron suelto no decía qué se pliega: podía ser un grupo, la
+             página o el navegador. -->
+        <app-icono
+          [nombre]="plegada() ? 'expandir-panel' : 'plegar-panel'"
+          [tamanoIcono]="18"
+        />
+      </button>
+    </div>
+
+    <!-- Solo las secciones se desplazan: la marca arriba y el usuario abajo
+         quedan siempre a la vista. -->
+    <div class="barra__marco-menu">
+    <div #menu class="barra__menu crm-scroll crm-scroll--fina" [class.barra__menu--mas]="menuHayMas()" (scroll)="medirMenu()" data-menu-secciones>
+    @for (grupo of gruposVisibles(); track grupo.clave) {
+      <div class="barra__grupo">
+        <!-- Con la barra plegada el rótulo no cabe y tampoco tendría sentido
+             plegar un grupo que ya se ve solo como iconos. -->
+        @if (grupo.plegable && !plegada()) {
+          <button
+            type="button"
+            class="barra__rotulo barra__rotulo--boton"
+            [attr.aria-expanded]="!grupo.plegado"
+            [attr.aria-controls]="'grupo-' + grupo.clave"
+            (click)="alternarGrupo(grupo.clave)"
+          >
+            <span>{{ grupo.clave | translate }}</span>
+            <app-icono
+              class="barra__chevron"
+              [class.barra__chevron--plegado]="grupo.plegado"
+              nombre="adelante"
+              [tamanoIcono]="14"
+            />
+          </button>
+        }
+
+        <!-- El envoltorio es la rejilla de UNA fila que se colapsa entera.
+             Poniéndola en el `<ul>`, con un `<li>` por enlace, solo encogía la
+             primera fila y el grupo se quedaba ocupando casi todo su alto. -->
+        <div
+          class="barra__envoltorio"
+          [id]="'grupo-' + grupo.clave"
+          [class.barra__envoltorio--plegado]="grupo.plegado && !plegada()"
+        >
+        <ul class="barra__lista">
+          @for (seccion of grupo.secciones; track seccion.ruta) {
+            <li>
+              @if (seccion.externa) {
+                <a
+                  class="barra__enlace"
+                  [href]="seccion.externa"
+                  target="_blank"
+                  rel="noopener"
+                  (click)="cerrarDrawer()"
+                  [attr.tabindex]="grupo.plegado && !plegada() ? -1 : null"
+                  [matTooltip]="plegada() ? (seccion.texto ?? (seccion.clave | translate)) : ''"
+                  matTooltipPosition="right"
+                >
+                  <app-icono [nombre]="seccion.icono" [tamanoIcono]="20" />
+                  <span class="barra__texto">{{ seccion.texto ?? (seccion.clave | translate) }}</span>
+                  <span class="visualmente-oculto">(se abre en Chatwoot, en otra pestaña)</span>
+                  <app-icono class="barra__externo" nombre="externo" [tamanoIcono]="14" />
+                </a>
+              } @else {
+              <!-- Encendida solo la entrada de `rutaActiva()` (una sola regla para todo el menú). El tooltip solo se
+                   arma con la barra plegada. `aria-current="page"` dice al lector de pantalla dónde está. Al cambiar
+                   la entrada activa, su grupo se despliega si estaba plegado y se trae a la vista. -->
+              <a
+                class="barra__enlace"
+                [class.barra__enlace--activo]="rutaActiva() === seccion.ruta"
+                [attr.aria-current]="rutaActiva() === seccion.ruta ? 'page' : null"
+                [attr.data-ruta]="seccion.ruta"
+                [routerLink]="seccion.ruta"
+                (click)="cerrarDrawer()"
+                [attr.tabindex]="grupo.plegado && !plegada() ? -1 : null"
+                [matTooltip]="plegada() ? (seccion.texto ?? (seccion.clave | translate)) : ''"
+                matTooltipPosition="right"
+              >
+                <app-icono [nombre]="seccion.icono" [tamanoIcono]="20" />
+                <span class="barra__texto">{{ seccion.texto ?? (seccion.clave | translate) }}</span>
+              </a>
+              }
+            </li>
+          }
+        </ul>
+        </div>
+      </div>
+    }
+
+    </div>
+    <!-- Queda menú por debajo: la flecha lo baja (también se baja con la rueda o al tabular). -->
+    @if (menuHayMas()) {
+      <button type="button" class="barra__mas" aria-label="Ver más opciones del menú" (click)="bajarMenu()" data-menu-mas>
+        <app-icono class="barra__mas-icono" nombre="adelante" [tamanoIcono]="16" />
+        @if (!plegada()) {
+          <span>Más</span>
+        }
+      </button>
+    }
+    </div>
+
+    <!-- Al pie, lo que no es un módulo: la persona que está trabajando. -->
+    <div class="barra__pie">
+      <app-menu-usuario [plegada]="plegada()" />
+    </div>
+  </nav>
+
+  <!-- Velo del cajón: oscurece el contenido y lo cierra al tocarlo. -->
+  @if (drawerAbierto()) {
+    <div class="velo" aria-hidden="true" (click)="cerrarDrawer()" data-velo-menu></div>
+  }
+
+  <div class="columna">
+    <app-header [migas]="migas()" [negocio]="negocio()">
+      <!-- Celular: no hay riel de íconos (le quitaba el 17 % del ancho y nadie sabía qué era cada ícono). El menú
+           completo, con los nombres, se abre encima con este botón. -->
+      <button
+        #botonMenuMovil
+        cabeceraInicio
+        type="button"
+        class="menu-movil"
+        aria-controls="barra-lateral"
+        [attr.aria-expanded]="drawerAbierto()"
+        (click)="alternarBarra()"
+        data-abrir-menu
+      >
+        <app-icono nombre="menu" [tamanoIcono]="20" />
+        <span>Menú</span>
+      </button>
+    </app-header>
+    <!-- «desde el <día> se pedirá la verificación en dos pasos». -->
+    <app-aviso-mfa />
+    <!-- El marco sostiene el velo de carga encima del contenido sin
+         depender de cuánto se haya desplazado el `main`. -->
+    <div class="marco">
+      <main
+        #contenido
+        class="contenido crm-scroll"
+        tabindex="-1"
+        [attr.aria-busy]="cargandoSeccion() ? 'true' : null"
+      >
+        <router-outlet />
+      </main>
+      @if (cargandoSeccion()) {
+        <div class="marco__carga">
+          <app-cargando-marca texto="Abriendo la sección…" />
+        </div>
+      }
+    </div>
+  </div>
+</div>

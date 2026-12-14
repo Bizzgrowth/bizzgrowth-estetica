@@ -1,0 +1,16 @@
+title = "Bizzgrowth CRM"
+
+[extend]
+useDefault = true
+
+# Solo cadenas claramente falsas, con forma de token, que viven en las pruebas. No son claves reales.
+[allowlist]
+description = "Valores de ejemplo en pruebas"
+regexes = [
+  # Marcadas como inventadas en el propio valor.
+  '''(?i)(EJEMPLO|INVENTAD|NODEBESALIR|NO-DEBE-SALIR|NO-SALE-NUNCA|FALSO|DEPRUEBA|de-prueba|de-ejemplo)''',
+  # Token de MercadoPago de la prueba de firma (ceros y secuencias evidentes).
+  '''APP_USR-1234567890123456-112726-[a-f0-9]{32}-99999999''',
+  # Secreto TOTP del vector de prueba de la RFC 6238 (la cadena «12345678901234567890» en base32).
+  '''GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ''',
+]

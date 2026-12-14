@@ -1,0 +1,86 @@
+<!-- «Tareas y llamadas» de «Tu día»: vencidas y de hoy de los leads y clientes que ve quien entra. -->
+<app-bloque-tablero
+  data-bloque="tareas"
+  titulo="Tareas y llamadas"
+  descripcion="Vencidas y de hoy. Abre la ficha, llama y márcala hecha."
+  icono="tareas"
+  momento="ahora"
+  [estado]="estado"
+  [filas]="[1, 2, 3]"
+>
+  <div class="tareas">
+  @if (puedeVerTodas()) {
+    <div class="alcance" role="radiogroup" aria-label="De quién" data-alcance>
+      <button type="button" role="radio" class="alcance__opcion" [class.alcance__opcion--activa]="alcance() === 'mias'" [attr.aria-checked]="alcance() === 'mias'" (click)="elegirAlcance('mias')" data-mias>
+        Mías
+      </button>
+      <button type="button" role="radio" class="alcance__opcion" [class.alcance__opcion--activa]="alcance() === 'todas'" [attr.aria-checked]="alcance() === 'todas'" (click)="elegirAlcance('todas')" data-todas>
+        Todo el equipo
+      </button>
+    </div>
+  }
+
+  @if (total() === 0) {
+    <app-estado-vacio
+      icono="exito"
+      titulo="Nada pendiente para hoy"
+      descripcion="Las tareas se crean en la ficha de cada lead o cliente, o solas cuando alguien no asiste a su cita."
+    />
+  } @else {
+    <p class="resumen" data-resumen>{{ resumen() }}</p>
+
+    <ng-template #fila let-tarea>
+      <li class="tarea" [class.tarea--vencida]="tarea.vencida" [attr.data-tarea]="tarea.id">
+        <div class="tarea__principal">
+          <a class="tarea__persona" [routerLink]="ruta(tarea)" [queryParams]="{ ficha: tarea.persona.id }" data-persona>
+            {{ tarea.persona.nombre }}
+            <span class="tarea__tipo">{{ tarea.persona.tipo === 'lead' ? 'Lead' : ('INICIO.TAREA_CLIENTE' | translate) }}</span>
+          </a>
+          <span class="tarea__titulo">{{ tarea.titulo }}</span>
+          <span class="tarea__meta">
+            <span [class.tarea__vencida]="tarea.vencida">{{ tarea.vencida ? 'Vencida · ' : '' }}{{ cuando(tarea) }}</span>
+            <span>· {{ tarea.responsable?.nombre ?? 'Cualquiera del equipo' }}</span>
+            @if (tarea.noAsistio >= umbral) {
+              <span class="crm-badge crm-badge--aviso" data-reincide>No asistió a {{ tarea.noAsistio }} citas</span>
+            }
+          </span>
+        </div>
+        @if (puedeCambiar(tarea)) {
+          <div class="tarea__acciones">
+            <button matButton="filled" type="button" [disabled]="cambiando() === tarea.id" (click)="hecha(tarea)" data-hecha>
+              <span class="boton"><app-icono nombre="exito" [tamanoIcono]="16" />Hecha</span>
+            </button>
+            <button matButton="outlined" type="button" [disabled]="cambiando() === tarea.id" (click)="manana(tarea)" data-manana>Mañana</button>
+          </div>
+        }
+      </li>
+    </ng-template>
+
+    <div class="listas">
+      @if (vencidas().length > 0) {
+        <section class="grupo" aria-labelledby="tu-dia-vencidas">
+          <h3 class="grupo__titulo grupo__titulo--vencidas" id="tu-dia-vencidas">Vencidas ({{ vencidas().length }})</h3>
+          <ul class="lista" data-vencidas>
+            @for (tarea of vencidas(); track tarea.id) {
+              <ng-container *ngTemplateOutlet="fila; context: { $implicit: tarea }" />
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="grupo" aria-labelledby="tu-dia-hoy">
+        <h3 class="grupo__titulo" id="tu-dia-hoy">Hoy ({{ deHoy().length }})</h3>
+        @if (deHoy().length === 0) {
+          <p class="vacio">No hay tareas para hoy.</p>
+        } @else {
+          <ul class="lista" data-hoy>
+            @for (tarea of deHoy(); track tarea.id) {
+              <ng-container *ngTemplateOutlet="fila; context: { $implicit: tarea }" />
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+  </div>
+</app-bloque-tablero>

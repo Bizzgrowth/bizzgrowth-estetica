@@ -1,0 +1,583 @@
+@if (vista() === 'negocio') {
+  <app-cabecera-pagina
+    titulo="Modelo y protección"
+    descripcion="Con qué servicio escribe la IA, cómo se reparte el trabajo entre varios y cómo se frena a quien escribe sin parar. Las claves de cada servicio van en «Proveedores y claves»."
+  />
+}
+
+@switch (estado()) {
+  @case ('cargando') {
+    <app-cargando-marca data-prueba="cargando" texto="Cargando la configuración de la IA…" />
+  }
+
+  @case ('prohibido') {
+    <app-estado-vacio icono="alerta" variante="error" titulo="No puedes ver esta sección" [descripcion]="mensajeCarga()" />
+  }
+
+  @case ('error') {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      titulo="No pudimos cargar la configuración de la IA"
+      [descripcion]="mensajeCarga()"
+      textoAccion="Reintentar"
+      (accion)="lectura.recargar()"
+    />
+  }
+
+  @case ('lista') {
+    <!-- Sin botón «Actualizar»: se refresca sola cada 60 s, sin pisar lo que no se ha guardado. -->
+    <div class="ma" data-prueba="pagina" appAparecer>
+      @if (lectura.error()) {
+        <p class="ma-banda ma-banda--aviso" role="status" data-prueba="sin-actualizar">
+          <app-icono nombre="alerta" [tamanoIcono]="16" />
+          No pudimos actualizar la configuración. Lo que ves es de las {{ horaLectura() }}.
+        </p>
+      }
+      @if (!puedeConfigurar) {
+        <p class="ma-banda ma-banda--info" data-prueba="solo-lectura">
+          <app-icono nombre="informacion" [tamanoIcono]="16" />
+          Solo lectura: para cambiarlo necesitas el permiso de configurar la IA.
+        </p>
+      }
+      @if (sinSoporte()) {
+        <p class="ma-banda ma-banda--aviso" data-prueba="sin-soporte">
+          <app-icono nombre="alerta" [tamanoIcono]="16" />
+          Esta parte todavía no se puede cambiar: ves los valores de siempre.
+        </p>
+      }
+
+      @if (vista() === 'negocio') {
+        <!-- Dos columnas que fluyen por su cuenta (sin filas compartidas que dejen huecos); en angosto, una sola. -->
+        <div class="ma-columnas">
+          <div class="ma-columna">
+            <section class="crm-tarjeta ma-seccion" aria-labelledby="ma-modelo">
+              <header class="ma-seccion__cabeza">
+                <h2 id="ma-modelo" class="ma-seccion__titulo">Servicio que escribe las respuestas</h2>
+                <p class="ma-suave" data-prueba="explicacion-respaldo">
+                  Si el servicio principal se queda sin crédito, falla o tarda, la IA sigue sola con el siguiente de la lista, en la
+                  misma conversación. Cuando el principal vuelve a responder, regresa a él.
+                </p>
+              </header>
+
+              <!-- Los servicios que la IA puede usar. Solo salen los que el negocio autorizó; los demás no se enseñan. -->
+              @if (soportaLista()) {
+                <fieldset class="ma-grupo" data-prueba="autorizados" [disabled]="!editaModelo()">
+                  <legend class="campo__etiqueta">
+                    Servicios que puede usar la IA
+                    <app-ayuda
+                      tema="los servicios"
+                      texto="Un servicio sin marcar nunca recibe mensajes de clientes, aunque tenga clave. Al desmarcarlo sale de la lista."
+                    />
+                  </legend>
+                  <div class="ma-segmentos">
+                    @for (p of proveedores(); track p) {
+                      <label class="ma-segmento">
+                        <input
+                          type="checkbox"
+                          [attr.data-autorizado]="p"
+                          [checked]="estaAutorizado(p)"
+                          (change)="alternarAutorizado(p, $event)"
+                        />
+                        <span>{{ nombre[p] }}</span>
+                        @if (!proveedorConClave(p)) {
+                          <span class="ma-chip">sin clave</span>
+                        }
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+                @if (servidorSinAutorizar()) {
+                  <p class="campo__error" role="alert" data-prueba="servidor-sin-autorizar">
+                    Con «El de siempre», la IA responde con DeepSeek, que no está marcado como autorizado: las conversaciones pasarán a una persona. Elige un proveedor autorizado.
+                  </p>
+                }
+              }
+
+              <div class="campo">
+                <label class="campo__etiqueta" for="ma-proveedor">Proveedor principal</label>
+                <div class="campo__caja">
+                  <app-selector [valor]="proveedor()"
+                    id="ma-proveedor"
+                    class="campo__input"
+                    data-prueba="proveedor"
+                    aria-describedby="ma-proveedor-pista"
+                    [disabled]="!editaModelo()"
+                    (cambio)="elegirProveedor($event)"
+                  >
+                    <app-opcion value="">El de siempre</app-opcion>
+                    @for (p of proveedores(); track p) {
+                      <app-opcion [value]="p" [disabled]="!tieneClave(p)">
+                        {{ nombre[p] }}{{ motivo(p) ? ' — ' + motivo(p) : '' }}
+                      </app-opcion>
+                    }
+                  </app-selector>
+                </div>
+                <p id="ma-proveedor-pista" class="campo__pista">
+                  @if (soportaLista()) {
+                    Solo se puede elegir un servicio marcado arriba y con su clave puesta.
+                  } @else {
+                    Solo se puede elegir un proveedor con clave.
+                  }
+                </p>
+                @if (proveedor(); as p) {
+                  @if (!tieneClave(p)) {
+                    <p class="campo__error" role="alert" data-prueba="principal-sin-clave">
+                      @if (motivo(p) === 'sin clave') {
+                        {{ nombre[p] }} ya no tiene clave: elige otro o pega su clave en «Proveedores y claves».
+                      } @else {
+                        {{ nombre[p] }} ya no se puede usar ({{ motivo(p) }}): elige otro.
+                      }
+                    </p>
+                  }
+                }
+              </div>
+
+              <div class="ma-respaldo">
+                <div class="ma-etiqueta">
+                  <h3 class="campo__etiqueta" id="ma-respaldo">Respaldo, en orden</h3>
+                  <app-ayuda
+                    tema="el respaldo"
+                    [texto]="'Si el principal falla, la IA prueba estos de arriba abajo, hasta ' + maximoRespaldo + '. Si no eliges ninguno, usa el respaldo de siempre.'"
+                  />
+                </div>
+
+                @if (respaldo().length === 0) {
+                  <p class="ma-suave ma-respaldo__vacio" data-prueba="respaldo-vacio">Sin respaldo propio: usa el de siempre.</p>
+                } @else {
+                  <ol class="ma-respaldo__lista" aria-labelledby="ma-respaldo" data-prueba="respaldo">
+                    @for (p of respaldo(); track p; let i = $index, primero = $first, ultimo = $last) {
+                      <li class="ma-respaldo__fila" [attr.data-respaldo]="p">
+                        <span class="ma-respaldo__puesto crm-cifra" aria-hidden="true">{{ i + 1 }}</span>
+                        <span class="ma-respaldo__nombre">
+                          {{ nombre[p] }}
+                          @if (!tieneClave(p)) {
+                            <span class="ma-chip ma-chip--aviso">{{ motivo(p) }}</span>
+                          }
+                        </span>
+                        @if (editaModelo()) {
+                          <span class="ma-respaldo__acciones">
+                            <button
+                              type="button"
+                              class="ma-icono-boton"
+                              [attr.data-mover]="'subir-' + p"
+                              [attr.aria-label]="'Subir ' + nombre[p]"
+                              [disabled]="primero"
+                              (click)="moverRespaldo(i, -1)"
+                            >
+                              <app-icono nombre="escalar" [tamanoIcono]="16" />
+                            </button>
+                            <button
+                              type="button"
+                              class="ma-icono-boton ma-icono-boton--abajo"
+                              [attr.data-mover]="'bajar-' + p"
+                              [attr.aria-label]="'Bajar ' + nombre[p]"
+                              [disabled]="ultimo"
+                              (click)="moverRespaldo(i, 1)"
+                            >
+                              <app-icono nombre="escalar" [tamanoIcono]="16" />
+                            </button>
+                            <button
+                              type="button"
+                              class="ma-icono-boton"
+                              [attr.data-quitar]="p"
+                              [attr.aria-label]="'Quitar ' + nombre[p] + ' del respaldo'"
+                              (click)="quitarRespaldo(p)"
+                            >
+                              <app-icono nombre="cerrar" [tamanoIcono]="16" />
+                            </button>
+                          </span>
+                        }
+                      </li>
+                    }
+                  </ol>
+                }
+
+                @if (editaModelo() && respaldoLleno()) {
+                  <p class="campo__pista" data-prueba="respaldo-lleno">Caben {{ maximoRespaldo }} de respaldo: quita uno para poner otro.</p>
+                } @else if (editaModelo() && candidatosRespaldo().length > 0) {
+                  <div class="ma-respaldo__agregar" data-prueba="candidatos">
+                    @for (p of candidatosRespaldo(); track p) {
+                      <button
+                        type="button"
+                        class="ma-boton ma-boton--suave"
+                        [attr.data-agregar]="p"
+                        [disabled]="!tieneClave(p)"
+                        (click)="agregarRespaldo(p)"
+                      >
+                        <app-icono nombre="mas" [tamanoIcono]="14" />
+                        {{ nombre[p] }}
+                        @if (!tieneClave(p)) {
+                          <span class="ma-chip">{{ motivo(p) }}</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
+                <p class="ma-oculto" aria-live="polite" data-prueba="anuncio">{{ anuncio() }}</p>
+              </div>
+            </section>
+            <ng-container [ngTemplateOutlet]="abuso" />
+          </div>
+          @if (soportaLista()) {
+            <div class="ma-columna">
+              <section class="crm-tarjeta ma-seccion" aria-labelledby="ma-reparto" data-prueba="reparto">
+                <header class="ma-seccion__cabeza">
+                  <h2 id="ma-reparto" class="ma-seccion__titulo">Reparto entre servicios</h2>
+                  <p class="ma-suave">Quién escribe cada respuesta cuando hay más de un servicio en la lista. Por ejemplo: 70 % DeepSeek y 30 % OpenAI.</p>
+                </header>
+                <fieldset class="ma-grupo" data-prueba="modo-lista" [disabled]="!editaModelo()">
+                  <legend class="campo__etiqueta">Cómo se reparten las respuestas</legend>
+                  <div class="ma-segmentos">
+                    @for (o of modosLista; track o.valor) {
+                      <label class="ma-segmento" [title]="o.ayuda">
+                        <input type="radio" name="ma-modo-lista" [value]="o.valor" [checked]="(modo() ?? 'orden') === o.valor" [attr.data-modo]="o.valor" (change)="elegirModo(o.valor)" />
+                        <span>{{ o.titulo }}</span>
+                      </label>
+                    }
+                  </div>
+                  <p class="campo__pista" data-prueba="modo-ayuda">{{ ayudaModo() }}</p>
+                  @if (modo() === 'porcentaje') {
+                    @if (enLista().length < 2) {
+                      <p class="campo__pista" data-prueba="porcentaje-sin-lista">Agrega al menos un servicio de respaldo para repartir entre dos.</p>
+                    } @else {
+                      <div class="ma-pesos" data-prueba="pesos">
+                        @for (p of enLista(); track p) {
+                          <div class="campo ma-peso">
+                            <label class="campo__etiqueta" [for]="'ma-peso-' + p">{{ nombre[p] }}</label>
+                            <div class="campo__caja">
+                              <input
+                                class="campo__input"
+                                inputmode="numeric"
+                                [id]="'ma-peso-' + p"
+                                [attr.data-peso]="p"
+                                placeholder="Igual"
+                                [value]="pesoDe(p)"
+                                [disabled]="!editaModelo()"
+                                (input)="escribirPeso(p, $event)"
+                              />
+                              <span class="campo__unidad" aria-hidden="true">%</span>
+                            </div>
+                            <p class="campo__pista">Recibe el {{ parteDe(p) }} %</p>
+                          </div>
+                        }
+                      </div>
+                      @if (errorPesos(); as e) {
+                        <p class="campo__error" role="alert" data-prueba="error-pesos">{{ e }}</p>
+                      }
+                    }
+                  }
+                </fieldset>
+
+                <!-- La espera y la pausa, lado a lado mientras quepan: miden lo mismo, así que no dejan huecos. -->
+                <div class="ma-pares">
+                  <div class="campo">
+                    <div class="ma-etiqueta">
+                      <label class="campo__etiqueta" for="ma-espera-modelo">Espera máxima</label>
+                      <app-ayuda
+                        tema="la espera"
+                        texto="Cuántos segundos se espera a cada servicio. Si tarda más, la IA no lo espera y sigue con el siguiente de la lista, sin que el cliente lo note. Solo aplica cuando hay un siguiente."
+                      />
+                    </div>
+                    <div class="campo__caja">
+                      <input
+                        id="ma-espera-modelo"
+                        class="campo__input"
+                        inputmode="numeric"
+                        data-prueba="espera-modelo"
+                        [placeholder]="esperaModelo.defecto"
+                        [value]="esperaTexto()"
+                        [disabled]="!editaModelo()"
+                        (input)="escribirEspera($event)"
+                      />
+                      <span class="campo__unidad" aria-hidden="true">s</span>
+                    </div>
+                    @if (errorEspera(); as e) {
+                      <p class="campo__error" role="alert" data-prueba="error-espera">{{ e }}</p>
+                    }
+                  </div>
+
+                  <div class="campo">
+                    <div class="ma-etiqueta">
+                      <label class="campo__etiqueta" for="ma-pausa-modelo">Pausa tras una falla</label>
+                      <app-ayuda
+                        tema="la pausa"
+                        texto="Si un proveedor falla, no responde o rechaza la clave, la conversación sigue con el siguiente y ese proveedor descansa estos minutos antes de volver a probarlo."
+                      />
+                    </div>
+                    <div class="campo__caja">
+                      <input
+                        id="ma-pausa-modelo"
+                        class="campo__input"
+                        inputmode="numeric"
+                        data-prueba="pausa-modelo"
+                        [placeholder]="pausaModelo.defecto"
+                        [value]="pausaTexto()"
+                        [disabled]="!editaModelo()"
+                        (input)="escribirPausa($event)"
+                      />
+                      <span class="campo__unidad" aria-hidden="true">min</span>
+                    </div>
+                    @if (errorPausa(); as e) {
+                      <p class="campo__error" role="alert" data-prueba="error-pausa">{{ e }}</p>
+                    }
+                  </div>
+                </div>
+
+                @if (conModelos().length > 0) {
+                  <div class="ma-modelos" data-prueba="modelos">
+                    <h3 class="campo__etiqueta">Modelo de cada servicio</h3>
+                    @for (c of conModelos(); track c.id) {
+                      <div class="campo">
+                        <label class="campo__etiqueta" [for]="'ma-modelo-' + c.id">{{ nombre[c.id] }}</label>
+                        <div class="campo__caja">
+                          <app-selector [valor]="modeloDe(c.id)" class="campo__input" [id]="'ma-modelo-' + c.id" [attr.data-modelo]="c.id" [disabled]="!editaModelo()" (cambio)="elegirModelo(c.id, $event)">
+                            <app-opcion value="">El de siempre</app-opcion>
+                            @for (m of c.modelos; track m.id) {
+                              <app-opcion [value]="m.id">{{ m.nombre }}</app-opcion>
+                            }
+                          </app-selector>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+
+                <div class="ma-previa" data-prueba="vista-previa" aria-live="polite">
+                  <h3 class="ma-previa__titulo">Así va a funcionar</h3>
+                  <ul class="ma-previa__lista">
+                    @for (l of previa(); track l) {
+                      <li>{{ l }}</li>
+                    }
+                  </ul>
+                </div>
+              </section>
+            </div>
+          }
+        </div>
+      } @else {
+        <!-- «Avanzado (plataforma)»: cómo redacta, los límites de llamadas al modelo y la continuidad tras el traspaso. -->
+        <div class="ma-columnas">
+          <div class="ma-columna">
+            @if (esPlataforma()) {
+              <section class="crm-tarjeta ma-seccion" aria-labelledby="ma-modo" data-prueba="interruptores">
+                <header class="ma-seccion__cabeza">
+                  <h2 id="ma-modo" class="ma-seccion__titulo">Cómo redacta la IA</h2>
+                  <p class="ma-suave">Si la IA redacta cada respuesta o usa sus reglas y textos fijos, y si un segundo paso revisa cada respuesta.</p>
+                </header>
+
+                <fieldset class="ma-grupo" [disabled]="!editaInterruptores()">
+                  <legend class="campo__etiqueta">
+                    Modo de redacción
+                    <app-ayuda
+                      tema="el modo de redacción"
+                      texto="«Reglas y textos fijos»: la IA responde con sus reglas y textos de siempre. «Redacción libre»: la IA redacta cada respuesta y consulta por sí misma los datos del negocio. Las respuestas de seguridad (urgencias) son las mismas en los dos."
+                    />
+                  </legend>
+                  <div class="ma-segmentos">
+                    @for (o of opcionesCerebro; track o.v) {
+                      <label class="ma-segmento">
+                        <input type="radio" name="ma-cerebro" [value]="o.v" [checked]="(cerebro() ?? '') === o.v" [attr.data-cerebro]="o.v" (change)="elegirCerebro(o.v)" />
+                        <span>{{ o.t }}</span>
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+
+                <fieldset class="ma-grupo" [disabled]="!editaInterruptores()">
+                  <legend class="campo__etiqueta">
+                    Revisor
+                    <app-ayuda
+                      tema="el revisor"
+                      texto="Un segundo paso lee cada respuesta antes de enviarla y, si no la aprueba, pide otra (hasta 2 veces). Solo actúa con «Redacción libre» y hace que cada respuesta tarde un poco más."
+                    />
+                  </legend>
+                  <div class="ma-segmentos">
+                    @for (o of opcionesRevisor; track o.v) {
+                      <label class="ma-segmento">
+                        <input type="radio" name="ma-revisor" [value]="o.v" [checked]="(revisor() ?? '') === o.v" [attr.data-revisor]="o.v" (change)="elegirRevisor(o.v)" />
+                        <span>{{ o.t }}</span>
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+              </section>
+            }
+            <ng-container [ngTemplateOutlet]="abuso" />
+          </div>
+          @if (esPlataforma()) {
+            <div class="ma-columna">
+              <section class="crm-tarjeta ma-seccion" aria-labelledby="ma-tras" data-prueba="tras-traspaso">
+                <header class="ma-seccion__cabeza">
+                  <h2 id="ma-tras" class="ma-seccion__titulo">Continuidad tras el traspaso</h2>
+                  <p class="ma-suave">
+                    Qué hace la IA después de pasar la conversación a una persona. Lo de siempre: no responde, y cuentan «Le escribe al cliente» y «Se asigna la conversación».
+                  </p>
+                </header>
+
+                <fieldset class="ma-grupo" [disabled]="!editaInterruptores()">
+                  <legend class="campo__etiqueta">
+                    Responder lo informativo mientras la asesora no toma el control
+                    <app-ayuda
+                      tema="la continuidad tras el traspaso"
+                      texto="Después de pasar la conversación a una persona, la IA sigue respondiendo preguntas generales (precio de la asesoría, dirección, horario, pagos, cómo es un servicio). Nunca la agenda ni los datos del cliente."
+                    />
+                  </legend>
+                  <div class="ma-segmentos">
+                    @for (o of opcionesTrasResponde; track o.v) {
+                      <label class="ma-segmento">
+                        <input
+                          type="radio"
+                          name="ma-tras-responde"
+                          [value]="o.v"
+                          [checked]="(trasResponde() === null ? '' : trasResponde() ? 'si' : 'no') === o.v"
+                          [attr.data-tras-responde]="o.v"
+                          (change)="elegirTrasResponde(o.v)"
+                        />
+                        <span>{{ o.t }}</span>
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+
+                <fieldset class="ma-grupo" [disabled]="!editaInterruptores()">
+                  <legend class="campo__etiqueta">
+                    Qué cuenta como que una asesora tomó el control
+                    <app-ayuda
+                      tema="las señales de toma de control"
+                      texto="En cuanto pasa una de las marcadas, la IA le deja la conversación a la persona y no vuelve a hablar en ella."
+                    />
+                  </legend>
+                  <div class="ma-segmentos">
+                    @for (s of senalesTomaControl; track s.clave) {
+                      <label class="ma-segmento" [title]="s.ayuda">
+                        <input type="checkbox" [checked]="tieneSenal(s.clave)" [attr.data-senal]="s.clave" (change)="alternarSenal(s.clave, $event)" />
+                        <span>{{ s.etiqueta }}</span>
+                      </label>
+                    }
+                  </div>
+                  @if (trasSenales().length === 0) {
+                    <p class="campo__pista" data-prueba="senales-servidor">Ninguna marcada: usa las de siempre.</p>
+                  }
+                </fieldset>
+              </section>
+            </div>
+          }
+        </div>
+      }
+
+      @if (errorGuardado(); as e) {
+        <div class="ma-banda ma-banda--error" role="alert" data-prueba="error-guardar">
+          <app-icono nombre="alerta" [tamanoIcono]="16" />
+          <div>
+            <strong>{{ e.titulo }}.</strong> {{ e.mensaje }}
+            @if (e.detalles.length > 0) {
+              <ul class="ma-detalles">
+                @for (d of e.detalles; track d) {
+                  <li>{{ d }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      }
+
+      @if (puedeConfigurar) {
+        <div class="ma-acciones">
+          <button type="button" class="ma-boton" data-prueba="restablecer" [disabled]="guardando()" (click)="restablecer()">
+            <app-icono nombre="refrescar" [tamanoIcono]="16" /> Volver a lo de siempre
+          </button>
+          <button
+            type="button"
+            class="ma-boton ma-boton--primario"
+            data-prueba="guardar"
+            [disabled]="guardando() || (!hayCambios() && !hayErrores())"
+            (click)="guardar()"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+}
+
+<!-- Protección contra abuso: el interruptor y los límites de mensajes en la vista del negocio; los de llamadas al
+     modelo, en la de la plataforma. -->
+<ng-template #abuso>
+  <section class="crm-tarjeta ma-seccion ma-seccion--abuso" aria-labelledby="ma-abuso" data-prueba="abuso">
+    <header class="ma-seccion__cabeza">
+      @if (vista() === 'negocio') {
+        <h2 id="ma-abuso" class="ma-seccion__titulo">Protección contra abuso</h2>
+        <p class="ma-suave">Frena a quien escribe sin parar, se sale del tema o intenta manipular a la IA.</p>
+      } @else {
+        <h2 id="ma-abuso" class="ma-seccion__titulo">Límites de llamadas al modelo</h2>
+        <p class="ma-suave">Cuántas veces al día se consulta al modelo por conversación y por contacto antes de aplicar la protección.</p>
+      }
+    </header>
+
+    @if (vista() === 'negocio') {
+    <fieldset class="ma-grupo" [disabled]="!editaAbuso">
+      <legend class="campo__etiqueta">Protección</legend>
+      <div class="ma-segmentos">
+        @for (o of opcionesProteccion; track o.v) {
+          <label class="ma-segmento">
+            <input
+              type="radio"
+              name="ma-proteccion"
+              [value]="o.v"
+              [checked]="(proteccion() === null ? '' : proteccion() ? 'si' : 'no') === o.v"
+              [attr.data-proteccion]="o.v"
+              (change)="elegirProteccion(o.v)"
+            />
+            <span>{{ o.t }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+    }
+
+    <div class="ma-numeros crm-form-rejilla">
+      @for (def of numerosAbuso(); track def.clave) {
+        @let error = erroresNumeros()[def.clave];
+        <div class="campo" [class.campo--error]="error">
+          <!-- La explicación pasó del pie del campo a la ayuda «i» (aprobado el
+               ). Va al lado de la etiqueta y no dentro, para no sumarse
+               al nombre del campo. El valor por defecto sigue a la vista en el
+               placeholder («Servidor: N»). -->
+          <div class="ma-etiqueta">
+            <label class="campo__etiqueta" [for]="'ma-' + def.clave">{{ def.etiqueta }}</label>
+            <app-ayuda
+              [tema]="def.etiqueta"
+              [texto]="def.ayuda + ' Vacío: ' + def.defecto + (def.unidad ? ' ' + def.unidad : '') + ', el valor de siempre. Va de ' + def.minimo + ' a ' + def.maximo + '.'"
+            />
+          </div>
+          <div class="campo__caja">
+            <input
+              class="campo__input"
+              type="number"
+              inputmode="numeric"
+              step="1"
+              [id]="'ma-' + def.clave"
+              [attr.data-numero]="def.clave"
+              [attr.min]="def.minimo"
+              [attr.max]="def.maximo"
+              [placeholder]="'De siempre: ' + def.defecto"
+              [value]="numeros()[def.clave]"
+              [disabled]="!editaAbuso"
+              [attr.aria-invalid]="error ? 'true' : null"
+              [attr.aria-describedby]="error ? 'ma-' + def.clave + '-error' : null"
+              (input)="escribirNumero(def.clave, $event)"
+            />
+            @if (def.unidad) {
+              <span class="campo__unidad" aria-hidden="true">{{ def.unidad }}</span>
+            }
+          </div>
+          @if (error) {
+            <p class="campo__error" role="alert" [id]="'ma-' + def.clave + '-error'" [attr.data-error]="def.clave">{{ error }}</p>
+          }
+        </div>
+      }
+    </div>
+  </section>
+</ng-template>

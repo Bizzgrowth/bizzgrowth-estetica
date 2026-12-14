@@ -1,0 +1,38 @@
+[
+  {
+    "id": "saludo",
+    "nombre": "Saludo",
+    "orden": 1,
+    "objetivo": "Saludar y entender qué necesita la persona.",
+    "siguiente": [
+      "informacion"
+    ],
+    "reglas": [
+      "RB-001"
+    ]
+  },
+  {
+    "id": "informacion",
+    "nombre": "Información",
+    "orden": 2,
+    "objetivo": "Responder con los datos del negocio y proponer el siguiente paso.",
+    "siguiente": [
+      "reactivacion"
+    ],
+    "reglas": [
+      "RB-002"
+    ]
+  },
+  {
+    "id": "reactivacion",
+    "nombre": "Retomar la conversación",
+    "orden": 3,
+    "objetivo": "Retomar con amabilidad a quien dejó de responder.",
+    "siguiente": [
+      "informacion"
+    ],
+    "reglas": [
+      "RB-003"
+    ]
+  }
+]

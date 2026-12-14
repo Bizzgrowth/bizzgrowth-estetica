@@ -1,0 +1,224 @@
+// Vista Mes de la agenda. Colores con los tokens de la agenda (`_crm.scss`),
+// con respaldo; textos de 12 px o más (REGLAS). El reparto depende del ancho
+// de la propia vista (container query), no de la ventana.
+
+:host {
+  --mes-borde: var(--crm-agenda-borde, #efe4e4);
+  --mes-fondo: var(--crm-agenda-fondo, #fdfaf7);
+  --mes-texto: var(--crm-agenda-texto, #2b1a21);
+  --mes-texto-suave: var(--crm-agenda-texto-suave, #66535a);
+  --mes-activo-fondo: var(--crm-agenda-activo-fondo, #f6e4ea);
+  // Domingos y festivos: el número en rojo (6,6:1 sobre blanco, legible como texto).
+  --mes-festivo: var(--crm-agenda-sin-llegar, #8e5400);
+
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.mes {
+  overflow: hidden;
+  background-color: var(--crm-superficie, #fff);
+  border: 1px solid var(--mes-borde);
+  border-radius: 14px;
+}
+
+.mes__fila {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.mes__cabecera {
+  padding: var(--crm-e2) var(--crm-e3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mes-texto-suave);
+  background-color: var(--mes-fondo);
+  border-bottom: 1px solid var(--mes-borde);
+}
+
+.mes__cabecera-corta {
+  display: none;
+}
+
+.mes__celda {
+  min-width: 0;
+  border-bottom: 1px solid var(--mes-borde);
+
+  & + & {
+    border-left: 1px solid var(--mes-borde);
+  }
+}
+
+.mes__fila:last-child .mes__celda {
+  border-bottom: 0;
+}
+
+//**** Día ****//
+
+.dia {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 6rem;
+  padding: var(--crm-e2);
+  font: inherit;
+  text-align: left;
+  color: var(--mes-texto);
+  background-color: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background-color var(--crm-transicion);
+
+  &:hover {
+    background-color: var(--crm-superficie-hover, #f9eef2);
+  }
+
+  &:focus-visible {
+    z-index: 1;
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+.dia__cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.dia__numero {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.dia__festivo {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mes-festivo);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dia__conteo {
+  margin-top: auto;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dia__palabra {
+  font-weight: 600;
+  color: var(--mes-texto-suave);
+}
+
+// Barrita: cuánto se ocupó el día frente al más ocupado del mes.
+.dia__barra {
+  display: block;
+  height: 0.25rem;
+  overflow: hidden;
+  background-color: var(--mes-borde);
+  border-radius: var(--crm-radio-pildora, 999px);
+}
+
+.dia__relleno {
+  display: block;
+  height: 100%;
+  background-color: var(--crm-acento);
+  border-radius: inherit;
+}
+
+// Domingos y festivos: fondo gris claro y el número en rojo.
+.dia--domingo,
+.dia--festivo {
+  background-color: var(--mes-fondo);
+
+  .dia__numero {
+    color: var(--mes-festivo);
+  }
+}
+
+// Días de los meses vecinos: atenuados, pero con contraste legible (5,4:1).
+.dia--vecino {
+  color: var(--mes-texto-suave);
+  background-color: transparent;
+
+  .dia__numero {
+    font-weight: 500;
+    color: var(--mes-texto-suave);
+  }
+
+  .dia__conteo {
+    font-weight: 600;
+  }
+}
+
+// Hoy: el número en un círculo azul, como en la vista Semana.
+.dia--hoy {
+  background-color: var(--mes-activo-fondo);
+
+  .dia__numero {
+    color: #fff;
+    background-color: var(--crm-acento);
+  }
+}
+
+.mes__nota {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.75rem;
+  color: var(--mes-texto-suave);
+}
+
+//**** Celular ****//
+
+// En angosto: iniciales de los días, solo el número de citas (sin «citas») y
+// sin la palabra «Festivo» (el número en rojo y el fondo ya lo marcan).
+@container (max-width: 40rem) {
+  .mes__cabecera {
+    padding: var(--crm-e2) 0;
+    text-align: center;
+  }
+
+  .mes__cabecera-larga {
+    display: none;
+  }
+
+  .mes__cabecera-corta {
+    display: inline;
+  }
+
+  .dia {
+    align-items: center;
+    min-height: 3.75rem;
+    padding: var(--crm-e1);
+    text-align: center;
+  }
+
+  .dia__palabra,
+  .dia__festivo {
+    display: none;
+  }
+
+  .dia__barra {
+    align-self: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dia {
+    transition: none;
+  }
+}

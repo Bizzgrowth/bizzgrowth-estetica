@@ -1,0 +1,267 @@
+// «Indicadores de gestión» en Supervisión: cifras grandes que fluyen, embudo y barras. Todo en rem y %.
+@use '../leads/campo';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ic {
+  container: indicadores / inline-size;
+  overflow: hidden;
+}
+
+.ic__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+}
+
+.ic__textos {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.ic__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.ic__ayuda,
+.ic__rango,
+.ic__vacio {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.ic__periodo {
+  flex: 0 1 13rem;
+  min-width: min(100%, 11rem);
+}
+
+.ic__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+.ic__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+//**** Cifras ****//
+
+// Cinco cifras sin que ninguna quede sola: una columna en celular; en dos columnas, la primera a todo el ancho
+// (1 + 2 + 2); con espacio, las cinco en una fila. Sus definiciones viven abajo, juntas.
+.ic__cifras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ic__cifra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  border-radius: 0.75rem;
+  background: var(--crm-superficie-tenue);
+}
+
+.ic__cifra-titulo {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--crm-texto-suave);
+}
+
+.ic__cifra-valor {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+}
+
+// El nombre de un servicio no es una cifra: más pequeño para que quepa.
+.ic__cifra-valor--texto {
+  font-size: 1.375rem;
+}
+
+.ic__cifra-detalle {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+.ic__definicion {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--crm-acento-fuerte);
+  }
+
+}
+
+.ic__definiciones {
+  display: grid;
+  gap: var(--crm-e2);
+  margin: var(--crm-e2) 0 0;
+
+  dt {
+    font-weight: 700;
+    color: var(--crm-texto);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+//**** Embudo y servicios ****//
+
+// Dos bloques lado a lado si caben; si no, uno debajo del otro. Cada uno con su propia altura.
+.ic__bloques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: var(--crm-e5);
+}
+
+.ic__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.ic__subtitulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.ic__embudo,
+.ic__procs {
+  display: grid;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ic__paso,
+.ic__proc {
+  display: grid;
+  grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'nombre pista cifra'
+    '. nota nota';
+  align-items: center;
+  column-gap: var(--crm-e3);
+  row-gap: 0.125rem;
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+}
+
+.ic__paso-nombre,
+.ic__proc-nombre {
+  grid-area: nombre;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.ic__paso-pista {
+  grid-area: pista;
+  height: 0.75rem;
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-neutro-fondo);
+  overflow: hidden;
+}
+
+.ic__paso-relleno {
+  display: block;
+  height: 100%;
+  min-width: 0.25rem;
+  border-radius: inherit;
+  background: var(--crm-acento);
+}
+
+.ic__paso-relleno--exito {
+  background: var(--crm-exito);
+}
+
+.ic__paso-cifra {
+  grid-area: cifra;
+  min-width: 2.5rem;
+  text-align: right;
+  font-size: 0.9375rem;
+}
+
+.ic__paso-nota {
+  grid-area: nota;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+@container indicadores (min-width: 28rem) {
+  .ic__cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ic__cifra:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container indicadores (min-width: 54rem) {
+  .ic__cifras {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .ic__cifra:first-child {
+    grid-column: auto;
+  }
+}
+
+.ic__def-periodo {
+  margin: var(--crm-e2) 0 0;
+}
+
+// En celular: el nombre y la cifra arriba, la barra y la nota debajo, a todo el ancho.
+@container indicadores (max-width: 30rem) {
+  .ic__paso,
+  .ic__proc {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'nombre cifra'
+      'pista pista'
+      'nota nota';
+  }
+
+  .ic__cifra-valor {
+    font-size: 1.75rem;
+  }
+}

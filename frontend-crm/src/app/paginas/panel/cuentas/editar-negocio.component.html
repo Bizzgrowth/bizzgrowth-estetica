@@ -1,0 +1,164 @@
+<header class="cabecera">
+  <h2 class="cabecera__titulo" mat-dialog-title>
+    {{ (esNueva ? 'CUENTAS.NUEVA_TITULO' : 'CUENTAS.EDITAR_TITULO') | translate }}
+  </h2>
+  <p class="cabecera__ayuda">Solo el nombre es obligatorio. Lo demás lo completas cuando lo tengas.</p>
+</header>
+
+<mat-dialog-content class="crm-scroll">
+  <form [formGroup]="formulario" class="formulario" novalidate data-formulario-negocio>
+    <!-- ── Identificación ── -->
+    <fieldset class="grupo" data-grupo="identificacion">
+      <legend class="grupo__titulo">Identificación</legend>
+      <div class="grupo__rejilla crm-form-rejilla">
+        <!-- Lo único obligatorio. El resto se completa cuando se tenga: exigirlo
+             todo en el alta solo consigue que alguien invente un NIT. -->
+        <div class="campo ancho-completo" [class.campo--error]="invalido('nombre')">
+          <label class="campo__etiqueta" for="negocio-nombre">{{ 'CUENTAS.NOMBRE_LABEL' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="negocio-nombre"
+              class="campo__control"
+              formControlName="nombre"
+              autocomplete="organization"
+              [attr.aria-invalid]="invalido('nombre')"
+              [attr.aria-describedby]="invalido('nombre') ? 'negocio-nombre-error' : null"
+            />
+          </div>
+          @if (invalido('nombre')) {
+            <p class="campo__error" id="negocio-nombre-error">{{ 'CUENTAS.NOMBRE_INVALIDO' | translate }}</p>
+          }
+        </div>
+
+        <div class="campo" [class.campo--error]="invalido('nit')">
+          <label class="campo__etiqueta" for="negocio-nit">{{ 'CUENTAS.NIT' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="negocio-nit"
+              class="campo__control crm-cifra"
+              formControlName="nit"
+              autocomplete="off"
+              aria-describedby="negocio-nit-pista"
+              [attr.aria-invalid]="invalido('nit')"
+              [placeholder]="'CUENTAS.NIT_EJEMPLO' | translate"
+            />
+          </div>
+          @if (invalido('nit')) {
+            <p class="campo__error" id="negocio-nit-pista">{{ 'CUENTAS.NIT_INVALIDO' | translate }}</p>
+          } @else {
+            <p class="campo__pista" id="negocio-nit-pista">{{ 'CUENTAS.NIT_AYUDA' | translate }}</p>
+          }
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="negocio-registro">{{ 'CUENTAS.REGISTRO' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="negocio-registro"
+              class="campo__control crm-cifra"
+              formControlName="codigoRegistro"
+              autocomplete="off"
+              aria-describedby="negocio-registro-pista"
+            />
+          </div>
+          <p class="campo__pista" id="negocio-registro-pista">{{ 'CUENTAS.REGISTRO_AYUDA' | translate }}</p>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- ── Ubicación ── -->
+    <fieldset class="grupo" data-grupo="ubicacion">
+      <legend class="grupo__titulo">Ubicación</legend>
+      <div class="grupo__rejilla crm-form-rejilla">
+        <div class="campo">
+          <label class="campo__etiqueta" for="negocio-ciudad">{{ 'CUENTAS.CIUDAD' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="negocio-ciudad"
+              class="campo__control"
+              formControlName="ciudad"
+              autocomplete="address-level2"
+            />
+          </div>
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="negocio-departamento">{{ 'CUENTAS.DEPARTAMENTO' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="negocio-departamento"
+              class="campo__control"
+              formControlName="departamento"
+              autocomplete="address-level1"
+            />
+          </div>
+        </div>
+
+        <!-- un solo dueño. La dirección se edita en «Inteligencia artificial › Datos del negocio». -->
+        <div class="campo ancho-completo" data-solo-ver="direccion">
+          <span class="campo__etiqueta" id="negocio-direccion">{{ 'CUENTAS.DIRECCION' | translate }}</span>
+          <p class="campo__valor" aria-labelledby="negocio-direccion">{{ datos.negocio?.direccion || '—' }}</p>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- ── Contacto ── -->
+    <fieldset class="grupo" data-grupo="contacto">
+      <legend class="grupo__titulo">Contacto</legend>
+      <div class="grupo__rejilla crm-form-rejilla">
+        <div class="campo" data-solo-ver="telefono">
+          <span class="campo__etiqueta" id="negocio-telefono">{{ 'CUENTAS.TELEFONO' | translate }}</span>
+          <p class="campo__valor crm-cifra" aria-labelledby="negocio-telefono">{{ datos.negocio?.telefono || '—' }}</p>
+        </div>
+        <p class="campo__pista ancho-completo" data-editar-datos-negocio>
+          La dirección y el teléfono se editan en
+          <a [href]="rutaDatosNegocio" (click)="irADatosNegocio($event)">Inteligencia artificial › Datos del negocio</a>.
+        </p>
+
+        <div class="campo" [class.campo--error]="invalido('emailContacto')">
+          <label class="campo__etiqueta" for="negocio-correo">{{ 'CUENTAS.EMAIL' | translate }}</label>
+          <div class="campo__caja">
+            <input
+              id="negocio-correo"
+              class="campo__control"
+              type="email"
+              formControlName="emailContacto"
+              autocomplete="email"
+              [attr.aria-invalid]="invalido('emailContacto')"
+              [attr.aria-describedby]="invalido('emailContacto') ? 'negocio-correo-error' : null"
+            />
+          </div>
+          @if (invalido('emailContacto')) {
+            <p class="campo__error" id="negocio-correo-error">{{ 'CUENTAS.EMAIL_INVALIDO' | translate }}</p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- ── Notas internas ── -->
+    <fieldset class="grupo" data-grupo="notas">
+      <legend class="grupo__titulo">Notas</legend>
+      <div class="campo">
+        <label class="campo__etiqueta" for="negocio-notas">{{ 'CUENTAS.NOTAS' | translate }}</label>
+        <div class="campo__caja campo__caja--area campo__caja--corta">
+          <textarea
+            id="negocio-notas"
+            class="campo__control campo__control--area"
+            formControlName="notas"
+            rows="3"
+            aria-describedby="negocio-notas-pista"
+            [placeholder]="'CUENTAS.NOTAS_EJEMPLO' | translate"
+          ></textarea>
+        </div>
+        <p class="campo__pista" id="negocio-notas-pista">{{ 'CUENTAS.NOTAS_AYUDA' | translate }}</p>
+      </div>
+    </fieldset>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions class="acciones">
+  <button matButton type="button" (click)="cancelar()">{{ 'APP.CANCELAR' | translate }}</button>
+  <button matButton="filled" type="button" data-guardar (click)="guardar()">
+    {{ (esNueva ? 'APP.CREAR' : 'APP.GUARDAR') | translate }}
+  </button>
+</mat-dialog-actions>

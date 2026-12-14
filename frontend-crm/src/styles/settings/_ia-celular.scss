@@ -1,0 +1,188 @@
+// «Inteligencia artificial» en el celular: el negocio entra desde
+// el teléfono a cambiar textos, publicar y revisar qué hizo el agente.
+//
+// Va aquí, y no en cada sección, porque es lo mismo para todas (y para las
+// pantallas de siempre que viven dentro de la categoría: «Modelo y
+// protección», «Proveedores y claves», el prompt y las respuestas). Todo
+// queda dentro de `.ia-marco`: el resto del panel no cambia.
+//
+// - Lo que se toca mide al menos 44 px de alto.
+// - Los campos ocupan el ancho y las áreas de texto crecen (además de
+//   `ajustarAlto` en `celular-ia.ts`, para los navegadores sin `field-sizing`).
+// - Las tablas son tarjetas: una por fila, con el nombre de cada columna
+//   delante del valor (`data-etiqueta`, lo pone `etiquetarTablas`). Nada se
+//   desplaza de lado.
+// - Los textos largos (el prompt) hacen salto de línea y se pueden copiar.
+//
+// Cortes: 47.99rem para el celular (los 44 px, como la barra de abajo de
+// `ia.component.scss`) y 64rem para las tablas y los textos largos (como el
+// selector de sección).
+
+@media (max-width: 47.99rem) {
+  // QA (6): la barra del borrador queda fija abajo; al saltar a un campo (teclado, «Tab», un error), el
+  // desplazamiento deja libre su alto para que el campo no quede debajo de ella.
+  .contenido:has(.ia-barra:not(.ia-barra--escribiendo):not(.ia-barra--publicando)) {
+    scroll-padding-bottom: 5rem;
+  }
+
+  .ia-marco {
+    // ── Tocables de 44 px ─────────────────────────────────────────
+    :is(
+        button,
+        select,
+        a.ia-boton,
+        a.sc-boton,
+        a.ma-boton,
+        input:not([type='checkbox']):not([type='radio']),
+        [role='tab']
+      ):not(.ia-enlace):not(.ayuda__boton):not(.ria-enlace) {
+      min-height: var(--crm-control-alto-tactil);
+    }
+
+    :is(.ia-icono-boton, .ma-icono-boton) {
+      min-width: var(--crm-control-alto-tactil);
+    }
+
+    // Un rótulo largo («Crear dato de conocimiento a partir de esta pregunta») salta de línea en vez de salirse.
+    .ia-contenido :is(.ia-boton, .sc-boton, .ma-boton, .ria-boton) {
+      max-width: 100%;
+      white-space: normal;
+      text-align: center;
+    }
+
+    // ── Campos a lo ancho; las áreas de texto crecen ─────────────
+    :is(.campo, .campo__caja) {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    textarea {
+      width: 100%;
+      max-width: 100%;
+      min-height: 6rem;
+      field-sizing: content;
+      resize: vertical;
+    }
+
+    // Las pestañas de «Respuestas y correcciones» bajan de línea en vez de cortarse.
+    .ia-contenido .ria-pestanas {
+      flex-wrap: wrap;
+    }
+
+    // Filas con botones a la derecha («Subir», «Bajar», «Quitar»): los botones
+    // bajan debajo del título en vez de dejarlo en una columna de 30 px que
+    // pisaban («Datos para agendar» en 360 px).
+    .ia-fila {
+      flex-wrap: wrap;
+    }
+
+    .ia-fila > :is(.ia-boton-fila, .ia-fila__cuerpo) {
+      flex: 1 1 12rem;
+    }
+
+    .ia-fila__acciones {
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+  }
+}
+
+// Tablas como tarjetas y textos largos con salto de línea: también en tableta,
+// donde la tabla tampoco cabe al lado del menú del panel.
+@media (max-width: 64rem) {
+  .ia-marco {
+    // ── Tablas como tarjetas ──────────────────────────────────────
+    // Con `.ia-contenido` pesa más que el estilo de cada pantalla, que deja desplazar la tabla.
+    .ia-contenido :is(.ia-tabla-envoltorio, .sc-tabla-marco, .pi__tabla-marco, .ria-tabla-marco) {
+      overflow: visible;
+    }
+
+    .ia-contenido table {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      border: 0;
+
+      caption {
+        display: block;
+        margin-bottom: 0.5rem;
+        text-align: left;
+        font-weight: 700;
+      }
+
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      tr {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.75rem;
+        border: 1px solid var(--crm-borde);
+        border-radius: var(--crm-radio-m);
+        background: var(--crm-superficie);
+      }
+
+      :is(td, th) {
+        display: block;
+        width: auto;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      // El nombre de la columna, delante del valor.
+      :is(td, th)[data-etiqueta]::before {
+        content: attr(data-etiqueta);
+        display: block;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--crm-texto-suave);
+      }
+
+      // La celda de cabecera de una fila (p. ej. el nombre de la regla) es el título de la tarjeta.
+      tbody th[scope='row'] {
+        font-weight: 700;
+      }
+
+      tbody th[scope='row']::before {
+        display: none;
+      }
+    }
+
+    // ── Textos largos: salto de línea, nada se sale ───────────────
+    :is(pre, code, .previa__texto, .pi__texto) {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+
+    pre {
+      user-select: text;
+    }
+  }
+}
+
+// Detalle de una lista de la IA abierto encima en el celular (`app-maestro-detalle-ia`): ya lleva «Volver» arriba, así
+// que la «×» de cerrar del propio detalle sobra.
+.ia-md-capa [data-cerrar-detalle] {
+  display: none;
+}

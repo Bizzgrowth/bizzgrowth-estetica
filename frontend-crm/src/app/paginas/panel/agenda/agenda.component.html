@@ -1,0 +1,288 @@
+<!-- Encabezado del calendario. Fila 1: navegación a la izquierda, vista y
+     «Agendar cita» a la derecha. Fila 2: el selector de profesionales y el
+     resumen del periodo. -->
+<!-- un solo módulo «Agenda»; esta es la pestaña «Citas». -->
+<app-pestanas-agenda />
+<header class="encabezado">
+  <div class="encabezado__fila">
+    <div class="encabezado__navegacion">
+      <button type="button" class="control control--texto" data-hoy [disabled]="esHoy()" (click)="irAHoy()">
+        {{ 'AGENDA.HOY' | translate }}
+      </button>
+      <div class="flechas" role="group" [attr.aria-label]="flechas()?.grupo ?? 'Cambiar de semana'">
+        <button
+          type="button"
+          class="control control--icono"
+          data-anterior
+          [attr.aria-label]="flechas()?.anterior ?? ('AGENDA.SEMANA_ANTERIOR' | translate)"
+          (click)="anterior()"
+        >
+          <app-icono nombre="atras" [tamanoIcono]="18" />
+        </button>
+        <button
+          type="button"
+          class="control control--icono"
+          data-siguiente
+          [attr.aria-label]="flechas()?.siguiente ?? ('AGENDA.SEMANA_SIGUIENTE' | translate)"
+          (click)="siguiente()"
+        >
+          <app-icono nombre="adelante" [tamanoIcono]="18" />
+        </button>
+      </div>
+      <p class="encabezado__periodo" aria-live="polite" data-periodo>{{ periodo() }}</p>
+      <!-- Ir a una fecha: el calendario de Material se abre desde este botón.
+           El campo existe solo para que el calendario tenga dónde anclarse. -->
+      <span class="ir-a-fecha">
+        <input
+          class="ir-a-fecha__campo"
+          tabindex="-1"
+          aria-hidden="true"
+          readonly
+          [matDatepicker]="selectorFecha"
+          [value]="fechaDate()"
+          (dateChange)="irAFecha($event.value)"
+        />
+        <button
+          type="button"
+          class="control control--icono"
+          data-ir-a-fecha
+          [attr.aria-label]="'AGENDA.IR_A_FECHA' | translate"
+          [matTooltip]="'AGENDA.IR_A_FECHA' | translate"
+          (click)="selectorFecha.open()"
+        >
+          <app-icono nombre="agenda" [tamanoIcono]="18" />
+        </button>
+        <!-- `selectorFecha` y no `calendario`: ese nombre ya es la señal de
+             datos del componente y la referencia la tapaba en la plantilla. -->
+        <mat-datepicker #selectorFecha />
+      </span>
+    </div>
+
+    <div class="encabezado__acciones">
+      <div class="vistas" role="group" aria-label="Vista">
+        <button type="button" class="vistas__opcion" [class.vistas__opcion--activa]="vista() === 'dia'" [attr.aria-pressed]="vista() === 'dia'" data-vista="dia" (click)="cambiarVista('dia')">Día</button>
+        <button type="button" class="vistas__opcion" [class.vistas__opcion--activa]="vista() === 'semana'" [attr.aria-pressed]="vista() === 'semana'" data-vista="semana" (click)="cambiarVista('semana')">Semana</button>
+        <button type="button" class="vistas__opcion" [class.vistas__opcion--activa]="vista() === 'mes'" [attr.aria-pressed]="vista() === 'mes'" data-vista="mes" (click)="cambiarVista('mes')">Mes</button>
+        <button type="button" class="vistas__opcion" [class.vistas__opcion--activa]="vista() === 'ano'" [attr.aria-pressed]="vista() === 'ano'" data-vista="ano" (click)="cambiarVista('ano')">Año</button>
+        <button type="button" class="vistas__opcion" [class.vistas__opcion--activa]="vista() === 'lista'" [attr.aria-pressed]="vista() === 'lista'" data-vista="lista" (click)="cambiarVista('lista')">Lista</button>
+      </div>
+      <!-- Mes y Año son solo para ver: desde ellas no se agenda (encargo ). -->
+      @if (puedeCrear && !esResumen()) {
+        <button matButton="filled" type="button" data-agendar-cita (click)="agendarNueva()">
+          <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />Agendar cita</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (profesionales().length > 0) {
+    <div class="encabezado__fila encabezado__fila--segunda">
+      <!-- Selector de profesionales: un desplegable con casillas (Día y Lista,
+           con «Todos»), de selección única (Semana) o de selección única con
+           «Todos» (Mes y Año). Con 200 profesionales, los chips no se podían
+           manejar. -->
+      <button
+        type="button"
+        class="selector"
+        cdkOverlayOrigin
+        #origenSelector="cdkOverlayOrigin"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="panelAbierto()"
+        [disabled]="soloPropia()"
+        [class.selector--fijo]="soloPropia()"
+        data-selector-profesionales
+        (click)="alternarPanel()"
+      >
+        <app-icono class="selector__icono" nombre="usuarios" [tamanoIcono]="18" />
+        <span class="selector__texto" data-texto-selector>{{ textoSelector() }}</span>
+        @if (!soloPropia()) {
+          <app-icono class="selector__flecha" nombre="adelante" [tamanoIcono]="16" />
+        }
+      </button>
+
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOrigin]="origenSelector"
+        [cdkConnectedOverlayOpen]="panelAbierto()"
+        [cdkConnectedOverlayHasBackdrop]="true"
+        cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+        (backdropClick)="cerrarPanel()"
+        (detach)="cerrarPanel()"
+        (overlayKeydown)="alTeclaPanel($event)"
+      >
+        <div class="panel-profesionales" cdkTrapFocus cdkTrapFocusAutoCapture role="dialog" aria-label="Profesionales a la vista" data-panel-profesionales>
+          @if (profesionales().length > umbralBuscador) {
+            <div class="panel-profesionales__buscar">
+              <app-icono nombre="buscar" [tamanoIcono]="16" />
+              <input
+                type="search"
+                placeholder="Buscar profesional"
+                aria-label="Buscar profesional"
+                autocomplete="off"
+                data-buscar-profesional
+                [value]="busqueda()"
+                (input)="busqueda.set($any($event.target).value)"
+              />
+            </div>
+          }
+          <ul class="panel-profesionales__lista crm-scroll">
+            @if (esResumen() && !busqueda()) {
+              <li>
+                <label class="opcion opcion--todos" [class.opcion--elegida]="!profesionalResumen()">
+                  <input
+                    type="radio"
+                    name="profesional-resumen"
+                    data-opcion-todos
+                    [checked]="!profesionalResumen()"
+                    (change)="elegirResumen(null)"
+                  />
+                  <span class="opcion__nombre">Todos</span>
+                </label>
+              </li>
+            } @else if (vista() !== 'semana' && !busqueda()) {
+              <li>
+                <label class="opcion opcion--todos">
+                  <input
+                    type="checkbox"
+                    data-opcion-todos
+                    [checked]="todosVisibles()"
+                    [indeterminate]="!todosVisibles() && visibles().size > 0"
+                    (change)="alternarTodos()"
+                  />
+                  <span class="opcion__nombre">Todos</span>
+                </label>
+              </li>
+            }
+            @for (e of filtrados(); track e.id) {
+              <li>
+                <label class="opcion" [class.opcion--elegida]="activo(e.id)">
+                  @if (vista() === 'semana') {
+                    <input type="radio" name="profesional-semana" [attr.data-opcion]="e.id" [checked]="activo(e.id)" (change)="elegirSemana(e.id)" />
+                  } @else if (esResumen()) {
+                    <input type="radio" name="profesional-resumen" [attr.data-opcion]="e.id" [checked]="activo(e.id)" (change)="elegirResumen(e.id)" />
+                  } @else {
+                    <input type="checkbox" [attr.data-opcion]="e.id" [checked]="activo(e.id)" (change)="alternar(e.id)" />
+                  }
+                  @if (e.foto) {
+                    <img class="avatar-mini" [src]="e.foto" alt="" aria-hidden="true" />
+                  } @else {
+                    <span class="avatar-mini" aria-hidden="true" [style.background-color]="e.color">{{ e.iniciales }}</span>
+                  }
+                  <span class="opcion__nombre">{{ e.nombre }}</span>
+                  @if (e.franjas.length === 0) {
+                    <span class="opcion__sin-horario" data-opcion-sin-horario>Sin horario</span>
+                  }
+                </label>
+              </li>
+            } @empty {
+              <li class="panel-profesionales__vacio">Ningún profesional con ese nombre.</li>
+            }
+          </ul>
+        </div>
+      </ng-template>
+
+      <ul class="resumen" aria-label="Resumen del periodo">
+        @if (esResumen()) {
+          <!-- Mes y Año: el resumen solo trae conteos, así que solo el total del mes o del año. -->
+          <li class="pastilla" data-pastilla="total">
+            <span class="pastilla__numero crm-cifra">{{ totalResumen() }}</span> {{ totalResumen() === 1 ? 'cita' : 'citas' }}
+          </li>
+        } @else {
+          <li class="pastilla" data-pastilla="total">
+            <span class="pastilla__numero crm-cifra">{{ resumen().total }}</span> {{ resumen().total === 1 ? 'cita' : 'citas' }}
+          </li>
+          <li class="pastilla pastilla--aviso" data-pastilla="por-confirmar">
+            <span class="pastilla__numero crm-cifra">{{ resumen().porConfirmar }}</span> por confirmar
+          </li>
+        }
+        @if (vista() === 'dia') {
+          <li class="pastilla pastilla--error" data-pastilla="sin-llegar">
+            <span class="pastilla__numero crm-cifra">{{ resumen().sinLlegar }}</span> sin llegar
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</header>
+
+@if (sinProfesionales()) {
+  <section class="crm-tarjeta">
+    <app-estado-vacio
+      icono="agenda"
+      [titulo]="'AGENDA.SIN_PROFESIONALES_TITULO' | translate"
+      [descripcion]="'AGENDA.SIN_PROFESIONALES_TEXTO' | translate"
+    />
+  </section>
+} @else if (fallo()) {
+  <section class="crm-tarjeta">
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+      [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+      [textoAccion]="'APP.REINTENTAR' | translate"
+      (accion)="recargar()"
+    />
+  </section>
+} @else if (cargando()) {
+  <!-- Primera vez que se ve este periodo: el logo. Al volver a uno ya visto, sale al instante. -->
+  <app-cargando-marca texto="Cargando la agenda…" />
+} @else if (esResumen()) {
+  <!-- Mes y Año: solo conteos por día; un clic lleva a Día (desde Mes) o a Mes (desde Año). -->
+  <div appAparecer>
+    @if (vista() === 'mes') {
+      <app-mes-agenda [mes]="mesVista()" [dias]="diasResumen()" [hoy]="hoy()" (elegirDia)="abrirDia($event)" />
+    } @else {
+      <app-ano-agenda [anio]="anioVista()" [dias]="diasResumen()" [hoy]="hoy()" (elegirMes)="abrirMes($event)" />
+    }
+  </div>
+} @else if (calendario(); as cal) {
+  @if (!hayVisibles()) {
+    <section class="crm-tarjeta" data-sin-columnas>
+      <app-estado-vacio
+        icono="agenda"
+        titulo="No hay profesionales a la vista"
+        descripcion="Elige al menos un profesional en el selector."
+        textoAccion="Mostrar todos"
+        (accion)="mostrarTodos()"
+      />
+    </section>
+  } @else if (vista() === 'lista') {
+    <div appAparecer>
+      <app-lista-agenda [calendario]="cal" [visibles]="visibles()" [ahora]="ahora()" [resaltada]="resaltada()" (abrirCita)="abrirCita($event)" />
+    </div>
+  } @else {
+    <div appAparecer>
+      <app-rejilla-agenda
+        [horario]="cal.horario"
+        [columnas]="columnas()"
+        [modo]="vista() === 'semana' ? 'semana' : 'dia'"
+        [ahora]="ahora()"
+        [puedeAgendar]="puedeCrear"
+        [resaltada]="resaltada()"
+        (abrirCita)="abrirCita($event)"
+        (agendar)="agendarEn($event)"
+      />
+    </div>
+  }
+
+  @if (vista() !== 'lista') {
+    <!-- Leyenda: lo que significan los colores y las marcas de la rejilla. -->
+    <ul class="leyenda" aria-label="Leyenda">
+      @for (t of tiposLeyenda; track t.tipo) {
+        <li class="leyenda__item">
+          <span [class]="'leyenda__muestra leyenda__muestra--' + t.tipo" aria-hidden="true"></span>
+          {{ t.etiqueta }}
+        </li>
+      }
+      <li class="leyenda__item">
+        <span class="leyenda__muestra leyenda__muestra--punteada" aria-hidden="true"></span>
+        Borde punteado = por confirmar
+      </li>
+      <li class="leyenda__item">
+        <span class="leyenda__muestra leyenda__muestra--rayada" aria-hidden="true"></span>
+        Rayado = fuera de jornada o en pausa (se puede agendar igual)
+      </li>
+    </ul>
+  }
+}

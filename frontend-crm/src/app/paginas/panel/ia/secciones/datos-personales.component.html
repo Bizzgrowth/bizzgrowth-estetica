@@ -1,0 +1,173 @@
+<app-cabecera-pagina
+  titulo="Solicitudes de datos"
+  descripcion="Lo que piden sobre sus datos personales (no recibir publicidad, borrarlos, retirar la autorización) y el plazo para responder."
+/>
+
+<div class="ia-pagina" data-prueba="datos-personales">
+  @let p = plazo;
+    <section class="crm-tarjeta ia-tarjeta" aria-labelledby="ia-dp-plazo" data-plazo>
+      <h2 id="ia-dp-plazo" class="ia-tarjeta__titulo">Plazo de respuesta y aviso de datos</h2>
+      <app-modo-ia modo="borrador" />
+      <div class="campo campo--corto">
+        <label class="campo__etiqueta" for="ia-dp-dias">Días hábiles para responder</label>
+        <div class="campo__caja">
+          <input id="ia-dp-dias" class="campo__input" type="number" [min]="limitesPlazo.min" [max]="limitesPlazo.max" step="1" [value]="plazoTexto()" placeholder="Sin cifra"
+            [readOnly]="!p.puedeEditar()" (input)="escribirPlazo($event)" data-plazo-dias />
+          <span class="campo__unidad">días hábiles</span>
+        </div>
+        <p class="campo__pista">Lo fija el negocio. Vacío: la IA dice «en el plazo de ley», sin cifra, y la lista no calcula vencimientos.</p>
+        @if (p.errorDe('plazoRespuestaDiasHabiles'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+      </div>
+      <!-- el aviso de tratamiento de datos y el enlace de la política (antes fijos en el código del agente). -->
+      <div class="ia-rejilla crm-form-rejilla" data-aviso-datos>
+        <div class="campo">
+          <div class="flex flex-center">
+            <label class="campo__etiqueta" for="ia-dp-aviso">Aviso de tratamiento de datos</label>
+            <app-ayuda tema="el aviso de tratamiento de datos" texto="La frase que la IA pone en su primer mensaje de cada conversación, antes del enlace de la política. Siempre va; aquí solo cambias las palabras. Puedes escribir nombreNegocio, enlacePolitica o contactoPrivacidad entre llaves dobles y se reemplazan por los datos del negocio. Vacío: la de siempre." />
+          </div>
+          <div class="campo__caja">
+            <textarea id="ia-dp-aviso" class="campo__input" rows="2" [attr.maxlength]="limitesAviso.max" [placeholder]="defectoAviso() || 'Vacío'"
+              [value]="p.valor().avisoDatos ?? ''" [readOnly]="!p.puedeEditar()" (input)="escribirAviso('avisoDatos', $event)" data-aviso></textarea>
+          </div>
+          @if (p.errorDe('avisoDatos'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+        </div>
+        <div class="campo">
+          <div class="flex flex-center">
+            <label class="campo__etiqueta" for="ia-dp-enlace">Enlace de la política de datos</label>
+            <app-ayuda tema="el enlace de la política de datos" texto="La página de la política de datos del negocio. Va al final del aviso y debe empezar por https://. Vacío: el de siempre." />
+          </div>
+          <div class="campo__caja">
+            <input id="ia-dp-enlace" class="campo__input" type="url" inputmode="url" [attr.maxlength]="limitesEnlace.max" [placeholder]="defectoEnlace() || 'Vacío'"
+              [value]="p.valor().enlacePolitica ?? ''" [readOnly]="!p.puedeEditar()" (input)="escribirAviso('enlacePolitica', $event)" data-enlace />
+          </div>
+          @if (p.errorDe('enlacePolitica'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+        </div>
+        <div class="campo">
+          <div class="flex flex-center">
+            <label class="campo__etiqueta" for="ia-dp-contacto">Contacto de privacidad</label>
+            <app-ayuda tema="el contacto de privacidad" texto="El correo o teléfono al que se escriben las solicitudes sobre datos personales. Se usa donde el aviso tenga la marca contactoPrivacidad entre llaves dobles. Vacío: ninguno." />
+          </div>
+          <div class="campo__caja">
+            <input id="ia-dp-contacto" class="campo__input" type="text" [attr.maxlength]="limitesContacto.max" placeholder="privacidad@tunegocio.com"
+              [value]="p.valor().contactoPrivacidad ?? ''" [readOnly]="!p.puedeEditar()" (input)="escribirAviso('contactoPrivacidad', $event)" data-contacto />
+          </div>
+          @if (p.errorDe('contactoPrivacidad'); as m) { <p class="campo__error" role="alert">{{ m }}</p> }
+        </div>
+      </div>
+      <p class="campo__pista" data-vista-aviso>Así lo verá el cliente: «{{ vistaAviso() }}»</p>
+      <app-pie-edicion-ia
+        [sucio]="p.sucio()"
+        [guardando]="p.guardando()"
+        [puedeEditar]="p.puedeEditar()"
+        [conflicto]="p.conflicto()"
+        [errores]="p.mensajesError()"
+        (guardar)="p.guardar()"
+        (deshacer)="p.deshacer()"
+      />
+    </section>
+
+    <section class="crm-tarjeta ia-tarjeta" aria-labelledby="ia-dp-bandeja" data-bandeja>
+      <div class="ia-tarjeta__cabeza">
+        <div class="ia-tarjeta__titulos">
+          <h2 id="ia-dp-bandeja" class="ia-tarjeta__titulo">Solicitudes de datos</h2>
+          <p class="ia-suave">La IA las registra cuando alguien las pide por WhatsApp. Cada consulta de esta lista queda en la auditoría.</p>
+        </div>
+      </div>
+
+      <div class="ia-filtros">
+        <div class="ia-filtros__cabeza">
+          <div class="ia-pestanas" role="group" aria-label="Estado">
+            <button type="button" class="ia-pestana" [attr.aria-pressed]="filtroEstado() === '' && !soloVencidas()" (click)="filtrarEstado('')">Todas</button>
+            @for (est of estados; track est) {
+              <button type="button" class="ia-pestana" [attr.aria-pressed]="filtroEstado() === est && !soloVencidas()" (click)="filtrarEstado(est)" [attr.data-filtro]="est">
+                {{ nombreEstado[est] }} ({{ conteo()[est] }})
+              </button>
+            }
+            <button type="button" class="ia-pestana" [attr.aria-pressed]="soloVencidas()" (click)="filtrarVencidas()" data-filtro="vencidas">Vencidas ({{ conteo().vencidas }})</button>
+          </div>
+        </div>
+        <div class="crm-form-rejilla crm-form-rejilla--filtros">
+          <div class="campo">
+            <label class="campo__etiqueta" for="ia-dp-tipo">Tipo</label>
+            <div class="campo__caja">
+              <app-selector [valor]="filtroTipo()" id="ia-dp-tipo" class="campo__input" (cambio)="filtrarTipo($event)">
+                <app-opcion value="">Todos los tipos</app-opcion>
+                @for (t of tipos; track t) {
+                  <app-opcion [value]="t">{{ nombreTipo[t] }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      @if (errorBandeja(); as e) {
+        <p class="ia-banda ia-banda--error" role="alert"><app-icono nombre="error" [tamanoIcono]="16" /><span>{{ e }}</span></p>
+      }
+
+      <app-maestro-detalle-ia [abierto]="!!elegida()" textoVacio="Elige una solicitud para ver el detalle y cambiar su estado." (cerrar)="elegida.set(null)">
+        <div class="ia-maestra">
+        <div class="ia-maestra__desplazable">
+        <ul class="ia-lista">
+          @for (s of solicitudes(); track s.id) {
+            <li class="ia-fila" [class.ia-fila--activa]="elegida()?.id === s.id" [attr.data-solicitud]="s.id">
+              <button type="button" class="ia-boton-fila" (click)="elegir(s)">
+                <span class="ia-fila__cuerpo">
+                  <span class="ia-fila__titulo">
+                    {{ nombreTipo[s.tipo] }}
+                    <span class="ia-chip" [class.ia-chip--exito]="s.estado === 'respondida'" [class.ia-chip--aviso]="s.estado === 'en_tramite'" [attr.data-estado]="s.estado">{{ nombreEstado[s.estado] }}</span>
+                    @if (vencida(s)) { <span class="ia-chip ia-chip--error">Vencida</span> }
+                  </span>
+                  <span class="ia-fila__resumen">{{ s.persona?.nombre || 'Persona sin identificar' }} · Recibida el {{ fecha(s.recibidaEn) }}</span>
+                  <span class="ia-fila__resumen">{{ textoVence(s) }}</span>
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li><p class="ia-suave" data-sin-solicitudes>{{ cargando() ? 'Cargando…' : 'No hay solicitudes con estos filtros.' }}</p></li>
+          }
+          @if (siguiente(); as sig) {
+            <li><button type="button" class="ia-boton ia-boton--suave" (click)="cargar(sig)">Ver más</button></li>
+          }
+        </ul>
+        </div>
+        </div>
+
+        <ng-template #detalleIa>
+        @if (elegida(); as s) {
+          <div class="ia-tarjeta ia-editor crm-tarjeta" data-detalle-solicitud>
+            <div class="ia-editor__cabeza">
+              <h3 class="ia-tarjeta__titulo">{{ nombreTipo[s.tipo] }}</h3>
+              <button type="button" class="ia-icono-boton" aria-label="Cerrar" data-cerrar-detalle (click)="elegida.set(null)"><app-icono nombre="cerrar" [tamanoIcono]="16" /></button>
+            </div>
+            <dl class="ia-cifras">
+              <div class="ia-cifra"><dt>Estado</dt><dd>{{ nombreEstado[s.estado] }}</dd></div>
+              <div class="ia-cifra"><dt>Plazo</dt><dd>{{ textoVence(s) }}</dd></div>
+            </dl>
+            <p><strong>Lo que pidió (resumen de la IA):</strong> {{ s.resumen }}</p>
+            <p class="ia-suave">
+              Persona: {{ s.persona?.nombre || 'sin identificar' }}{{ s.persona ? ' (' + (s.persona.tipo === 'lead' ? 'lead' : 'cliente') + ')' : '' }}
+              @if (s.chatwootConversacionId) { · Conversación n.º {{ s.chatwootConversacionId }} }
+              · Llegó por {{ s.canal }} ({{ s.origen === 'agente' ? 'la registró la IA' : 'registrada en el panel' }}) el {{ fechaHora(s.recibidaEn) }}.
+            </p>
+            @if (s.responsable) { <p class="ia-suave">La atiende: {{ s.responsable }}.</p> }
+            @if (s.estado === 'respondida') {
+              <p><strong>Nota de cierre:</strong> {{ s.notaCierre }}</p>
+            }
+
+            @if (siguientes().length) {
+              <app-campo-texto-ia id="ia-dp-nota" etiqueta="Nota de cierre" ayuda="Qué se respondió y por qué medio. Obligatoria para marcarla como respondida."
+                [valor]="nota()" [max]="limitesNota.max" [filas]="3" (cambio)="nota.set($event)" />
+              @if (errorCambio(); as e) { <p class="campo__error" role="alert" data-error-cambio>{{ e }}</p> }
+              <div class="ia-acciones">
+                @for (est of siguientes(); track est) {
+                  <button type="button" class="ia-boton" [class.ia-boton--primario]="est === 'respondida'" [disabled]="cambiando()" [attr.data-pasar-a]="est" (click)="cambiar(est)">{{ textoAccion(est) }}</button>
+                }
+              </div>
+            }
+          </div>
+        }
+        </ng-template>
+      </app-maestro-detalle-ia>
+    </section>
+</div>

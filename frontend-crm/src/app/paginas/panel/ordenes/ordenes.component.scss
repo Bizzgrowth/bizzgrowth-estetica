@@ -1,0 +1,522 @@
+// «Órdenes»: franja de cifras, vistas, filtros y la lista. Cada orden es una fila con columnas fijas por nombre (no por
+// px) que en una caja angosta se reacomoda en dos renglones. Al abrirla, sus servicios y las dos cuentas (por
+// hacer y por pagar) lado a lado; en celular, una debajo de la otra.
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.ordenes-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+//**** Cifras ****//
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+// Con espacio, todas las cifras en una fila de celdas iguales; si quedan impares en dos columnas, la última ocupa la fila.
+@container (min-width: 40rem) {
+  .cifras {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 39.99rem) {
+  .cifra:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 30rem) {
+  .cifras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+  padding: var(--crm-e4);
+  border: 0;
+  box-shadow: 0 0 0 0.03125rem var(--crm-borde-suave);
+  background: var(--crm-superficie);
+  font: inherit;
+  text-align: start;
+  color: inherit;
+}
+
+.cifra--boton {
+  cursor: pointer;
+  transition: background-color var(--crm-transicion);
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: -0.125rem;
+  }
+
+  &[aria-pressed='true'] {
+    background-color: var(--crm-acento-suave);
+  }
+}
+
+.cifra__rotulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+}
+
+.cifra__valor {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+}
+
+.cifra__nota {
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+//**** Vistas y filtros ****//
+
+.vistas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+  border-bottom: 0.0625rem solid var(--crm-borde);
+}
+
+.vista {
+  min-height: 2.5rem;
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background: none;
+  border: 0;
+  border-bottom: 0.125rem solid transparent;
+  margin-bottom: -0.0625rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--crm-texto);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: -0.125rem;
+  }
+
+  &--activa {
+    color: var(--crm-acento-fuerte);
+    border-bottom-color: var(--crm-acento);
+  }
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.filtro {
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 0.0625rem solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+    color: var(--crm-texto);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+
+  &--activo {
+    background-color: var(--crm-acento-suave);
+    border-color: var(--crm-acento);
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+//**** Lista ****//
+
+.lista-caja {
+  container-type: inline-size;
+}
+
+// Las mismas columnas en el encabezado y en cada fila.
+%columnas-orden {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.9fr) minmax(0, 1.6fr) minmax(8rem, 1fr) minmax(7rem, 0.8fr) minmax(7rem, 0.8fr) 1.25rem;
+  align-items: center;
+  gap: var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e4);
+}
+
+.encabezado-lista {
+  @extend %columnas-orden;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+  background-color: var(--crm-superficie-tenue);
+  border-bottom: 0.0625rem solid var(--crm-borde);
+}
+
+.num {
+  text-align: end;
+}
+
+.ordenes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orden {
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.orden--abierta {
+  background-color: var(--crm-superficie-tenue);
+}
+
+.orden__cabecera {
+  @extend %columnas-orden;
+  width: 100%;
+  font: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: background-color var(--crm-transicion);
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: -0.125rem;
+  }
+}
+
+.orden__numero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-texto-tenue);
+}
+
+.orden__cliente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.orden__avance {
+  display: grid;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.avance {
+  display: block;
+  block-size: 0.375rem;
+  border-radius: var(--crm-radio-pildora);
+  background-color: var(--crm-borde-suave);
+  overflow: hidden;
+}
+
+.avance__lleno {
+  display: block;
+  block-size: 100%;
+  background-color: var(--crm-exito);
+}
+
+.orden__avance-texto {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.orden__total {
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+  white-space: nowrap;
+}
+
+.orden__saldo {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+  white-space: nowrap;
+
+  &--cero {
+    color: var(--crm-exito);
+  }
+}
+
+.orden__flecha {
+  color: var(--crm-texto-tenue);
+}
+
+//**** Detalle ****//
+
+.orden__detalle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: 0 var(--crm-e4) var(--crm-e4);
+}
+
+.tabla-items {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  background-color: var(--crm-superficie);
+  border-radius: var(--crm-radio-m);
+  overflow: hidden;
+
+  th,
+  td {
+    padding: var(--crm-e2) var(--crm-e3);
+    text-align: start;
+    border-bottom: 0.0625rem solid var(--crm-borde-suave);
+    color: var(--crm-texto);
+  }
+
+  th {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--crm-texto-tenue);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .num {
+    text-align: end;
+  }
+}
+
+.item--hecho td:first-child {
+  color: var(--crm-texto-suave);
+}
+
+// Las dos cuentas lado a lado; cuando no caben, una debajo de la otra.
+.cuentas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--crm-e3);
+}
+
+.cuenta {
+  padding: var(--crm-e3) var(--crm-e4);
+  background-color: var(--crm-superficie);
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.cuenta__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.cuenta__filas {
+  display: grid;
+  gap: var(--crm-e1);
+  margin: 0;
+}
+
+.cuenta__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+
+  dt,
+  dd {
+    margin: 0;
+  }
+
+  dd {
+    white-space: nowrap;
+  }
+
+  &--total {
+    padding-top: var(--crm-e1);
+    border-top: 0.0625rem solid var(--crm-borde-suave);
+    font-weight: 700;
+    color: var(--crm-texto);
+  }
+
+  &--nota {
+    font-size: 0.8125rem;
+    color: var(--crm-aviso);
+  }
+}
+
+.orden__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e3);
+}
+
+.orden__fecha {
+  margin-right: auto;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+// «Borrar borrador»: texto en rojo, distinto de «Emitir».
+.boton-peligro {
+  --mat-button-text-label-text-color: var(--crm-error);
+  --mdc-text-button-label-text-color: var(--crm-error);
+}
+
+// Caja angosta: sin encabezado; cada orden en dos renglones (número y cliente; avance y valores).
+@container (max-width: 46rem) {
+  .encabezado-lista {
+    display: none;
+  }
+
+  .orden__cabecera {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'cliente cliente flecha'
+      'numero numero numero'
+      'avance total saldo';
+    row-gap: var(--crm-e2);
+  }
+
+  .orden__cliente {
+    grid-area: cliente;
+    font-size: 1rem;
+  }
+
+  .orden__numero {
+    grid-area: numero;
+  }
+
+  .orden__avance {
+    grid-area: avance;
+  }
+
+  .orden__total {
+    grid-area: total;
+  }
+
+  .orden__saldo {
+    grid-area: saldo;
+  }
+
+  // La columna de la flecha la comparte el saldo, que cambia de ancho en cada orden: pegada al borde, todas alineadas.
+  .orden__flecha {
+    grid-area: flecha;
+    justify-self: end;
+  }
+
+  .orden__total,
+  .orden__saldo {
+    display: grid;
+    text-align: end;
+
+    &::before {
+      content: attr(data-etiqueta);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: var(--crm-texto-tenue);
+    }
+  }
+}
+
+// Los servicios solo pasan a tarjetas cuando la tabla de verdad no cabe.
+@container (max-width: 30rem) {
+  .tabla-items {
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    tr {
+      padding: var(--crm-e2) var(--crm-e3);
+      border-bottom: 0.0625rem solid var(--crm-borde-suave);
+    }
+
+    td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--crm-e2);
+      padding: var(--crm-e1) 0;
+      border-bottom: 0;
+
+      &::before {
+        content: attr(data-etiqueta);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--crm-texto-tenue);
+      }
+    }
+  }
+}

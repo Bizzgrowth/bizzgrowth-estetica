@@ -1,0 +1,104 @@
+<!-- E-P5M: métricas de la campaña, con su fórmula. Solo lectura.: las fórmulas, plegadas. -->
+@let m = metricas();
+<section class="metricas" data-prueba="metricas-campana" aria-label="Resultado de la campaña">
+  <p class="metricas__titulo">
+    <app-icono nombre="informacion" [tamanoIcono]="16" />
+    Resultado de la campaña
+    @if (m.ventana.abierta) {
+      <span class="metricas__provisional" data-prueba="ventana-abierta">· provisional: se sigue contando hasta el {{ fecha(m.ventana.hasta) }}</span>
+    }
+  </p>
+
+  <p class="metricas__base" data-prueba="metricas-base">
+    Salieron <span class="crm-tabular">{{ m.enviados }}</span>
+    · respuestas:
+    @if (m.respuestas.valor !== null) {
+      <span class="crm-tabular">{{ m.respuestas.valor }}</span>
+    } @else {
+      <span [title]="m.respuestas.motivo ?? ''">sin dato</span>
+    }
+    · agendaron <span class="crm-tabular">{{ m.agendaron }}</span>
+  </p>
+
+  <dl class="metricas__lista">
+    <!-- si le llegó a la persona, según Meta. Los no entregados, por motivo; el código de Meta, solo en el detalle. -->
+    <div class="metrica" data-prueba="metrica-entrega">
+      <dt class="metrica__nombre">Les llegó</dt>
+      <dd class="metrica__cuerpo">
+        @if (m.entregados.valor !== null) {
+          <span class="metrica__valor crm-tabular" data-prueba="valor-entrega">{{ m.entregados.valor }}</span>
+          <span class="metrica__detalle" data-prueba="entrega-partes">
+            de {{ m.enviados }} · {{ m.entregados.leidos ?? 0 }} {{ (m.entregados.leidos ?? 0) === 1 ? 'lo leyó' : 'lo leyeron' }}
+            · {{ m.entregados.noEntregados ?? 0 }} no {{ (m.entregados.noEntregados ?? 0) === 1 ? 'le llegó' : 'les llegó' }}
+            @if (m.entregados.sinConfirmar) {
+              · {{ m.entregados.sinConfirmar }} sin confirmar
+            }
+          </span>
+        } @else {
+          <span class="metrica__sin-dato" data-prueba="valor-entrega">Sin dato</span>
+        }
+        @if (m.entregados.motivo) {
+          <span class="metrica__motivo">{{ m.entregados.motivo }}</span>
+        }
+        @for (f of m.entregados.porMotivo ?? []; track f.codigo) {
+          <span class="metrica__no-llego" data-prueba="no-entregado-motivo">
+            <span class="crm-tabular">{{ f.total }}</span> no {{ f.total === 1 ? 'le llegó' : 'les llegó' }}: {{ f.motivo }}
+            @if (f.codigo) {
+              <span class="metrica__codigo">· código de Meta {{ f.codigo }}</span>
+            }
+          </span>
+        }
+      </dd>
+    </div>
+
+    <div class="metrica" data-prueba="metrica-reactivacion">
+      <dt class="metrica__nombre">Personas que volvieron</dt>
+      <dd class="metrica__cuerpo">
+        @if (m.reactivacion.valor !== null) {
+          <span class="metrica__valor crm-tabular" data-prueba="valor-reactivacion">{{ porcentaje(m.reactivacion.valor) }}</span>
+          <span class="metrica__detalle">({{ m.reactivacion.reactivados }} de {{ base(m) }})</span>
+        } @else {
+          <span class="metrica__sin-dato" data-prueba="valor-reactivacion">Sin dato</span>
+        }
+        @if (m.reactivacion.motivo) {
+          <span class="metrica__motivo">{{ m.reactivacion.motivo }}</span>
+        }
+        @if (m.reactivacion.cotaInferior !== null) {
+          <span class="metrica__motivo" data-prueba="cota-inferior">
+            Al menos {{ porcentaje(m.reactivacion.cotaInferior) }}: agendaron {{ m.agendaron }} de {{ base(m) }}.
+          </span>
+        }
+      </dd>
+    </div>
+
+    <div class="metrica" data-prueba="metrica-reagendadas">
+      <dt class="metrica__nombre">Citas reagendadas</dt>
+      <dd class="metrica__cuerpo">
+        <span class="metrica__valor crm-tabular">{{ m.citasReagendadas.valor }}</span>
+      </dd>
+    </div>
+
+    <!-- sin costo ni rentabilidad; el ingreso de pagos validados de los clientes sí se queda. -->
+    <div class="metrica" data-prueba="metrica-ingreso">
+      <dt class="metrica__nombre">Ingreso</dt>
+      <dd class="metrica__cuerpo">
+        <span class="metrica__valor crm-tabular" data-prueba="valor-ingreso">{{ pesos(m.ingreso.valorCop) }}</span>
+        <span class="metrica__detalle">
+          {{ m.ingreso.pagos }} {{ m.ingreso.pagos === 1 ? 'pago validado' : 'pagos validados' }}
+        </span>
+      </dd>
+    </div>
+  </dl>
+
+  <details class="metricas__formulas" data-prueba="formulas">
+    <summary>¿Cómo se calcula?</summary>
+    <ul>
+      <li><strong>Personas que volvieron:</strong> {{ m.reactivacion.formula }}</li>
+      <li><strong>Citas reagendadas:</strong> {{ m.citasReagendadas.formula }}</li>
+      <li><strong>Ingreso:</strong> {{ m.ingreso.formula }}</li>
+      @if (m.entregados.formula) {
+        <li>{{ m.entregados.formula }}</li>
+      }
+    </ul>
+  </details>
+</section>

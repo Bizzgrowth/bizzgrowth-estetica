@@ -1,0 +1,242 @@
+<!-- Enlace a una sección de «Inteligencia artificial». Dentro de Chatwoot se abre en otra pestaña (en el marco no hay sesión del panel). -->
+<ng-template #enlaceSeccion let-ruta let-titulo="titulo">
+  @if (enPanel) {
+    <a class="pi__enlace" [routerLink]="['/panel/ia', ruta]" [attr.data-enlace-seccion]="ruta">«{{ titulo }}»</a>
+  } @else {
+    <a class="pi__enlace" [href]="'/panel/ia/' + ruta" target="_blank" rel="noopener" [attr.data-enlace-seccion]="ruta">«{{ titulo }}»</a>
+  }
+</ng-template>
+
+<main class="pi">
+  @switch (estado()) {
+    @case ('cargando') {
+      <app-cargando-marca data-prueba="cargando" texto="Cargando las instrucciones de la IA…" />
+    }
+
+    @case ('sin_sesion') {
+      <section class="pi__aviso" data-prueba="sin-sesion">
+        <app-icono nombre="persona" [tamanoIcono]="28" />
+        <h1>Inicia sesión en el CRM para ver las instrucciones de la IA</h1>
+        <p>Se abre en una pestaña nueva. Cuando entres, esta pestaña se carga sola.</p>
+        <div class="pi__acciones">
+          <button type="button" class="pi__boton pi__boton--primario" data-prueba="entrar" (click)="entrar()">
+            Iniciar sesión en el CRM <app-icono nombre="externo" [tamanoIcono]="16" />
+          </button>
+          <button type="button" class="pi__boton" (click)="recargar()">Ya inicié sesión</button>
+        </div>
+      </section>
+    }
+
+    @case ('error') {
+      <section class="pi__aviso pi__aviso--error" role="alert" data-prueba="error">
+        <app-icono nombre="alerta" [tamanoIcono]="28" />
+        <h1>No pudimos cargar las instrucciones de la IA</h1>
+        <p data-prueba="mensaje-error">{{ mensajeError() }}</p>
+        <div class="pi__acciones">
+          <button type="button" class="pi__boton pi__boton--primario" (click)="recargar()">
+            <app-icono nombre="refrescar" [tamanoIcono]="16" /> Reintentar
+          </button>
+          @if (faltaCuenta()) {
+            <a class="pi__boton" href="/panel" target="_blank" rel="noopener">Abrir el CRM</a>
+          }
+        </div>
+      </section>
+    }
+
+    @case ('lista') {
+      @if (vista(); as v) {
+        <!-- Entra con un fundido al llegar los datos (no al refrescarse: el bloque no se vuelve a crear). -->
+        <div class="pi__contenido" appAparecer>
+        <header class="pi__cabecera">
+          <div class="pi__quien">
+            <span class="pi__tipo">{{ enPanel ? 'Instrucciones en uso' : 'Instrucciones de la IA' }} · solo lectura</span>
+            <h1 class="pi__titulo" data-prueba="titulo">Lo que usa la IA ahora</h1>
+            <span class="pi__suave" data-prueba="version">
+              Consultada a las {{ hora(v.consultadoEn) }}
+            </span>
+          </div>
+        </header>
+
+        <!-- Sin botón «Recargar»: se refresca sola cada 60 s con la pestaña visible. -->
+        @if (sinActualizar()) {
+          <p class="pi__suave" role="status" data-prueba="sin-actualizar">
+            No pudimos actualizar las instrucciones. Lo que ves es lo que consultamos a las {{ hora(v.consultadoEn) }}.
+          </p>
+        }
+
+        <p class="pi__solo-lectura" role="note" data-prueba="solo-lectura">
+          <app-icono nombre="informacion" [tamanoIcono]="18" />
+          <span>
+            <strong>Solo lectura.</strong> La IA arma este texto con lo publicado en «Inteligencia artificial». Cada bloque
+            se cambia en su sección, con su enlace; no se hace desde aquí. Las salvaguardas y la estructura son fijas
+            y protegen a los clientes.
+          </span>
+        </p>
+
+        <section class="pi__bloque" aria-labelledby="pi-resumen">
+          <h2 id="pi-resumen">Resumen</h2>
+          <dl class="pi__resumen" data-prueba="resumen">
+            <div>
+              <dt>Servicio de la IA</dt>
+              <dd data-prueba="modelo">{{ nombreModo(v.modelo.modo) }}</dd>
+            </div>
+            <div>
+              <dt>Cerebro del negocio</dt>
+              @if (v.cerebro.cargado) {
+                <dd data-prueba="cerebro">Cargado (versión {{ v.cerebro.version }})</dd>
+              } @else {
+                <dd data-prueba="cerebro">Sin cargar: la IA responde solo con las reglas fijas.</dd>
+              }
+            </div>
+            <div>
+              <dt>Tono y asesoría</dt>
+              <dd data-prueba="ajustes">
+                {{ nombreTono(v.prompt.ajustes.tono) }} ·
+                {{ v.prompt.ajustes.costoAsesoriaCop > 0 ? pesos(v.prompt.ajustes.costoAsesoriaCop) : 'sin valor: la IA dice que lo confirma una asesora' }}
+              </dd>
+              <dd class="pi__suave" data-prueba="origen-ajustes">
+                El tono se cambia en
+                <ng-container *ngTemplateOutlet="enlaceSeccion; context: { $implicit: 'comportamiento', titulo: 'Comportamiento' }" />
+                y el valor, en
+                <ng-container *ngTemplateOutlet="enlaceSeccion; context: { $implicit: 'asesoria', titulo: 'Asesoría' }" />.
+              </dd>
+            </div>
+          </dl>
+
+          @if (v.cerebro.conteo; as conteo) {
+            <div class="pi__tabla-marco">
+              <table class="pi__tabla" data-prueba="conteo-cerebro">
+                <caption>Cerebro por estado</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Qué</th>
+                    @for (e of estados; track e) {
+                      <th scope="col">{{ e }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (g of grupos; track g) {
+                    <tr>
+                      <th scope="row">{{ nombreGrupo[g] }}</th>
+                      @for (e of estados; track e) {
+                        <td>{{ conteo[g][e] }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <section class="pi__bloque" aria-labelledby="pi-prompt">
+          <h2 id="pi-prompt">Instrucciones principales</h2>
+          <p class="pi__nota">
+            Es el texto que recibe la IA en cada mensaje. Cada bloque dice de dónde sale. Lo que va entre
+            <code>{{ llaves }}</code> cambia en cada mensaje y nunca lleva datos de un cliente.
+          </p>
+          <div class="pi__acciones pi__acciones--copiar">
+            <button type="button" class="pi__boton" data-prueba="copiar-prompt" (click)="copiar(v.prompt.texto)">
+              <app-icono nombre="documento" [tamanoIcono]="16" /> {{ copiado() ? 'Copiado' : 'Copiar las instrucciones completas' }}
+            </button>
+          </div>
+          <div class="pi__secciones" data-prueba="prompt">
+            @for (s of v.prompt.secciones; track $index) {
+              @let o = origenDe(s);
+              <article class="pi__seccion" data-prueba="seccion">
+                <h3>{{ s.titulo }}</h3>
+                @if (o.texto) {
+                  <p class="pi__origen" data-prueba="origen" [attr.data-origen]="s.origen ?? null" [attr.data-seccion-crm]="o.ruta">
+                    {{ o.texto }}
+                    @if (o.ruta) {
+                      · se cambia en
+                      <ng-container *ngTemplateOutlet="enlaceSeccion; context: { $implicit: o.ruta, titulo: o.titulo }" />
+                    }
+                  </p>
+                }
+                <pre class="pi__texto">{{ s.texto.trim() }}</pre>
+              </article>
+            }
+          </div>
+
+          @if (v.prompt.marcadores.length > 0) {
+            <h3 class="pi__subtitulo">Marcadores</h3>
+            <ul class="pi__lista" data-prueba="marcadores">
+              @for (m of v.prompt.marcadores; track $index) {
+                <li><code>{{ m.marcador }}</code> — {{ m.significado }}</li>
+              }
+            </ul>
+          }
+
+          @if (v.prompt.variantes.length > 0) {
+            <h3 class="pi__subtitulo">Qué cambia según el mensaje</h3>
+            <ul class="pi__variantes" data-prueba="variantes">
+              @for (va of v.prompt.variantes; track $index) {
+                <li>
+                  <strong>{{ va.condicion }}</strong>
+                  @for (l of va.anade; track $index) {
+                    <pre class="pi__linea pi__linea--anade"><span aria-label="se añade">+ </span>{{ l }}</pre>
+                  }
+                  @for (l of va.quita; track $index) {
+                    <pre class="pi__linea pi__linea--quita"><span aria-label="se quita">− </span>{{ l }}</pre>
+                  }
+                </li>
+              }
+            </ul>
+          }
+
+          @if (v.prompt.despues.length > 0) {
+            <h3 class="pi__subtitulo">Después de estas instrucciones, la IA recibe</h3>
+            <ul class="pi__lista" data-prueba="despues">
+              @for (d of v.prompt.despues; track $index) {
+                <li>{{ d }}</li>
+              }
+            </ul>
+          }
+
+          <details class="pi__completo">
+            <summary>Ver el texto completo, tal cual</summary>
+            <pre class="pi__texto" data-prueba="texto-completo">{{ v.prompt.texto }}</pre>
+          </details>
+        </section>
+
+        <section class="pi__bloque" aria-labelledby="pi-reglas">
+          <h2 id="pi-reglas">Reglas fijas que mandan sobre la IA</h2>
+          <p class="pi__nota">Se aplican siempre, escriba lo que escriba la IA.</p>
+          <div class="pi__tabla-marco">
+            <table class="pi__tabla pi__tabla--reglas" data-prueba="reglas">
+              <thead>
+                <tr>
+                  <th scope="col">Regla</th>
+                  <th scope="col">Qué hace</th>
+                  <th scope="col">Texto fijo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of v.reglas; track $index) {
+                  <tr data-prueba="regla">
+                    <th scope="row">
+                      {{ r.titulo }}
+                    </th>
+                    <td>{{ r.detalle }}</td>
+                    <td>
+                      @if (r.texto) {
+                        <pre class="pi__cita">{{ r.texto }}</pre>
+                      } @else {
+                        <span class="pi__suave">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <p class="pi__suave">Armado a las {{ hora(v.generadoEn) }}.</p>
+        </div>
+      }
+    }
+  }
+</main>

@@ -1,0 +1,10 @@
+@use "settings/typography" as typo;
+
+@function px-to-rem($px) {
+  @if unit($px) !="px" {
+    @warn "La unidad #{$px} no es px.";
+    @return $px;
+  }
+
+  @return ($px / typo.$base-font-size) * 1rem;
+}

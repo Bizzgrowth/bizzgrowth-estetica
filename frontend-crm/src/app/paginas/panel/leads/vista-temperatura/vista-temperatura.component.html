@@ -1,0 +1,299 @@
+<!-- Vista «Por temperatura» de Leads (antes la página «Pipeline»). La
+     cabecera, «Nuevo lead», la búsqueda y el canal son los de Leads. Todo
+     mide su ancho (container query): el menú lateral abierto o plegado
+     cambia el espacio útil más que el tamaño de la ventana. -->
+<div class="pipeline">
+  <div class="barra-vista">
+    <p class="intro" data-intro>
+      El orden marca a quién atender primero, nunca a quién dejar fuera. Los perdidos no se borran: se ven con «Mostrar perdidos».
+    </p>
+    @if (verReglas) {
+      <button matButton="outlined" type="button" class="barra-vista__reglas" data-prueba="reglas" (click)="abrirReglas()">
+        <span class="boton"><app-icono nombre="ajustes" [tamanoIcono]="18" />Reglas de temperatura</span>
+      </button>
+    }
+  </div>
+
+  @if (puedeVerPipelineAsesoras) {
+    <p class="enlace-asesoras">
+      ¿Necesitas etapas propias?
+      <a routerLink="/panel/pipeline-asesoras" data-prueba="enlace-asesoras">
+        Ir al Pipeline <app-icono nombre="adelante" [tamanoIcono]="14" />
+      </a>
+    </p>
+  }
+
+  <!-- Filtros propios de esta vista, sobre lo cargado (campos con el estándar
+       ). Buscar y canal están arriba, en Leads. -->
+  <section class="filtros" aria-label="Filtros por temperatura">
+    <div class="filtros__campos crm-form-rejilla">
+      <div class="campo">
+        <!-- La ayuda va al lado de la etiqueta y no dentro: dentro del <label>
+             el lector de pantalla la sumaría al nombre del selector. -->
+        <div class="flex flex-center">
+          <label class="campo__etiqueta" for="pipeline-plazo">Tiempo de respuesta</label>
+          <app-ayuda
+            tema="el tiempo de respuesta"
+            texto="Plazo para responder por primera vez a un lead. «Por vencer» desde la mitad del plazo, «Fuera de plazo» al cumplirse y «Muy retrasado» al pasar del 150 %. Se cambia en «Reglas de temperatura»."
+          />
+        </div>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="reloj" [tamanoIcono]="18" />
+          <app-selector
+            id="pipeline-plazo"
+            class="campo__control campo__control--select"
+            data-filtro-plazo
+            [ngModel]="filtroPlazo()"
+            (ngModelChange)="filtroPlazo.set($event)"
+          >
+            <app-opcion value="">Cualquiera</app-opcion>
+            @for (plazo of plazos; track plazo.valor) {
+              <app-opcion [value]="plazo.valor">{{ plazo.texto }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label class="campo__etiqueta" for="pipeline-asesora">Asesora</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+          <app-selector
+            id="pipeline-asesora"
+            class="campo__control campo__control--select"
+            data-filtro-asesora
+            [ngModel]="filtroAsesora()"
+            (ngModelChange)="filtroAsesora.set($event)"
+          >
+            <app-opcion value="">Todas</app-opcion>
+            <app-opcion [value]="sinAsignar">Sin asignar</app-opcion>
+            @for (asesora of asesoras(); track asesora.id) {
+              <app-opcion [value]="asesora.id">{{ asesora.nombre }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+    </div>
+
+    <div class="filtros__fila">
+      <label class="interruptor">
+        <input
+          type="checkbox"
+          data-prueba="mostrar-perdidos"
+          [checked]="mostrarPerdidos()"
+          (change)="alternarPerdidos($any($event.target).checked)"
+        />
+        Mostrar perdidos
+      </label>
+      @if (hayFiltros()) {
+        <p class="filtros__aviso">Filtran solo las tarjetas ya cargadas en cada columna.</p>
+      }
+      @if (hayFiltrosPropios()) {
+        <button matButton type="button" data-prueba="quitar-filtros-propios" (click)="limpiarFiltros()">
+          Quitar estos filtros
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Datos con caché y refresco automático (core/shared/datos/recurso.ts):
+       loader solo la primera vez; al volver, lo que había, y se actualiza
+       por detrás sin parpadeo. Los filtros de arriba no esperan a los datos. -->
+  @if (kanban.primeraCarga()) {
+    <app-cargando-marca texto="Cargando los leads por temperatura…" />
+  } @else if (kanban.error() && !kanban.tieneDatos()) {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      titulo="No pudimos cargar los leads por temperatura"
+      [descripcion]="kanban.error() ?? ('PIPELINE.FALLO_MENSAJE' | translate)"
+      [textoAccion]="'APP.REINTENTAR' | translate"
+      (accion)="kanban.recargar()"
+    />
+  } @else if (total() === 0) {
+    <div appAparecer>
+      <app-estado-vacio
+        icono="pipeline"
+        [titulo]="'PIPELINE.VACIO_TITULO' | translate"
+        [descripcion]="mostrarPerdidos() ? ('PIPELINE.VACIO_MENSAJE' | translate) : 'No hay leads abiertos. Los perdidos se ven con «Mostrar perdidos».'"
+      />
+    </div>
+  } @else {
+  <div class="contenido" appAparecer>
+    <!-- Falló el refresco de fondo: lo que se ve es lo último bueno. -->
+    @if (kanban.error()) {
+      <p class="aviso-refresco" role="status" data-prueba="aviso-refresco">
+        <app-icono nombre="alerta" [tamanoIcono]="16" />
+        No pudimos actualizar esta vista. Lo que ves es de las {{ horaDatos() }}.
+      </p>
+    }
+
+    <div class="resumen">
+      <p class="resumen__dato">
+        <span class="resumen__cifra crm-tabular">{{ total() }}</span>
+        <span class="resumen__etiqueta">leads en las tres columnas</span>
+      </p>
+      <p class="resumen__dato" [class.resumen__dato--riesgo]="enRiesgo() > 0">
+        <span class="resumen__cifra crm-tabular">{{ enRiesgo() }}</span>
+        <span class="resumen__etiqueta">
+          {{ 'PIPELINE.RESUMEN_RIESGO' | translate: { minutos: slaMinutos() } }}
+        </span>
+      </p>
+    </div>
+
+    <!-- Pestañas: solo se ven en anchos estrechos (CSS), donde tres columnas
+         apiladas obligaban a bajar por toda la columna caliente para llegar a
+         la tibia. -->
+    <div class="pestanas" role="tablist" aria-label="Columnas por temperatura">
+      @for (columna of columnas(); track columna.nivel) {
+        <button
+          type="button"
+          role="tab"
+          class="pestana"
+          [class]="'pestana--' + columna.nivel"
+          [class.pestana--activa]="pestana() === columna.nivel"
+          [attr.aria-selected]="pestana() === columna.nivel"
+          [attr.aria-controls]="'panel-' + columna.nivel"
+          [attr.data-pestana]="columna.nivel"
+          (click)="pestana.set(columna.nivel)"
+        >
+          {{ columna.titulo }}
+          <span class="pestana__conteo crm-tabular">{{ columna.total }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="tablero">
+      @for (columna of columnas(); track columna.nivel) {
+        <section
+          class="columna"
+          [id]="'panel-' + columna.nivel"
+          [class.columna--activa]="pestana() === columna.nivel"
+          [attr.aria-label]="columna.titulo"
+          [attr.data-columna]="columna.nivel"
+        >
+          <header class="columna__cabecera" [class]="'columna__cabecera--' + columna.nivel">
+            <div class="columna__titulo-fila">
+              <app-icono nombre="temperatura" [tamanoIcono]="18" />
+              <h2 class="columna__titulo">{{ columna.titulo }}</h2>
+              <!-- El total real de la columna, no cuántas tarjetas llegaron. -->
+              <span class="columna__conteo crm-tabular" data-prueba="total-columna" [attr.aria-label]="columna.total + ' leads'">
+                {{ columna.total }}
+              </span>
+            </div>
+            <p class="columna__descripcion">{{ columna.descripcion }}</p>
+            @if (hayFiltros()) {
+              <p class="columna__filtrado">Se ven {{ columna.visibles.length }} de {{ columna.cargadas }} cargadas</p>
+            }
+          </header>
+
+          <div
+            class="columna__lista crm-scroll"
+            cdkDropList
+            [id]="idColumna(columna.nivel)"
+            [cdkDropListData]="columna.visibles"
+            [cdkDropListConnectedTo]="idsConectados()"
+            [cdkDropListDisabled]="!puedeReclasificar"
+            (cdkDropListDropped)="soltar($event, columna.nivel)"
+          >
+            @for (tarjeta of columna.visibles; track identidad($index, tarjeta)) {
+              <article
+                class="tarjeta"
+                cdkDrag
+                [cdkDragData]="tarjeta"
+                [cdkDragDisabled]="!arrastrable(tarjeta)"
+                [attr.data-fijada]="fijada(tarjeta) ? '' : null"
+                [attr.data-lead]="tarjeta.leadId"
+                (cdkDragStarted)="alEmpezarArrastre()"
+                (cdkDragEnded)="alTerminarArrastre()"
+                (click)="alPulsarTarjeta(tarjeta)"
+              >
+                <div class="tarjeta__sombra" *cdkDragPlaceholder></div>
+
+                <div class="tarjeta__fila-superior">
+                  <app-logo-canal [canal]="tarjeta.canal" [tamano]="22" />
+                  <h3 class="tarjeta__nombre">
+                    <button type="button" class="tarjeta__abrir" (click)="verFicha(tarjeta, $event)">
+                      {{ tarjeta.nombre }}
+                    </button>
+                  </h3>
+                  @if (fijada(tarjeta)) {
+                    <span
+                      class="tarjeta__fijada"
+                      data-prueba="fijada"
+                      tabindex="0"
+                      [attr.aria-label]="ayudaFijada(tarjeta)"
+                      [matTooltip]="ayudaFijada(tarjeta)"
+                      (click)="$event.stopPropagation()"
+                    >
+                      {{ 'PIPELINE.FIJADA' | translate }}
+                    </span>
+                  } @else if (puedeReclasificar) {
+                    <span
+                      class="tarjeta__asa"
+                      aria-hidden="true"
+                      [matTooltip]="'PIPELINE.ARRASTRAR' | translate"
+                    >
+                      <app-icono nombre="arrastrar" [tamanoIcono]="16" />
+                    </span>
+                  }
+                </div>
+
+                <div class="tarjeta__metricas">
+                  <span class="tarjeta__score crm-tabular">
+                    <span class="tarjeta__medidor" aria-hidden="true">
+                      <span
+                        class="tarjeta__barra"
+                        [class]="'tarjeta__barra--' + tarjeta.nivel"
+                        [style.width.%]="tarjeta.score"
+                      ></span>
+                    </span>
+                    {{ tarjeta.score }} pts
+                  </span>
+                  @if (tarjeta.primeraRespuestaEn) {
+                    <span class="tarjeta__sla tarjeta__sla--respondido">Respondido</span>
+                  } @else {
+                    <span class="tarjeta__sla" [class]="'tarjeta__sla--' + tarjeta.sla">
+                      <app-icono nombre="reloj" [tamanoIcono]="14" />
+                      {{ etiquetaPlazo(tarjeta.sla) }} · {{ espera(tarjeta.horasEspera) }}
+                    </span>
+                  }
+                </div>
+
+                <div class="tarjeta__pie">
+                  <span class="tarjeta__asesora" [class.tarjeta__asesora--libre]="!tarjeta.asignadoA">
+                    <app-icono nombre="persona" [tamanoIcono]="14" />
+                    {{ tarjeta.asignadoA?.nombre || 'Sin asignar' }}
+                  </span>
+                </div>
+              </article>
+            } @empty {
+              <p class="columna__vacia">
+                {{ columna.cargadas > 0 ? 'Ninguna tarjeta cargada pasa los filtros.' : ('PIPELINE.COLUMNA_VACIA' | translate) }}
+              </p>
+            }
+
+            @if (columna.siguienteCursor) {
+              <button
+                matButton
+                type="button"
+                class="columna__mas"
+                data-prueba="ver-mas"
+                [disabled]="columna.cargandoMas"
+                (click)="verMas(columna.nivel)"
+              >
+                {{ columna.cargandoMas ? 'Cargando…' : 'Ver más (quedan ' + columna.quedan + ')' }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+    </div>
+
+    <p class="nota-regla">
+      <app-icono nombre="informacion" [tamanoIcono]="16" />
+      {{ 'PIPELINE.NOTA_REGLA' | translate }}
+    </p>
+  </div>
+  }
+</div>

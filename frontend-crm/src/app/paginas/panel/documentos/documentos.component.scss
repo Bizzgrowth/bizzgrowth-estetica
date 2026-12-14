@@ -1,0 +1,891 @@
+// Campo de formulario del CRM (estándar): el de Leads, hasta
+// que exista la clase global de campo (TABLERO F4-T02).
+@use '../leads/campo';
+
+// Documentos y vencimientos (rediseño, con el patrón de
+// Equipo, Servicios y Negocios).
+//
+// - Todo se acomoda al ancho del contenido, no al de la ventana (container
+//   query): con el sidebar abierto, un 1366 deja ~1030px útiles; plegado, ~1270.
+// - Filtros con el campo estándar, repartidos a lo ancho, y la acción de la
+//   sección («Correr alarmas ahora») al final de la misma fila.
+// - Tablas de anchos fijos que caben a 1366 sin scroll horizontal; en
+//   pantallas estrechas cada fila pasa a ser una tarjeta.
+// - El formulario de carga va por secciones, como el de Servicios.
+
+:host {
+  display: block;
+}
+
+.documentos {
+  container: documentos / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+// Icono y texto alineados dentro de `matButton` (mismo patrón que `.boton`
+// de Equipo, Leads y «Mi cuenta»).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Tarjetas ─────────────────────────────────────────────────────────────
+
+.bloque__cuerpo {
+  padding: var(--crm-e5);
+
+  // Título y control en la misma fila (Documentos, Acceso por rol).
+  &--fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--crm-e3) var(--crm-e5);
+  }
+}
+
+// Las tablas van debajo del cuerpo, de borde a borde de la tarjeta.
+.tabla-caja .bloque__cuerpo {
+  padding-bottom: var(--crm-e4);
+}
+
+.bloque__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.bloque__cuerpo--fila .bloque__titulo {
+  margin: 0;
+}
+
+.bloque__ayuda {
+  margin: 0 0 var(--crm-e4);
+  max-width: 52rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.bloque__cuerpo--fila .bloque__ayuda {
+  margin: var(--crm-e1) 0 0;
+}
+
+.nota {
+  margin: var(--crm-e3) 0 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.motivo,
+.resultado-alarmas {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: var(--crm-e3) 0 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.motivo {
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+}
+
+.resultado-alarmas {
+  margin: 0 0 var(--crm-e4);
+  color: var(--crm-exito);
+  background-color: var(--crm-exito-fondo);
+}
+
+// Cómo se lee el semáforo: cada color con su insignia y su regla.
+.semaforo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e5);
+  margin: var(--crm-e2) 0 var(--crm-e2);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--crm-e2);
+  }
+}
+
+// ── Filtros ──────────────────────────────────────────────────────────────
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e3) var(--crm-e4);
+}
+
+// Tres selectores que se reparten el ancho. Mínimo de 11rem por columna para
+// que «Todos, también resueltos» se lea entero.
+// Rejilla compartida (`crm-form-rejilla--filtros`): cajas a la misma altura aunque una etiqueta salte de línea (F7).
+.filtros__campos {
+  flex: 1 1 36rem;
+  gap: var(--crm-e4);
+}
+
+// A la altura de la caja (50px) y a la derecha, también cuando baja de línea.
+.filtros__accion {
+  display: flex;
+  align-items: center;
+  min-height: var(--crm-campo-alto);
+  margin-left: auto;
+}
+
+.campo--vigencia {
+  flex: 0 1 18rem;
+  min-width: min(13rem, 100%);
+}
+
+// Un filtro con valor se distingue sin abrirlo: borde y fondo del acento.
+.campo--activo .campo__caja {
+  border-color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+}
+
+.campo--activo .campo__etiqueta,
+.campo--activo .campo__icono {
+  color: var(--crm-acento-fuerte);
+}
+
+// ── Tablas ───────────────────────────────────────────────────────────────
+
+// Sin alto máximo: la página tiene varias secciones y el scroll es el suyo.
+.tabla-envoltura {
+  overflow-x: auto;
+}
+
+.tabla--vencimientos,
+.tabla--documentos {
+  table-layout: fixed;
+
+  thead th,
+  tbody td,
+  tbody th {
+    padding-inline: var(--crm-e3);
+  }
+
+  thead th:first-child,
+  tbody tr > :first-child {
+    padding-left: var(--crm-e5);
+  }
+
+  thead th:last-child,
+  tbody tr > :last-child {
+    padding-right: var(--crm-e5);
+  }
+
+  tbody td,
+  tbody th {
+    overflow: hidden;
+    vertical-align: top;
+  }
+}
+
+// Semáforo 8.5rem · Qué vence el resto · Fecha 8.5rem · Responsables 11rem ·
+// Estado 9rem · Check 8.5rem = 45.5rem fijos: a 1366 con el menú abierto el
+// título tiene ~18rem.
+.tabla--vencimientos {
+  .col-semaforo {
+    width: 8.5rem;
+  }
+
+  .col-fecha {
+    width: 8.5rem;
+  }
+
+  .col-responsables {
+    width: 11rem;
+  }
+
+  .col-estado {
+    width: 9rem;
+  }
+
+  .col-check {
+    width: 8.5rem;
+  }
+}
+
+// Documento el resto · Persona 12rem · Vence 8.5rem · Vigencia 11rem ·
+// Descargar 4rem = 35.5rem fijos.
+.tabla--documentos {
+  .col-persona {
+    width: 12rem;
+  }
+
+  .col-fecha {
+    width: 8.5rem;
+  }
+
+  .col-vigencia {
+    width: 11rem;
+  }
+
+  // Enviar por chat, editar, borrar y descargar: hasta cuatro botones de 2,5 rem.
+  .col-accion {
+    width: 12rem;
+  }
+
+  tbody td {
+    vertical-align: middle;
+  }
+
+  tbody th {
+    vertical-align: middle;
+  }
+}
+
+// La insignia de «Incompleto (falta la fecha de vencimiento)» puede ir en dos
+// líneas en vez de salirse de su columna.
+.celda-vigencia .crm-badge,
+.celda-semaforo .crm-badge {
+  white-space: normal;
+}
+
+.titulo {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.secundario {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--crm-texto-tenue);
+}
+
+.alerta {
+  font-weight: 600;
+  color: var(--crm-aviso);
+}
+
+.persona {
+  display: block;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recorte {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// El check: dos botones apilados a lo ancho de su columna.
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+}
+
+.check__boton {
+  width: 100%;
+  min-width: 0;
+  height: 2rem;
+  padding-inline: var(--crm-e2);
+  font-size: 0.8125rem;
+}
+
+// Botón de icono de 40px (mismo patrón que la tabla de Equipo).
+.accion {
+  --mdc-icon-button-state-layer-size: 2.5rem;
+  --mat-icon-button-state-layer-size: 2.5rem;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+
+.accion--peligro {
+  color: var(--crm-error);
+}
+
+// Las acciones de una fila en línea, sin partirse y desde la izquierda: editar y borrar quedan en la misma columna en
+// todas las filas, tengan o no archivo para descargar. `!important` porque la clase global `.tabla__acciones` alinea a
+// la derecha con `!important`.
+.celda-accion {
+  white-space: nowrap;
+  text-align: left !important;
+}
+
+// «Faltan responsables: asignar»: un botón de texto dentro de la celda, en el color del aviso.
+.enlace-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin-top: 0.125rem;
+  padding: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: start;
+  white-space: normal;
+  color: var(--crm-aviso);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+
+  // En «Todos los documentos»: lleva a su fila de «Vencimientos». No es un aviso: va en el color de los enlaces.
+  &--vencimiento {
+    color: var(--crm-acento);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+}
+
+// El aviso de «sin categorías» arriba de la pantalla, sin margen extra.
+.motivo--inicio {
+  margin-top: 0;
+}
+
+[data-sin-categorias] .bloque__cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e3);
+
+  .motivo {
+    flex: 1 1 24rem;
+    margin: 0;
+  }
+}
+
+// ── Búsqueda ─────────────────────────────────────────────────────────────
+
+// «Buscar un documento» y «Preguntar a la IA»: dos pestañas del mismo bloque; en una pantalla angosta parten línea.
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1) var(--crm-e2);
+  margin: 0 0 var(--crm-e4);
+  border-bottom: 0.0625rem solid var(--crm-borde-suave);
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) var(--crm-e3);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-bottom: 0.1875rem solid transparent;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+
+  &--activa {
+    color: var(--crm-texto-titulo);
+    border-bottom-color: var(--crm-acento);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+}
+
+.buscador {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--crm-e3);
+  max-width: 48rem;
+}
+
+.buscador__campo {
+  flex: 1;
+}
+
+.buscador__boton {
+  flex: none;
+  height: var(--crm-campo-alto);
+}
+
+.resultados {
+  display: flex;
+  flex-direction: column;
+  max-width: 48rem;
+  margin: var(--crm-e4) 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.resultado {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  padding: var(--crm-e3);
+
+  & + & {
+    border-top: 1px solid var(--crm-borde-suave);
+  }
+}
+
+.resultado__icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.resultado__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.resultado__titulo {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+}
+
+// ── Carga ────────────────────────────────────────────────────────────────
+
+.formulario {
+  container: formulario-documento / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+}
+
+.grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// Rótulo del grupo: pequeño y en mayúsculas por CSS (el lector lo lee normal).
+.grupo__titulo {
+  margin-bottom: var(--crm-e3);
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+// Con `crm-form-rejilla` (global): cada campo usa las filas de la rejilla, así una etiqueta con «?» o que salta de
+// línea no baja su caja respecto de las vecinas (F7). Aquí solo se fijan las columnas por ancho.
+.grupo__rejilla {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4); // 16px entre campos
+}
+
+@container formulario-documento (min-width: 34rem) {
+  .grupo__rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ancho-completo {
+    grid-column: 1 / -1;
+  }
+}
+
+@container formulario-documento (min-width: 60rem) {
+  .grupo__rejilla {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  // Tipo y nombre de la persona, y criticidad y siguiente nivel, de dos en dos.
+  .vigilancia > .campo:not(.ancho-completo) {
+    grid-column: span 2;
+  }
+}
+
+// Etiqueta con su «i» de ayuda al lado.
+.campo__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0.125rem 0 0;
+    accent-color: var(--crm-acento);
+    cursor: pointer;
+  }
+}
+
+.casilla--destacada {
+  padding: var(--crm-e3);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.casilla__pista {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.vigilancia {
+  margin-top: var(--crm-e4);
+}
+
+.responsables {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+  }
+}
+
+// Cada responsable es una píldora que se marca: se ve de un vistazo a quién
+// se eligió.
+.responsables__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.responsable {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  padding: 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+  transition:
+    background-color var(--crm-transicion),
+    border-color var(--crm-transicion),
+    color var(--crm-transicion);
+
+  input {
+    margin: 0;
+    accent-color: var(--crm-acento);
+    cursor: pointer;
+  }
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+
+  &--elegido,
+  &--elegido:hover {
+    background-color: var(--crm-acento-suave);
+    border-color: var(--crm-acento);
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+.formulario__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e3);
+  padding-top: var(--crm-e4);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+.formulario__falta {
+  flex: 1 1 18rem;
+}
+
+// ── Acceso por rol ───────────────────────────────────────────────────────
+
+.tabla--matriz {
+  thead th:first-child,
+  tbody th {
+    padding-left: var(--crm-e5);
+  }
+
+  thead th:last-child,
+  tbody td:last-child {
+    padding-right: var(--crm-e5);
+  }
+}
+
+.matriz__rol {
+  text-align: center !important;
+}
+
+.matriz__celda {
+  text-align: center !important;
+}
+
+.matriz__casilla {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--crm-acento);
+  cursor: pointer;
+}
+
+// ── Celular: cada fila es una tarjeta ────────────────────────────────────
+//
+// Por debajo de 52rem el título quedaría en menos de 7rem. Cada fila pasa a
+// ser una tarjeta: el título arriba, la insignia a su lado y los demás datos
+// con su rótulo (sale de `data-etiqueta`).
+@container documentos (max-width: 51.99rem) {
+  .tabla--vencimientos,
+  .tabla--documentos {
+    table-layout: auto;
+
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: var(--crm-e1) var(--crm-e3);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody th,
+    tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0 !important;
+      border-bottom: none;
+    }
+
+    .celda-titulo {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    // `tbody` delante: con el atributo que Angular añade a cada selector, `tbody td` pesaba más y el rótulo quedaba
+    // pegado al valor («Fecha límite11 de nov»).
+    tbody [data-etiqueta] {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: var(--crm-e2);
+      font-size: 0.8125rem;
+
+      &::before {
+        content: attr(data-etiqueta);
+        flex: none;
+        width: 7.5rem;
+        font-weight: 600;
+        color: var(--crm-texto-tenue);
+      }
+    }
+  }
+
+  .tabla--vencimientos {
+    .celda-semaforo {
+      grid-column: 2;
+      grid-row: 1;
+      text-align: right;
+    }
+
+    .celda-check {
+      grid-column: 1 / -1;
+      text-align: left !important;
+    }
+
+    .check {
+      flex-direction: row;
+      padding-top: var(--crm-e2);
+    }
+
+    .check__boton {
+      width: auto;
+      flex: 1;
+    }
+  }
+
+  .tabla--documentos {
+    .celda-vigencia {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    // Hasta cuatro acciones: en su propia fila, a lo ancho, para que el título no se quede sin espacio.
+    .celda-accion {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--crm-e1);
+    }
+
+    tbody [data-etiqueta] {
+      grid-column: 1;
+    }
+  }
+
+  .buscador {
+    flex-wrap: wrap;
+  }
+
+  .buscador__campo {
+    flex-basis: 100%;
+  }
+
+  .resultado {
+    flex-wrap: wrap;
+  }
+}
+
+// Lectura del texto de los PDF y Word (configuración documental): barra, resumen y cifras.
+.progreso-texto {
+  padding: 0 var(--crm-e5) var(--crm-e5);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// Un botón de texto largo («Leer el texto de los documentos ya subidos»): parte la línea en pantallas angostas.
+.boton-largo {
+  max-width: 100%;
+  height: auto;
+  min-height: 2.5rem;
+  padding-block: var(--crm-e2);
+  white-space: normal;
+  text-align: start;
+
+  .boton {
+    white-space: normal;
+  }
+}
+
+.progreso-texto__barra {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--crm-acento);
+}
+
+.progreso-texto__resumen {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.875rem;
+  color: var(--crm-texto-suave);
+}
+
+.progreso-texto__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1) var(--crm-e4);
+  margin: var(--crm-e2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+// La fila de «Vencimientos» a la que se llegó desde «Todos los documentos», resaltada un momento.
+.tabla--vencimientos tbody tr {
+  transition: background-color 0.4s ease;
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: -0.125rem;
+  }
+}
+
+.tabla--vencimientos tbody tr.fila--resaltada {
+  background: var(--crm-acento-suave);
+}

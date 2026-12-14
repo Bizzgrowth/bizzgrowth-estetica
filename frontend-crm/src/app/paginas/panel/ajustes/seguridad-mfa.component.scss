@@ -1,0 +1,209 @@
+@use './cuenta-piezas';
+
+// Verificación en dos pasos dentro de «Mi cuenta» › Seguridad. Es una parte
+// del frame de esa sección (`.bloque`), no una tarjeta propia. Subtítulo,
+// cuerpo, campo y avisos vienen de `_cuenta-piezas.scss`; aquí solo lo propio:
+// QR, códigos de recuperación y el aviso de acceso restringido.
+
+:host {
+  display: block;
+}
+
+.mfa {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.crm-badge {
+  flex: none;
+}
+
+.dato {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+    color: var(--crm-exito);
+  }
+}
+
+// quedan pocos códigos de recuperación; antes de activarla, el tiempo que toma.
+.dato--aviso app-icono {
+  color: var(--crm-aviso);
+}
+
+.dato--neutro app-icono {
+  color: var(--crm-texto-suave);
+}
+
+// equipos recordados y el botón para olvidarlos, en una línea que baja en celular.
+.equipos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+}
+
+// Etiqueta del campo y su ayuda (?) en la misma línea.
+.campo__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+}
+
+// CONTRATO el resto del CRM está bloqueado hasta activarla.
+.aviso--restringido {
+  border: 1px solid currentColor;
+}
+
+//**** Activación ****//
+
+.activacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+.activacion__pasos {
+  margin: 0;
+  padding-left: var(--crm-e5);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--crm-texto);
+}
+
+// El QR sobre blanco y con tamaño fijo: los lectores necesitan contraste y
+// una zona de silencio, que el propio SVG ya incluye.
+.activacion__qr {
+  width: 12.5rem;
+  height: 12.5rem;
+  padding: var(--crm-e2);
+  background-color: #ffffff;
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+
+  ::ng-deep svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+}
+
+.activacion__manual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--crm-texto-suave);
+
+  code {
+    display: inline-block;
+    padding: 0.125rem var(--crm-e2);
+    font-size: 0.875rem;
+    letter-spacing: 0.06em;
+    color: var(--crm-texto-titulo);
+    background-color: var(--crm-fondo-claro);
+    border: 1px solid var(--crm-borde-suave);
+    border-radius: var(--crm-radio-s);
+    overflow-wrap: anywhere;
+  }
+}
+
+.activacion__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  max-width: 20rem;
+}
+
+.activacion__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+//**** Códigos de recuperación ****//
+
+.codigos {
+  padding: var(--crm-e4);
+  background-color: var(--crm-aviso-fondo);
+  border: 1px solid var(--crm-aviso);
+  border-radius: var(--crm-radio-m);
+}
+
+.codigos__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0 0 var(--crm-e1);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-aviso);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+.codigos__aviso {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.codigos__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: var(--crm-e1) var(--crm-e3);
+  margin: 0 0 var(--crm-e3);
+  padding: var(--crm-e3);
+  list-style: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border-radius: var(--crm-radio-s);
+}
+
+.codigos__acciones {
+  display: flex;
+  gap: var(--crm-e2);
+  flex-wrap: wrap;
+}
+
+// Contenedor y no ventana: el frame de «Mi cuenta» (`.cuenta`) es el
+// contenedor, y así esta parte cambia de relleno en el mismo ancho que la
+// contraseña y el encabezado de la sección, y siguen alineados.
+@container (max-width: 30rem) {
+  // En celular la insignia de estado baja debajo del subtítulo.
+  .bloque__cabecera {
+    flex-direction: column;
+    padding: var(--crm-e4) var(--crm-e4) 0;
+  }
+
+  .tarjeta__cuerpo {
+    padding: var(--crm-e4);
+  }
+
+  .bloque__cabecera + .tarjeta__cuerpo {
+    padding-top: var(--crm-e3);
+  }
+
+  .activacion__form {
+    max-width: none;
+  }
+}

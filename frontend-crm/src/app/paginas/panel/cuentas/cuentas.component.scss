@@ -1,0 +1,263 @@
+// Negocios (rediseño).
+//
+// Mismo tratamiento que Equipo y Servicios:
+// - Todo se acomoda al ancho del contenido, no al de la ventana (container
+//   query): con el sidebar abierto, un 1366 deja ~1030px útiles; plegado, ~1270.
+// - Tabla de anchos fijos en escritorio, sin scroll horizontal a 1366; por
+//   debajo de 56rem cada negocio es una tarjeta.
+
+.negocios {
+  container: negocios / inline-size;
+}
+
+// Contenido de un botón con icono y texto («Nueva cuenta»). `matButton` mete lo
+// que recibe en su propia etiqueta interna y el icono (`app-icono`) es un
+// elemento en línea: sin esta envoltura se apoya en la línea base del texto y
+// queda unos píxeles más arriba. Mismo patrón que `.boton` de Equipo.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2); // 8px entre icono y texto
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Tabla ────────────────────────────────────────────────────────────────
+//
+// `fixed`: los anchos salen de las columnas, no del texto más largo. Las
+// columnas cortas tienen ancho fijo y el nombre se queda con el resto.
+//
+// Anchos (con 12px de relleno a cada lado ya incluidos):
+//   Nombre el resto (≥ 10rem) · Ubicación 11rem · Teléfono 9rem ·
+//   Estado 8rem · Acciones = hueco de la acción con texto (8rem) + 4px +
+//   `--botones` × 40px + 24px.
+// Con los tres permisos, las columnas fijas suman 45.25rem: a 1366 con el menú
+// abierto el nombre tiene ~19rem.
+.tabla--negocios {
+  --boton-icono: 2.5rem; // 40px: lo miden igual el botón y su columna
+  --accion-texto: 8rem; // «Trabajar aquí» compacto; «Reactivar» cabe de sobra
+  --ancho-acciones: calc(
+    var(--accion-texto) + var(--crm-e1) + var(--botones, 3) * var(--boton-icono) + 2 * var(--crm-e3)
+  );
+
+  table-layout: fixed;
+  width: 100%;
+  // Si el contenedor fuera más estrecho que las columnas fijas más 10rem para
+  // el nombre, la tabla crece y se desplaza entera (filas y bordes de punta a
+  // punta) en vez de dejar que el contenido se salga.
+  min-width: calc(11rem + 9rem + 8rem + var(--ancho-acciones) + 10rem);
+
+  .col-ubicacion {
+    width: 11rem;
+  }
+
+  .col-telefono {
+    width: 9rem; // «+57 2 555 0000»
+  }
+
+  .col-estado {
+    width: 8rem; // insignia «Archivada»
+  }
+
+  .col-acciones {
+    width: var(--ancho-acciones);
+  }
+
+  // La regla global da a esta cabecera un 1 %: aquí manda la columna.
+  .tabla__acciones-columna {
+    width: auto;
+  }
+
+  // Relleno más corto que el global (16px) para que quepan las cinco columnas.
+  thead th,
+  tbody td,
+  tbody th {
+    padding-inline: var(--crm-e3);
+  }
+
+  // Ninguna celda deja salir su contenido: lo que no cabe se recorta dentro,
+  // no empuja el ancho del scroll.
+  tbody td,
+  tbody th {
+    overflow: hidden;
+  }
+
+  // La ubicación puede ir en dos líneas («Cali, Valle del Cauca»).
+  .celda-ubicacion {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Texto que no cabe: una línea con «…»; el completo, en el `title`.
+.recorte {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Nombre y la insignia «En uso». La flexbox va en un div dentro de la celda.
+.negocio {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.negocio__en-uso {
+  flex: none;
+}
+
+// Dato que el negocio todavía no ha completado. Se marca en vez de dejar la
+// celda vacía: una celda en blanco parece un fallo de carga.
+.sin-dato {
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--crm-texto-tenue);
+}
+
+// ── Acciones de la fila ──────────────────────────────────────────────────
+
+.acciones {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+}
+
+// El botón de icono de Material es `inline-block` y apoya el icono (18px, en
+// línea) en la línea base de su texto: queda corrido hacia arriba. Con flex,
+// el icono queda centrado en el círculo.
+.accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Tamaño fijo del botón de icono en la tabla: el mismo `--boton-icono` con el
+// que se calcula la columna. El área táctil de 48px es absoluta y no ocupa
+// sitio en la fila (mismo arreglo que Equipo).
+.tabla--negocios .accion {
+  --mdc-icon-button-state-layer-size: var(--boton-icono);
+  --mat-icon-button-state-layer-size: var(--boton-icono);
+
+  flex: none;
+  box-sizing: border-box;
+  width: var(--boton-icono);
+  height: var(--boton-icono);
+  padding: 0;
+}
+
+// «Trabajar aquí» y «Reactivar»: botón con texto compacto (36px de alto, 12px
+// de relleno) para que quepa en su hueco de la columna. Se fijan las variables
+// de Material y, por si la versión del tema usa otras, el relleno y el alto.
+.tabla--negocios .accion-texto {
+  --mat-button-outlined-container-height: 2.25rem;
+  --mat-button-outlined-horizontal-padding: var(--crm-e3);
+  --mat-button-text-container-height: 2.25rem;
+  --mat-button-text-horizontal-padding: var(--crm-e3);
+
+  flex: none;
+  box-sizing: border-box;
+  max-width: var(--accion-texto);
+  height: 2.25rem;
+  margin-right: var(--crm-e1);
+  padding: 0 var(--crm-e3);
+  font-size: 0.8125rem;
+}
+
+// Destructivo: gris en reposo y rojo solo al apuntarlo.
+.accion--eliminar {
+  color: var(--crm-texto-suave);
+
+  &:hover {
+    color: var(--crm-error);
+  }
+}
+
+// ── Celular: cada negocio es una tarjeta ─────────────────────────────────
+// Por debajo de 56rem el nombre quedaría en menos de 10rem. En vez de
+// desplazar la tabla de lado, cada fila pasa a ser una tarjeta: nombre y
+// estado arriba, ubicación y teléfono debajo y las acciones al pie, a la
+// derecha. La tabla sigue siendo la misma (mismo orden de lectura).
+@container negocios (max-width: 55.99rem) {
+  .tabla-desplazable {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .tabla--negocios {
+    table-layout: auto;
+    // En tarjetas no hay columnas: la tabla mide lo que el contenedor.
+    min-width: 0;
+
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+      grid-template-areas:
+        'nombre estado'
+        'ubicacion ubicacion'
+        'telefono telefono'
+        'acciones acciones';
+      align-items: center;
+      gap: var(--crm-e1) var(--crm-e3);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    // Las celdas pierden su relleno y su borde: los pone la fila.
+    tbody th,
+    tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      border-bottom: none;
+    }
+
+    .celda-nombre {
+      grid-area: nombre;
+    }
+
+    .celda-estado {
+      grid-area: estado;
+      justify-self: end;
+    }
+
+    .celda-ubicacion {
+      grid-area: ubicacion;
+      font-size: 0.8125rem;
+    }
+
+    .celda-telefono {
+      grid-area: telefono;
+      font-size: 0.8125rem;
+    }
+
+    .celda-acciones {
+      grid-area: acciones;
+      justify-self: end;
+      margin-top: var(--crm-e1);
+    }
+  }
+}

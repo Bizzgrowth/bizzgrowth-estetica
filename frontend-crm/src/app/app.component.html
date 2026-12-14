@@ -1,0 +1,8 @@
+@if (spinnerService.visible()) {
+  <div class="spinner-container">
+    <app-spinner-load [key]="spinnerService.spinnerKey()"></app-spinner-load>
+  </div>
+}
+<div class="principal-container" [ngClass]="{ 'loading-component': spinnerService.visible() }">
+  <router-outlet></router-outlet>
+</div>

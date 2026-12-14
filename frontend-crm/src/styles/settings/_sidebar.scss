@@ -1,0 +1,95 @@
+@use 'settings/colors' as *;
+@use 'settings/effects' as *;
+@use 'settings/typography' as *;
+@use 'settings/utils' as util;
+
+.left-container.closed,
+.right-container.closed {
+  flex: none !important;
+  min-height: calc(100dvh - util.px-to-rem(32px));
+  background-color: $core-primary-primary100;
+  border-radius: 10px;
+  box-shadow: $box-shadow-low;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: util.px-to-rem(4px);
+  width: util.px-to-rem(92px) !important;
+
+  .principal-icon {
+    width: util.px-to-rem(40px);
+    height: util.px-to-rem(40px);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: $backgrounds-color-background-header;
+    color: $backgrounds-color-surface;
+    flex-direction: column;
+    cursor: pointer;
+
+    .mat-icon {
+      height: util.px-to-rem(24px);
+      width: util.px-to-rem(24px);
+      font-size: util.px-to-rem(24px);
+    }
+  }
+
+  button {
+    width: util.px-to-rem(40px);
+    border-radius: 50%;
+    background-color: transparent;
+    color: $core-secondary-secondary30;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+
+    &.icon-bar {
+      height: util.px-to-rem(32px);
+    }
+
+    .mat-icon {
+      height: util.px-to-rem(24px);
+      width: util.px-to-rem(24px);
+      font-size: util.px-to-rem(24px);
+
+      &.reverse {
+        transform: scaleX(-1);
+      }
+    }
+
+    .small-text {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      max-width: util.px-to-rem(62px);
+      overflow: hidden;
+    }
+  }
+
+  .w-5 {
+    width: util.px-to-rem(55px);
+  }
+
+  .small-text {
+    @extend .label-medium-semibold;
+
+    margin-top: util.px-to-rem(4px);
+    font-style: normal;
+    text-align: center;
+  }
+
+  .knowledge-assistant-label {
+    width: util.px-to-rem(92px);
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .mat-divider-horizontal {
+    width: 100%;
+  }
+}

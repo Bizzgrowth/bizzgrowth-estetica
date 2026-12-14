@@ -1,0 +1,51 @@
+@if (usuario(); as u) {
+  <button
+    #disparador
+    type="button"
+    class="usuario"
+    [class.usuario--plegado]="plegada"
+    [matMenuTriggerFor]="menuUsuario"
+    (menuOpened)="igualarAncho()"
+    [attr.aria-label]="'APP.MENU_USUARIO' | translate"
+    [matTooltip]="plegada ? u.nombreCompleto : ''"
+    matTooltipPosition="right"
+  >
+    <!-- El avatar se genera del nombre, en el navegador, salvo que la persona
+         haya subido una foto en «Mi cuenta» (066): entonces va la foto.
+         `always` porque es uno solo: respira y parpadea sin que haya que
+         pasarle el cursor. -->
+    <app-avatar [nombre]="u.nombreCompleto" [foto]="u.foto" [tamano]="34" animar="always" [mirada]="true" />
+    <span class="usuario__identidad">
+      <span class="usuario__nombre">{{ u.nombreCompleto }}</span>
+      <span class="usuario__rol">{{ etiquetaRol() }}</span>
+    </span>
+    <app-icono class="usuario__mas" nombre="adelante" [tamanoIcono]="14" />
+  </button>
+
+  <mat-menu #menuUsuario="matMenu" class="menu-usuario-panel" yPosition="above" [xPosition]="'after'">
+    <!-- El encabezado es la entrada a «Mi cuenta» (/panel/ajustes): es donde
+         la persona se ve a sí misma, así que es donde se espera tocar para
+         cambiar sus datos o su foto. Va como opción del menú (teclado, foco
+         y cierre al elegir) y con «Ver mi cuenta» para que se lea clicable. -->
+    <a mat-menu-item routerLink="/panel/ajustes" class="usuario__mi-cuenta" data-mi-cuenta>
+      <span class="usuario__menu-encabezado">
+        <!-- Aquí va más grande: es donde se confirma con qué cuenta se está
+             trabajando antes de cerrar sesión. A este tamaño los ojos siguen
+             al cursor, que es lo que le da vida; a 34 px no se apreciaría. -->
+        <app-avatar [nombre]="u.nombreCompleto" [foto]="u.foto" [tamano]="44" animar="always" [mirada]="true" />
+        <span class="usuario__menu-datos">
+          <span class="usuario__menu-nombre">{{ u.nombreCompleto }}</span>
+          <span class="usuario__menu-email">{{ u.email }}</span>
+          <span class="usuario__menu-ver">Ver mi cuenta</span>
+        </span>
+        <app-icono class="usuario__menu-flecha" nombre="adelante" [tamanoIcono]="16" />
+      </span>
+    </a>
+    <button mat-menu-item class="usuario__salir" (click)="salir()">
+      <span class="usuario__menu-item">
+        <app-icono nombre="salir" [tamanoIcono]="18" />
+        {{ 'APP.SALIR' | translate }}
+      </span>
+    </button>
+  </mat-menu>
+}

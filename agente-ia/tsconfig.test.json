@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@electric-sql/pglite/contrib/unaccent": [
+        "node_modules/@electric-sql/pglite/dist/contrib/unaccent.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "evaluacion/**/*.ts",
+    "../contratos/src/**/*.ts"
+  ]
+}

@@ -1,0 +1,195 @@
+:host {
+  display: block;
+}
+
+.cabeceras {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--crm-e2);
+  margin-bottom: var(--crm-e1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-texto-tenue);
+  text-align: center;
+}
+
+.rejilla {
+  display: grid;
+  // con 9rem la semana pedía 1.056 px y en 1280 px el sábado quedaba
+  // cortado contra el borde y el domingo fuera de la vista; con 7,5rem caben
+  // los siete días desde 1280 px. En el celular sigue desplazándose de lado.
+  grid-template-columns: repeat(7, minmax(7.5rem, 1fr));
+  gap: var(--crm-e2);
+  overflow-x: auto;
+}
+
+.rejilla--mes {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.dia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e2);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.dia--hoy {
+  border-color: var(--crm-acento);
+  box-shadow: inset 0 0 0 1px var(--crm-acento);
+}
+
+.dia--cerrado {
+  background-color: var(--crm-superficie-tenue);
+}
+
+.dia__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+}
+
+.dia__titulo {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.dia__etiqueta {
+  padding: 0.0625rem var(--crm-e2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+  border-radius: var(--crm-radio-pildora);
+}
+
+.dia__etiqueta--festivo {
+  color: var(--crm-info);
+  background-color: var(--crm-info-fondo);
+}
+
+.dia__accion {
+  margin-left: auto;
+  padding: 0.125rem var(--crm-e2);
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--crm-acento-fuerte);
+  background: none;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-s);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+}
+
+.dia__accion--quitar {
+  color: var(--crm-error);
+}
+
+.dia__vacio {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+.franjas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rejilla--mes .franjas {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.franja {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+  width: 100%;
+  padding: 0.25rem var(--crm-e2);
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-exito-fondo);
+  border: 1px solid transparent;
+  border-left: 0; /* Aura: sin franja lateral de color */
+  border-radius: var(--crm-radio-s);
+  cursor: pointer;
+  transition: background-color var(--crm-transicion);
+
+  &:hover:not(:disabled) {
+    filter: brightness(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.rejilla--mes .franja {
+  width: auto;
+  padding: 0.0625rem var(--crm-e1);
+  font-size: 0.6875rem;
+}
+
+.franja--llena {
+  background-color: var(--crm-aviso-fondo);
+  border-left-color: var(--crm-aviso);
+}
+
+.franja--bloqueada {
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-neutro-fondo);
+  border-left-color: var(--crm-texto-tenue);
+
+  .franja__hora {
+    text-decoration: line-through;
+  }
+}
+
+.franja--margen {
+  background-color: var(--crm-info-fondo);
+  border-left-color: var(--crm-info);
+}
+
+.franja--cerrada,
+.franja--pasada {
+  color: var(--crm-texto-tenue);
+  background-color: transparent;
+  border-color: var(--crm-borde-suave);
+  border-left-color: var(--crm-borde);
+}
+
+.franja__hora {
+  font-weight: 600;
+}
+
+.franja__cupo {
+  color: var(--crm-texto-suave);
+}

@@ -1,0 +1,80 @@
+<app-fila-conector
+  clave="whatsapp-quien"
+  titulo="Quién puede conectar números"
+  [estado]="null"
+  [resumen]="resumen()"
+  [uso]="uso()"
+  [pasos]="PASOS"
+  [configurable]="personas().length > 0"
+  textoAbrir="Ver todas"
+  [(abierta)]="abierta"
+>
+  <app-icono logo nombre="usuarios" [tamanoIcono]="22" />
+
+  @if (personas().length) {
+    <div class="qc-caras" data-prueba="qc-caras" [attr.aria-label]="resumen()">
+      @for (p of caras(); track $index) {
+        <span class="qc-cara" [attr.title]="p.nombre"><app-avatar [nombre]="p.nombre" [tamano]="32" animar="hover" /></span>
+      }
+      @if (mas()) {
+        <span class="qc-mas" data-prueba="qc-mas">+{{ mas() }}</span>
+      }
+    </div>
+  }
+
+  <div panel class="qc-panel">
+    <div class="qc-barra">
+      <div class="campo qc-buscar">
+        <label class="campo__etiqueta" for="qc-buscar">Buscar</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="buscar" [tamanoIcono]="16" />
+          <input id="qc-buscar" class="campo__control" type="search" placeholder="Nombre o rol" autocomplete="off" data-prueba="qc-buscar" [value]="busqueda()" (input)="buscar($event)" />
+        </div>
+      </div>
+      <a matButton="outlined" routerLink="/panel/usuarios" data-prueba="qc-dar-permiso">Dar el permiso a otra persona</a>
+    </div>
+
+    @if (filtradas().length) {
+      <table class="qc-tabla" data-prueba="qc-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Persona</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Chatwoot</th>
+            <th scope="col"><span class="qc-oculto">Acción</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of enPantalla(); track $index) {
+            <tr data-prueba="qc-persona" [attr.data-chatwoot]="p.chatwoot">
+              <td class="qc-nombre">
+                <app-avatar [nombre]="p.nombre" [tamano]="28" animar="hover" />
+                <span>{{ p.nombre }}</span>
+              </td>
+              <td data-titulo="Rol">{{ p.rol }}</td>
+              <td data-titulo="Chatwoot">
+                <span class="crm-badge" [class.crm-badge--exito]="p.chatwoot === 'vinculada'" [class.crm-badge--aviso]="p.chatwoot === 'sin_vincular'">{{ TEXTO[p.chatwoot] }}</span>
+              </td>
+              <td class="qc-accion">
+                @if (p.chatwoot === 'sin_vincular') {
+                  <a class="qc-enlace" [routerLink]="rutaVincular" [queryParams]="consultaVincular" data-prueba="qc-vincular">Vincular</a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (enPantalla().length < filtradas().length) {
+        <button matButton type="button" class="qc-ver-mas" data-prueba="qc-ver-mas" (click)="verMas()">Ver más ({{ filtradas().length - enPantalla().length }})</button>
+      }
+    } @else {
+      <p class="qc-vacio" data-prueba="qc-vacio">Nadie coincide con «{{ busqueda() }}».</p>
+    }
+
+    @if (quien().respaldo) {
+      <p class="qc-nota" data-prueba="qc-respaldo">
+        Además, {{ quien().respaldo }} {{ quien().respaldo === 1 ? 'administrador' : 'administradores' }} de Chatwoot sin vincular también pueden conectar números allí.
+      </p>
+    }
+  </div>
+</app-fila-conector>

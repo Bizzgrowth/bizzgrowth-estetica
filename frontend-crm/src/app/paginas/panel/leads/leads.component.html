@@ -1,0 +1,605 @@
+<app-cabecera-pagina
+  [titulo]="'PANEL.LEADS' | translate"
+  [descripcion]="'LEADS.DESCRIPCION' | translate"
+  diferencia="La temperatura (frío, tibio, caliente) dice qué tan interesada está la persona; la etapa del pipeline, en qué paso del trabajo va (es la misma de «Pipeline»); y el estado (Nuevo, En atención…), si ya es cliente o se perdió."
+  [enlaces]="[{ texto: 'Ir a «Pipeline»', ruta: '/panel/pipeline-asesoras' }]"
+>
+  @if (puedeCrear) {
+    <button matButton="filled" type="button" (click)="crear()">
+      <span class="boton"><app-icono nombre="mas" [tamanoIcono]="18" />{{ 'LEADS.NUEVO' | translate }}</span>
+    </button>
+  }
+</app-cabecera-pagina>
+
+<!-- Todo el contenido mide su ancho (container query): el sidebar plegado o
+     abierto cambia el espacio útil más que el tamaño de la ventana. -->
+<div class="leads">
+  <!-- Vistas: enlaces con `?vista=`, así cada vista tiene su
+       dirección y el botón «Atrás» vuelve a la anterior. La activa lleva
+       aria-current. -->
+  <nav class="vistas" aria-label="Vistas de leads" data-vistas>
+    <ul class="vistas__lista">
+      @for (opcion of vistas; track opcion.valor) {
+        <li>
+          <a
+            class="vista"
+            routerLink="/panel/leads"
+            [queryParams]="{ vista: opcion.valor === 'lista' ? null : opcion.valor }"
+            [class.vista--activa]="vista() === opcion.valor"
+            [attr.aria-current]="vista() === opcion.valor ? 'page' : null"
+            [attr.data-vista]="opcion.valor"
+          >
+            <app-icono [nombre]="opcion.icono" [tamanoIcono]="18" />
+            <span>{{ opcion.texto }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <!-- Filtros (pedido): los de arriba salen de lo que el CRM
+       guarda de cada lead y funcionan siempre; los de la conversación solo se
+       ven si la sincronización con Chatwoot está activa y hay conversaciones.
+       Las opciones salen de la lista, no de una lista fija. Un campo con valor
+       lleva `campo--activo` para distinguirlo. Buscar y canal valen también
+       para la vista por temperatura; la de tiempo de respuesta tiene los suyos. -->
+  @if (vista() !== 'respuesta') {
+  <section class="filtros" [class.filtros--abiertos]="filtrosAbiertos()" aria-label="Filtros de leads">
+    <!-- Celular: el buscador y «Filtrar»; los demás filtros se abren con el botón (en pantallas anchas siempre se ven). -->
+    <button
+      type="button"
+      class="filtros__plegar"
+      aria-controls="leads-filtros-plegables"
+      [attr.aria-expanded]="filtrosAbiertos()"
+      (click)="filtrosAbiertos.set(!filtrosAbiertos())"
+      data-plegar-filtros
+    >
+      <app-icono nombre="filtro" [tamanoIcono]="18" />
+      <span>{{ filtrosAbiertos() ? 'Ocultar filtros' : 'Filtrar' }}@if (filtrosActivos() > 0) { ({{ filtrosActivos() }})}</span>
+    </button>
+    <div class="filtros__campos crm-form-rejilla" id="leads-filtros-plegables">
+      <div class="campo campo--buscar" [class.campo--activo]="busqueda()">
+        <label class="campo__etiqueta" for="leads-buscar">Buscar</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="buscar" [tamanoIcono]="18" />
+          <input
+            id="leads-buscar"
+            class="campo__control"
+            type="search"
+            [placeholder]="ayudaBusqueda()"
+            autocomplete="off"
+            data-buscar
+            [ngModel]="busqueda()"
+            (ngModelChange)="buscar($event)"
+          />
+        </div>
+      </div>
+
+      @if (vista() === 'lista') {
+      @if (campanas().length > 0 || filtroCampana()) {
+        <div class="campo" [class.campo--activo]="filtroCampana()">
+          <label class="campo__etiqueta" for="leads-campana">Campaña</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+            <app-selector
+              id="leads-campana"
+              class="campo__control campo__control--select"
+              data-filtro-campana
+              [ngModel]="filtroCampana()"
+              (ngModelChange)="filtroCampana.set($event)"
+            >
+              <app-opcion value="">Todas</app-opcion>
+              @for (c of campanas(); track c) {
+                <app-opcion [value]="c">{{ campana(c) }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+      }
+
+      <div class="campo" [class.campo--activo]="filtroLlegada() !== 'todos'">
+        <label class="campo__etiqueta" for="leads-llegada">Llegó</label>
+        <div class="campo__caja">
+          <app-icono class="campo__icono" nombre="reloj" [tamanoIcono]="18" />
+          <app-selector
+            id="leads-llegada"
+            class="campo__control campo__control--select"
+            data-filtro-llegada
+            [ngModel]="filtroLlegada()"
+            (ngModelChange)="elegirLlegada($event)"
+          >
+            @for (l of llegadas; track l.valor) {
+              <app-opcion [value]="l.valor">{{ l.rotulo }}</app-opcion>
+            }
+          </app-selector>
+        </div>
+      </div>
+
+      <!-- Etapa del pipeline: las que tienen los leads de la
+           lista; con más de un pipeline, agrupadas. -->
+      @if (gruposEtapas().length > 0) {
+        <div class="campo" [class.campo--activo]="filtroEtapa()">
+          <label class="campo__etiqueta" for="leads-etapa">Etapa del pipeline</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="pipeline" [tamanoIcono]="18" />
+            <app-selector
+              id="leads-etapa"
+              class="campo__control campo__control--select"
+              data-filtro-etapa
+              [ngModel]="filtroEtapa()"
+              (ngModelChange)="filtroEtapa.set($event)"
+            >
+              <app-opcion value="">Todas</app-opcion>
+              @if (gruposEtapas().length === 1) {
+                @for (etapa of gruposEtapas()[0]!.etapas; track etapa.id) {
+                  <app-opcion [value]="etapa.id">{{ etapa.nombre }}</app-opcion>
+                }
+              } @else {
+                @for (grupo of gruposEtapas(); track grupo.id) {
+                  <app-grupo-opciones [label]="grupo.nombre">
+                    @for (etapa of grupo.etapas; track etapa.id) {
+                      <app-opcion [value]="etapa.id">{{ etapa.nombre }}</app-opcion>
+                    }
+                  </app-grupo-opciones>
+                }
+              }
+            </app-selector>
+          </div>
+        </div>
+      }
+
+      @if (hayConversaciones()) {
+        <!-- por qué línea de WhatsApp escribió (las que tienen leads). -->
+        @if (lineas().length > 1 || filtroLinea()) {
+          <div class="campo" [class.campo--activo]="filtroLinea()">
+            <label class="campo__etiqueta" for="leads-linea">Línea</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="telefono" [tamanoIcono]="18" />
+              <app-selector
+                id="leads-linea"
+                class="campo__control campo__control--select"
+                data-filtro-linea
+                [ngModel]="filtroLinea()"
+                (ngModelChange)="filtroLinea.set($event)"
+              >
+                <app-opcion value="">Todas</app-opcion>
+                @for (l of lineas(); track l.id) {
+                  <app-opcion [value]="'' + l.id">{{ l.nombre }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        }
+
+        @if (tratamientos().length > 0) {
+          <div class="campo" [class.campo--activo]="filtroTratamiento()">
+            <label class="campo__etiqueta" for="leads-tratamiento">Servicio</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+              <app-selector
+                id="leads-tratamiento"
+                class="campo__control campo__control--select"
+                data-filtro-tratamiento
+                [ngModel]="filtroTratamiento()"
+                (ngModelChange)="filtroTratamiento.set($event)"
+              >
+                <app-opcion value="">Todos</app-opcion>
+                @for (t of tratamientos(); track t) {
+                  <app-opcion [value]="t">{{ tratamiento(t) }}</app-opcion>
+                }
+              </app-selector>
+            </div>
+          </div>
+        }
+
+        <div class="campo" [class.campo--activo]="filtroResponde()">
+          <label class="campo__etiqueta" for="leads-responde">Quién responde</label>
+          <div class="campo__caja">
+            <app-icono class="campo__icono" nombre="persona" [tamanoIcono]="18" />
+            <app-selector
+              id="leads-responde"
+              class="campo__control campo__control--select"
+              data-filtro-responde
+              [ngModel]="filtroResponde()"
+              (ngModelChange)="filtroResponde.set($event)"
+            >
+              <app-opcion value="">Cualquiera</app-opcion>
+              @for (q of quienes; track q) {
+                <app-opcion [value]="q">{{ etiquetaResponde[q] }}</app-opcion>
+              }
+            </app-selector>
+          </div>
+        </div>
+      }
+      }
+    </div>
+
+    <!-- Una sola fila: los estados a la izquierda y, a la
+         derecha, «Quitar filtros» y el canal. El canal queda pegado al borde
+         derecho: al aparecer «Quitar filtros» crece hacia la izquierda y los
+         botones del canal no se mueven. En pantallas estrechas el grupo de la
+         derecha baja a su propia línea. -->
+    <div class="filtros__fila">
+      <!-- Filtro por estado: contadores visibles para saber qué falta atender.
+           Son botones de alternar (aria-pressed): filtran la lista de abajo,
+           no cambian de panel como unas pestañas. Solo en la lista. -->
+      @if (vista() === 'lista') {
+      <div class="estados" role="group" aria-label="Estado del lead">
+        @for (opcion of filtros; track opcion.valor) {
+          <button
+            type="button"
+            class="estado"
+            [class.estado--activo]="filtro() === opcion.valor"
+            [attr.aria-pressed]="filtro() === opcion.valor"
+            [attr.data-filtro-estado]="opcion.valor"
+            (click)="filtro.set(opcion.valor)"
+          >
+            {{ opcion.clave | translate }}
+            <span class="estado__conteo crm-cifra">{{ contar(opcion.valor) }}</span>
+          </button>
+        }
+      </div>
+      }
+
+      <div class="filtros__derecha">
+        @if (vista() === 'lista' ? hayFiltros() : hayFiltrosComunes()) {
+          <button matButton type="button" class="filtros__limpiar" data-quitar-filtros (click)="limpiarFiltros()">
+            <span class="boton"><app-icono nombre="cerrar" [tamanoIcono]="16" />Quitar filtros</span>
+          </button>
+        }
+
+        <!-- Canal: botones de alternar con el logo; solo los canales que hay en la lista. -->
+        @if (canales().length > 1 || filtroCanal()) {
+          <div class="canales" role="group" aria-labelledby="leads-canal-rotulo">
+            <span class="canales__rotulo" id="leads-canal-rotulo">Canal</span>
+            @for (canal of canales(); track canal) {
+              <button
+                type="button"
+                class="estado canal"
+                [class.estado--activo]="filtroCanal() === canal"
+                [attr.aria-pressed]="filtroCanal() === canal"
+                [attr.data-filtro-canal]="canal"
+                (click)="alternarCanal(canal)"
+              >
+                <app-logo-canal [canal]="canal" [tamano]="20" [mosaico]="false" aria-hidden="true" />
+                {{ etiquetaCanal(canal) }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+  }
+
+  @if (vista() === 'temperatura') {
+    <app-vista-temperatura [busqueda]="busqueda()" [canal]="filtroCanal()" (abrir)="abrirTarjeta($event)" />
+  } @else if (vista() === 'respuesta') {
+    <app-vista-respuesta />
+  } @else {
+  @if (sincronizacion(); as s) {
+    @if (!s.configurado) {
+      <p class="aviso-whatsapp">
+        <app-icono nombre="informacion" [tamanoIcono]="16" />
+        WhatsApp no está conectado a este CRM: ves los leads sin sus conversaciones.
+      </p>
+    } @else if (s.error) {
+      <p class="aviso-whatsapp aviso-whatsapp--error">
+        <app-icono nombre="alerta" [tamanoIcono]="16" />
+        Chatwoot no responde: las conversaciones que ves son de {{ hace(s.ultimaSincronizacion) }}.
+      </p>
+    }
+  }
+
+  <section #lista class="resultado" aria-label="Lista de leads" [attr.aria-busy]="cargando()">
+    @if (cargando()) {
+      <!-- Primera vez: el logo del negocio. Al volver, la lista sale de la caché al instante. -->
+      <app-cargando-marca texto="Cargando los leads…" />
+    } @else if (fallo()) {
+      <div class="crm-tarjeta resultado__vacio">
+        <app-estado-vacio
+          icono="error"
+          variante="error"
+          [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+          [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+          [textoAccion]="'APP.REINTENTAR' | translate"
+          (accion)="recursoLeads.recargar()"
+        />
+      </div>
+    } @else if (cuentaVacia()) {
+      <div class="crm-tarjeta resultado__vacio">
+        <app-estado-vacio
+          icono="leads"
+          [titulo]="'LEADS.VACIO_TITULO' | translate"
+          [descripcion]="'LEADS.VACIO_TEXTO' | translate"
+          [textoAccion]="puedeCrear ? ('LEADS.VACIO_ACCION' | translate) : ''"
+          (accion)="crear()"
+        />
+      </div>
+    } @else if (total() === 0 && hayFiltros()) {
+      <div class="crm-tarjeta resultado__vacio">
+        <app-estado-vacio
+          icono="sin-resultados"
+          titulo="Ningún lead coincide con los filtros"
+          descripcion="Cambia la búsqueda o quita los filtros para ver el resto."
+          textoAccion="Quitar filtros"
+          (accion)="limpiarFiltros()"
+        />
+      </div>
+    } @else if (total() === 0) {
+      <div class="crm-tarjeta resultado__vacio">
+        <app-estado-vacio
+          icono="leads"
+          [titulo]="'LEADS.SIN_ESTADO_TITULO' | translate"
+          [descripcion]="'LEADS.SIN_ESTADO_TEXTO' | translate"
+        />
+      </div>
+    } @else {
+      <ul class="tarjetas" appAparecer>
+        @for (lead of enPagina(); track lead.id) {
+          <li>
+            <!-- Clic en cualquier parte abre la ficha; con teclado, el botón «Ver ficha». -->
+            <article
+              class="tarjeta crm-tarjeta"
+              data-tarjeta-lead
+              [attr.aria-labelledby]="'lead-' + lead.id"
+              (click)="alPulsarTarjeta(lead)"
+            >
+              <header class="tarjeta__cabecera">
+                <app-logo-canal [canal]="lead.canal" [tamano]="36" />
+                <div class="tarjeta__quien">
+                  <h2 class="tarjeta__nombre" [id]="'lead-' + lead.id" [attr.title]="lead.nombre">{{ lead.nombre }}</h2>
+                  <!-- sin celular (Instagram, Facebook) el CRM guarda la identidad
+                       interna `chatwoot:<id>`; aquí se dice «Sin celular», nunca esa llave. -->
+                  <p class="tarjeta__telefono crm-cifra" [class.tarjeta__telefono--sin]="sinCelular(lead.telefono)" data-telefono>
+                    <app-icono nombre="telefono" [tamanoIcono]="14" />
+                    <span class="visualmente-oculto">{{ 'COMUN.CELULAR' | translate }}:</span>
+                    {{ telefono(lead.telefono) }}
+                  </p>
+                  <!-- por qué línea de WhatsApp escribió. -->
+                  <app-lineas-whatsapp class="tarjeta__lineas" [lineas]="lead.conversacion?.lineas" />
+                </div>
+                <app-badge-estado [estado]="lead.estado" [etiqueta]="etiquetaEstado(lead.estado)" />
+              </header>
+
+              <!-- «Etapa» es la del pipeline, con el color de la
+                   etapa en un punto: el texto va en el color normal y se lee
+                   con cualquier color que elija quien administra. -->
+              <ng-template #etapaDelLead>
+                <!-- Sin etapa (el lead no está en ningún pipeline) no se pinta: «Etapa —» en todas las tarjetas no
+                     decía nada. -->
+                @if (lead.pipeline; as p) {
+                  <div class="dato">
+                    <!-- La etapa del pipeline, no el estado del lead (el globo «Nuevo», «En atención»… de arriba). -->
+                    <dt class="dato__rotulo">Etapa del pipeline</dt>
+                    <dd class="dato__valor" data-etapa [attr.title]="p.pipelineNombre + ' · ' + p.etapaNombre">
+                      <span class="etapa" [style.--color-etapa]="p.color">
+                        <span class="etapa__punto" aria-hidden="true"></span>{{ p.etapaNombre }}
+                      </span>
+                      <!-- Por qué sigue en una etapa de «faltan datos» aunque ya los dio: la etapa avanza cuando el
+                           equipo confirma el cupo. -->
+                      @if (lead.cupoApartado) {
+                        <span class="etapa__cupo" data-cupo-apartado>Cupo apartado por la IA, falta confirmar</span>
+                      }
+                    </dd>
+                  </div>
+                }
+              </ng-template>
+
+              @if (lead.conversacion; as c) {
+                <dl class="tarjeta__datos">
+                  <ng-container [ngTemplateOutlet]="etapaDelLead" />
+                  <div class="dato">
+                    <dt class="dato__rotulo">Servicio</dt>
+                    <dd class="dato__valor" data-tratamiento [attr.title]="c.tratamiento ? tratamiento(c.tratamiento) : null">
+                      {{ c.tratamiento ? tratamiento(c.tratamiento) : '—' }}
+                    </dd>
+                  </div>
+                  <div class="dato">
+                    <dt class="dato__rotulo">Responde</dt>
+                    <dd class="dato__valor" data-responde>
+                      <span [class]="'responde responde--' + c.responde">{{ etiquetaResponde[c.responde] }}</span>
+                      <!-- quién del equipo escribió en la conversación de WhatsApp.
+                           No es la asesora a cargo del lead (el botón del pie, `asignadoA`):
+                           una asesora puede contestar un lead que no tiene asignado. -->
+                      @if (c.asesoras.length > 0) {
+                        <span
+                          class="responde__quien"
+                          data-escribio
+                          [attr.title]="'Del equipo escribió en WhatsApp: ' + c.asesoras.join(', ')"
+                        >{{ c.asesoras.length === 1 ? 'Escribió' : 'Escribieron' }}: {{ c.asesoras.join(', ') }}</span>
+                      }
+                    </dd>
+                  </div>
+                  <div class="dato">
+                    <dt class="dato__rotulo">Última actividad</dt>
+                    <dd class="dato__valor crm-cifra" data-actividad>
+                      @if (c.ultimaActividad) {
+                        <time [attr.datetime]="c.ultimaActividad">{{ hace(c.ultimaActividad) }}</time>
+                      } @else {
+                        —
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              } @else {
+                <!-- Sin conversación (en local no hay Chatwoot): lo que el CRM
+                     ya sabe del lead —qué escribió, de dónde llegó y cuándo—.
+                     La falta de conversación queda como nota discreta al final. -->
+                <div class="tarjeta__crm">
+                  @if (lead.notas) {
+                    <p class="tarjeta__notas" data-notas [attr.title]="lead.notas">{{ lead.notas }}</p>
+                  } @else {
+                    <p class="tarjeta__notas tarjeta__notas--vacia" data-notas>{{ 'LEADS.SIN_NOTAS' | translate }}</p>
+                  }
+                  <dl class="tarjeta__datos tarjeta__datos--crm">
+                    <div class="dato">
+                      <dt class="dato__rotulo">{{ 'COMUN.ORIGEN' | translate }}</dt>
+                      <dd class="dato__valor" data-origen [attr.title]="origenTarjeta(lead)">{{ origenTarjeta(lead) }}</dd>
+                      @if (lead.utmCampana) {
+                        <dd class="dato__secundario" data-campana [attr.title]="campana(lead.utmCampana)">
+                          Campaña: {{ campana(lead.utmCampana) }}
+                        </dd>
+                      }
+                    </div>
+                    <div class="dato">
+                      <dt class="dato__rotulo">Llegó</dt>
+                      <dd class="dato__valor crm-cifra" data-llego>
+                        <time [attr.datetime]="lead.creadoEn">{{ hace(lead.creadoEn) }}</time>
+                      </dd>
+                    </div>
+                    <ng-container [ngTemplateOutlet]="etapaDelLead" />
+                  </dl>
+                  <p class="tarjeta__sin-conversacion" data-sin-conversacion>
+                    <app-icono nombre="conversaciones" [tamanoIcono]="14" />
+                    Sin conversación registrada
+                  </p>
+                </div>
+              }
+
+              <!-- la asesora a cargo (`asignadoA`), dicha como tal: «A cargo: Lina» o
+                   «Sin asesora a cargo». En una tarjeta angosta se queda en «Lina» o «Sin
+                   asesora» (el tooltip lo dice entero). -->
+              <ng-template #aCargo let-lead>
+                <span class="tarjeta__asesora-texto">@if (lead.asignadoA) {<span class="tarjeta__asesora-extra">A cargo: </span>{{ lead.asignadoA.nombre }}} @else {Sin asesora<span class="tarjeta__asesora-extra"> a cargo</span>}</span>
+              </ng-template>
+              <!-- el pie se acomoda al ancho de la TARJETA (container query
+                   `tarjeta-lead`), no al de la ventana: en una tarjeta angosta va en
+                   dos filas («Ver ficha» y la asesora; «Convertir» a lo ancho y la
+                   papelera) y en una ancha, en una. La asesora cede con «…». -->
+              <footer class="tarjeta__acciones">
+                <button matButton type="button" class="tarjeta__ver" data-accion="ver-ficha" (click)="verFicha(lead, $event)">
+                  <span class="boton">
+                    <span>Ver ficha<span class="visualmente-oculto"> de {{ lead.nombre }}</span></span>
+                    <app-icono nombre="adelante" [tamanoIcono]="16" />
+                  </span>
+                </button>
+                <!-- la asesora a cargo del lead en el CRM (`asignadoA`); con permiso, se cambia aquí mismo. -->
+                @if (puedeAsignar && lead.estado !== 'convertido') {
+                  <button
+                    matButton
+                    type="button"
+                    class="tarjeta__asesora"
+                    data-accion="asignar"
+                    [matTooltip]="lead.asignadoA ? 'Asesora a cargo del lead en el CRM. Pulsa para cambiarla.' : 'Nadie tiene este lead a cargo en el CRM. Pulsa para asignar una asesora.'"
+                    (click)="asignar(lead, $event)"
+                  >
+                    <span class="boton tarjeta__asesora-boton">
+                      <app-icono nombre="persona" [tamanoIcono]="16" />
+                      <ng-container [ngTemplateOutlet]="aCargo" [ngTemplateOutletContext]="{ $implicit: lead }" />
+                      <span class="visualmente-oculto"> (asesora de {{ lead.nombre }}; cambiar)</span>
+                    </span>
+                  </button>
+                } @else if (lead.asignadoA) {
+                  <span class="tarjeta__asesora" data-asesora [attr.title]="'Asesora a cargo del lead en el CRM: ' + lead.asignadoA.nombre">
+                    <ng-container [ngTemplateOutlet]="aCargo" [ngTemplateOutletContext]="{ $implicit: lead }" />
+                  </span>
+                }
+                @if (lead.estado === 'convertido' && lead.clienteId && puedeVerClientes) {
+                  <!-- Ya es cliente: el paso siguiente es su ficha. -->
+                  <a
+                    matButton="outlined"
+                    class="tarjeta__convertir"
+                    data-accion="ver-cliente"
+                    routerLink="/panel/clientes"
+                    [queryParams]="{ ficha: lead.clienteId }"
+                    (click)="$event.stopPropagation()"
+                  >
+                    Ver cliente<span class="visualmente-oculto"> {{ lead.nombre }}</span>
+                  </a>
+                }
+                @if (puedeConvertir && lead.estado !== 'convertido') {
+                  <button
+                    matButton="outlined"
+                    type="button"
+                    class="tarjeta__convertir"
+                    data-accion="convertir"
+                    [matTooltip]="'LEADS.CONVERTIR_TOOLTIP' | translate"
+                    (click)="convertir(lead, $event)"
+                  >
+                    {{ 'LEADS.CONVERTIR' | translate }}<span class="visualmente-oculto"> a {{ lead.nombre }} en cliente</span>
+                  </button>
+                }
+                @if (puedeEliminar) {
+                  <button
+                    matIconButton
+                    type="button"
+                    class="tarjeta__eliminar"
+                    data-accion="eliminar"
+                    [attr.aria-label]="('APP.ELIMINAR' | translate) + ' ' + lead.nombre"
+                    [matTooltip]="'LEADS.ELIMINAR_TITULO' | translate"
+                    (click)="eliminar(lead, $event)"
+                  >
+                    <app-icono nombre="eliminar" [tamanoIcono]="18" />
+                  </button>
+                }
+              </footer>
+            </article>
+          </li>
+        }
+      </ul>
+
+      <nav class="paginado" aria-label="Páginas de leads">
+        <!-- Se anuncia al cambiar de página o de filtro: quien usa lector de
+             pantalla sabe dónde quedó sin tener que recorrer la lista. -->
+        <p class="paginado__rango crm-cifra" aria-live="polite" data-rango>
+          {{ rango().desde }}–{{ rango().hasta }} de {{ rango().total }}
+          @if (totalPaginas() > 1) {
+            <span class="visualmente-oculto">· página {{ paginaActual() }} de {{ totalPaginas() }}</span>
+          }
+        </p>
+
+        @if (totalPaginas() > 1) {
+          <!-- aria-disabled y no disabled: un botón deshabilitado pierde el foco
+               y quien pasa páginas con el teclado se quedaría sin saber dónde está. -->
+          <ul class="paginado__botones">
+            <li>
+              <button
+                type="button"
+                class="pagina pagina--flecha"
+                data-pagina-anterior
+                [attr.aria-disabled]="paginaActual() === 1"
+                (click)="irAPagina(paginaActual() - 1)"
+              >
+                <app-icono nombre="atras" [tamanoIcono]="16" />
+                <span class="pagina__texto">Anterior</span>
+              </button>
+            </li>
+            @for (n of paginasVisibles(); track $index) {
+              <li>
+                @if (n === null) {
+                  <span class="pagina pagina--hueco" aria-hidden="true">…</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="pagina crm-cifra"
+                    [class.pagina--actual]="n === paginaActual()"
+                    [attr.aria-current]="n === paginaActual() ? 'page' : null"
+                    [attr.aria-label]="'Página ' + n"
+                    [attr.data-pagina]="n"
+                    (click)="irAPagina(n)"
+                  >
+                    {{ n }}
+                  </button>
+                }
+              </li>
+            }
+            <li>
+              <button
+                type="button"
+                class="pagina pagina--flecha"
+                data-pagina-siguiente
+                [attr.aria-disabled]="paginaActual() === totalPaginas()"
+                (click)="irAPagina(paginaActual() + 1)"
+              >
+                <span class="pagina__texto">Siguiente</span>
+                <app-icono nombre="adelante" [tamanoIcono]="16" />
+              </button>
+            </li>
+          </ul>
+        }
+      </nav>
+    }
+  </section>
+  }
+</div>

@@ -1,0 +1,46 @@
+<h2 mat-dialog-title class="titulo">Etapas excluidas · {{ datos.nombre }}</h2>
+
+<mat-dialog-content>
+  <p class="aviso">
+    <app-icono nombre="informacion" [tamanoIcono]="18" />
+    Quien está en una etapa marcada no recibe esta campaña. Por defecto se excluyen las etapas de compra y de
+    asesoría. Si la campaña ya estaba preparada, al cambiar las etapas vuelve a borrador.
+  </p>
+  <p class="nota" data-prueba="origen">{{ propia() ? 'Esta campaña usa sus propias etapas.' : 'Esta campaña usa las etapas por defecto.' }}</p>
+
+  @if (cargando()) {
+    <p class="nota" aria-busy="true">Cargando etapas…</p>
+  } @else {
+    @for (grupo of porPipeline(); track grupo.id) {
+      <fieldset class="grupo">
+        <legend>{{ grupo.nombre }}</legend>
+        @for (e of grupo.etapas; track e.id) {
+          <label class="opcion">
+            <input
+              type="checkbox"
+              [attr.data-prueba]="'etapa-' + e.id"
+              [disabled]="!datos.editable"
+              [checked]="elegidas().includes(e.id)"
+              (change)="alternar(e.id)"
+            />
+            {{ e.nombre }}
+            @if (e.porDefecto) { <span class="dato">(por defecto)</span> }
+            @if (e.provisional) { <span class="provisional">provisional</span> }
+          </label>
+        }
+      </fieldset>
+    } @empty {
+      <p class="nota">Este negocio no tiene pipelines de asesoras: créalos en «Pipeline».</p>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">{{ datos.editable ? 'Cancelar' : 'Cerrar' }}</button>
+  @if (datos.editable) {
+    <button matButton type="button" [disabled]="guardando()" (click)="porDefecto()">Volver a las de por defecto</button>
+    <button matButton="filled" type="button" data-prueba="guardar-etapas" [disabled]="guardando() || cargando()" (click)="guardar()">
+      Guardar
+    </button>
+  }
+</mat-dialog-actions>

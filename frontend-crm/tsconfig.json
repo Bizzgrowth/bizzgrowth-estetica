@@ -1,0 +1,46 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@bizzgrowth-crm/contratos": ["../contratos/src/index.ts"]
+    },
+    // El modelo compartido vive fuera de frontend-crm/, así que la raíz del
+    // programa es el repositorio: sin esto TypeScript infiere src/ y rechaza
+    // los archivos de contratos/ por quedar fuera de rootDir.
+    "rootDir": "..",
+    "outDir": "./dist/out-tsc",
+    "strict": true,
+    "noImplicitOverride": true,
+    // Desactivada al conectar el panel con "@bizzgrowth-crm/contratos": el paquete
+    // compartido se compila también aquí (es fuente .ts, no un .d.ts que
+    // skipLibCheck saltaría) y sus validadores leen cuerpos desconocidos con
+    // notación de punto, lo que dispara TS4111 en código que el panel no
+    // mantiene. Es una regla de estilo de acceso, no de seguridad de tipos:
+    // strict y el resto de comprobaciones siguen activas.
+    "noPropertyAccessFromIndexSignature": false,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitAny": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "experimentalDecorators": true,
+    "moduleResolution": "bundler",
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "ESNext"
+  },
+  "files": ["src/main.ts"],
+  "include": ["src/**/*.ts"],
+  // Las pruebas se compilan con tsconfig.spec.json, que es el que declara los
+  // tipos de Jasmine. Sin esta exclusión, el chequeo de la aplicación las
+  // arrastraría y fallaría por no conocer describe/it/expect.
+  "exclude": ["src/**/*.spec.ts"],
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  }
+}

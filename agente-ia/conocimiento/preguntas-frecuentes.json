@@ -1,0 +1,34 @@
+{
+  "temas": [
+    {
+      "id": "horario",
+      "tema": "Horario de atención",
+      "preguntas": [
+        {
+          "pregunta": "¿Cuál es el horario de atención?",
+          "variantes": [
+            "¿A qué hora abren?",
+            "¿Qué días atienden?",
+            "horario de atención"
+          ],
+          "respuesta": "Atendemos de lunes a viernes de 9:00 a. m. a 6:00 p. m. y los sábados de 9:00 a. m. a 1:00 p. m."
+        }
+      ]
+    },
+    {
+      "id": "pagos",
+      "tema": "Formas de pago",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué formas de pago aceptan?",
+          "variantes": [
+            "¿Cómo puedo pagar?",
+            "formas de pago",
+            "medios de pago"
+          ],
+          "respuesta": "Aceptamos efectivo y transferencia. El valor del servicio es $ 80.000."
+        }
+      ]
+    }
+  ]
+}

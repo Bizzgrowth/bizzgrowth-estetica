@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# `ruby` para las pruebas en un equipo que no lo tiene instalado: corre el ruby de la imagen oficial
+# (RUBY_PRUEBAS_IMAGEN, ruby:3.4-alpine por defecto) con los mismos argumentos, la misma entrada, el mismo
+# directorio de trabajo y las mismas variables de entorno, y devuelve su código de salida.
+#
+# Lo pone en el PATH `scripts/pruebas/ruby-en-docker.mjs` (los runners de `npm test` del backend y del
+# simulador de Meta) solo si no hay un `ruby` local y la imagen ya está descargada: nunca descarga nada.
+#
+# Monta /tmp (donde las pruebas dejan sus archivos) y la raíz del repositorio en las mismas rutas, y usa la
+# red del equipo (los dobles HTTP de las pruebas escuchan en 127.0.0.1). Corre con el usuario y el grupo de
+# quien lo llama, para que lo que escriba en /tmp sea suyo.
+set -euo pipefail
+
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+IMAGEN="${RUBY_PRUEBAS_IMAGEN:-ruby:3.4-alpine}"
+
+# El docker de verdad: las pruebas ponen delante en el PATH un `docker` falso que a su vez llama a `ruby`.
+DOCKER=""
+for d in /usr/bin/docker /usr/local/bin/docker /snap/bin/docker /opt/homebrew/bin/docker; do
+  if [ -x "$d" ]; then DOCKER="$d"; break; fi
+done
+if [ -z "$DOCKER" ]; then
+  echo "ruby-en-docker: no encuentro el binario de docker" >&2
+  exit 127
+fi
+
+TRABAJO="$PWD"
+case "$TRABAJO" in
+  /tmp|/tmp/*|"$RAIZ"|"$RAIZ"/*) ;;
+  *) TRABAJO=/tmp ;;
+esac
+
+args=(run --rm -i --network host -u "$(id -u):$(id -g)" -v /tmp:/tmp -v "$RAIZ:$RAIZ" -w "$TRABAJO")
+# Las variables de quien llama (sin las del propio equipo: PATH, HOSTNAME…); `-e NOMBRE` toma su valor de aquí,
+# también si tiene saltos de línea.
+while IFS= read -r nombre; do
+  case "$nombre" in
+    PATH | HOSTNAME | PWD | OLDPWD | SHLVL | _ | BASH_FUNC_* | DOCKER_* ) ;;
+    *) args+=(-e "$nombre") ;;
+  esac
+done < <(compgen -e)
+
+exec "$DOCKER" "${args[@]}" "$IMAGEN" ruby "$@"

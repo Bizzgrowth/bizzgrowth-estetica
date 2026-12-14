@@ -1,0 +1,396 @@
+// Editor de reglas: tres pasos («Cuándo», «Y además», «Entonces») y, abajo y siempre a la vista, la frase de la regla
+// con Guardar. Todo en rem y %, sin anchos fijos: a 375 una sola columna; desde 40rem, dos.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+  container-type: inline-size;
+}
+
+.er-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5) 0;
+
+  &__titulo {
+    margin: 0;
+    padding: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--crm-texto-titulo);
+  }
+
+  &__ayuda {
+    margin: var(--crm-e1) 0 0;
+    font-size: 0.875rem;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.er-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding-top: var(--crm-e4);
+}
+
+.er-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background-color: var(--crm-superficie);
+
+  &__titulo {
+    display: flex;
+    align-items: center;
+    gap: var(--crm-e2);
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--crm-texto-titulo);
+  }
+}
+
+.er-paso {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-inverso);
+  background-color: var(--crm-acento);
+  border-radius: var(--crm-radio-pildora);
+}
+
+.er-opcional {
+  font-weight: 400;
+  color: var(--crm-texto-suave);
+}
+
+.er-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+
+  &__ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+.er-plazo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--crm-e2);
+}
+
+.er-lineas > summary,
+.er-prueba > summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  min-height: var(--crm-control-alto);
+  display: flex;
+  align-items: center;
+}
+
+.er-lineas .eq-casillas__lista {
+  margin-top: var(--crm-e2);
+}
+
+.er-filas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.er-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e2);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background-color: var(--crm-superficie-tenue);
+
+  &__valor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--crm-e2);
+    min-width: 0;
+  }
+}
+
+.er-quitar {
+  justify-self: start;
+}
+
+.er-agregar {
+  align-self: flex-start;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--crm-control-alto);
+  white-space: normal;
+  text-align: start;
+}
+
+.er-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: var(--crm-control-alto);
+  padding: var(--crm-e1) var(--crm-e2);
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento-fuerte);
+  text-align: start;
+  cursor: pointer;
+
+  > app-icono {
+    flex: none;
+  }
+
+  &:hover {
+    background-color: var(--crm-superficie-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.er-agregar-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.er-whatsapp {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  &--no {
+    color: var(--crm-aviso);
+  }
+
+  &__cuerpo {
+    margin: 0;
+    padding: var(--crm-e2) var(--crm-e3);
+    border-radius: var(--crm-radio-s);
+    background-color: var(--crm-superficie);
+    font-size: 0.875rem;
+    color: var(--crm-texto);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Los mensajes automáticos que todavía esperan a Meta o la aprobación de otra persona: qué les falta.
+.er-espera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding: 0 0 0 var(--crm-e4);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.er-combinar {
+  max-width: 100%;
+}
+
+.er-prueba {
+  padding: var(--crm-e3) var(--crm-e4);
+  border: 1px solid var(--crm-borde-fuerte);
+  border-radius: var(--crm-radio-m);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--crm-e3);
+  }
+
+  &__ayuda {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--crm-texto-suave);
+  }
+
+  > button {
+    align-self: flex-start;
+  }
+}
+
+.er-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background-color: var(--crm-info-fondo);
+
+  &__resumen {
+    margin: 0;
+    font-weight: 700;
+    color: var(--crm-texto-titulo);
+  }
+
+  &__donde {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--crm-texto-suave);
+  }
+
+  &__pasos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--crm-e1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__paso {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--crm-e2);
+    font-size: 0.875rem;
+
+    > app-icono {
+      flex: none;
+      margin-top: 0.125rem;
+    }
+
+    &--si > app-icono {
+      color: var(--crm-exito);
+    }
+
+    &--no > app-icono {
+      color: var(--crm-error);
+    }
+
+    &--espera > app-icono {
+      color: var(--crm-aviso);
+    }
+
+    &--info > app-icono {
+      color: var(--crm-info);
+    }
+  }
+}
+
+.er-pie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding: var(--crm-e3) var(--crm-e5) var(--crm-e4);
+  border-top: 1px solid var(--crm-borde);
+  background-color: var(--crm-superficie);
+
+  &__botones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--crm-e2);
+  }
+}
+
+.er-frase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background-color: var(--crm-acento-tenue);
+  font-size: 0.9375rem;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+
+  &__titulo {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--crm-acento-fuerte);
+  }
+
+  &__aclaracion {
+    font-size: 0.8125rem;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.er-error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-aviso-error-texto);
+}
+
+// Dos controles juntos dentro de una acción (a quién se asigna y la persona; el dato y su valor; días y de quién).
+.er-subrejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e2);
+}
+
+.er-pista-aviso {
+  color: var(--crm-aviso);
+}
+
+// La vista previa de una regla de fecha u hora: a cuántas personas tocaría hoy.
+.er-alcance {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background-color: var(--crm-superficie-tenue);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+
+  app-icono {
+    flex: none;
+    margin-top: 0.125rem;
+    color: var(--crm-acento-fuerte);
+  }
+}
+
+@container (min-width: 40rem) {
+  .er-rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .er-subrejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .er-fila {
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .er-cabecera,
+  .er-pie {
+    padding-inline: var(--crm-e5);
+  }
+}

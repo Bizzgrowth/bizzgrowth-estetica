@@ -1,0 +1,77 @@
+<section class="sg" aria-labelledby="titulo-segmentos">
+  <div class="sg__barra">
+    <h2 id="titulo-segmentos" class="sg__titulo">Segmentos guardados</h2>
+    @if (puedeCrear) {
+      <button type="button" class="sg__boton sg__boton--primario" data-prueba="nuevo-segmento" (click)="nuevo()">
+        <app-icono nombre="mas" [tamanoIcono]="16" /> Nuevo segmento
+      </button>
+    }
+  </div>
+  <p class="sg__nota">
+    Un segmento dice a quién va una campaña. Siempre quedan fuera: quien no dio consentimiento o pidió no recibir mensajes,
+    quien tiene un control pendiente, una cita próxima o espera respuesta, quien ya compró o tiene asesoría, y quien ya es cliente.
+  </p>
+
+  <!-- Sin botón «Actualizar»: la lista se refresca sola cada 60 s con la pestaña visible. -->
+  @if (segmentos.primeraCarga()) {
+    <app-cargando-marca variante="linea" data-prueba="cargando-segmentos" texto="Cargando los segmentos…" />
+  } @else if (segmentos.error() && !segmentos.tieneDatos()) {
+      <div class="sg__error" role="alert" data-prueba="error-segmentos">
+        <p>{{ segmentos.error() }}</p>
+        <button type="button" class="sg__boton" (click)="segmentos.recargar()"><app-icono nombre="refrescar" [tamanoIcono]="16" /> Reintentar</button>
+      </div>
+  } @else {
+    <div class="sg__contenido" appAparecer>
+      @if (segmentos.error()) {
+        <p class="sg__aviso" role="status" data-prueba="sin-actualizar">
+          No pudimos actualizar los segmentos. Lo que ves es de {{ horaLista() }}.
+        </p>
+      }
+      @if (items().length === 0) {
+        <p class="sg__vacio" data-prueba="sin-segmentos">
+          Todavía no hay segmentos guardados.{{ puedeCrear ? ' Crea el primero con «Nuevo segmento».' : '' }}
+        </p>
+      } @else {
+        <ul class="sg__lista">
+          @for (s of items(); track s.id) {
+            <li class="sg__segmento" data-prueba="segmento">
+              <div class="sg__cabecera">
+                <h3 class="sg__nombre">{{ s.nombre }}</h3>
+                @if (s.esEjemplo) {
+                  <span class="sg__chip sg__chip--ejemplo" data-prueba="ejemplo" title="Lo dejamos para que veas cómo funciona; no tiene datos reales">De ejemplo</span>
+                }
+                <span class="sg__chip" data-prueba="usos">{{ s.campanas }} {{ s.campanas === 1 ? 'campaña' : 'campañas' }}</span>
+              </div>
+              <p class="sg__resumen" data-prueba="resumen">{{ resumen(s) }}</p>
+              @if (s.descripcion) {
+                <p class="sg__descripcion">{{ s.descripcion }}</p>
+              }
+              <p class="sg__autor">{{ s.creadoPor ?? 'Sin autor' }} · {{ hora(s.creadoEn) }}</p>
+
+              @if (alcanceDe(s); as a) {
+                <p class="sg__alcance" data-prueba="alcance">
+                  Hoy: <strong class="crm-tabular">{{ a.destinatarios }}</strong> {{ a.destinatarios === 1 ? 'persona' : 'personas' }} de
+                  <span class="crm-tabular">{{ a.total }}</span>; quedan fuera <span class="crm-tabular">{{ a.excluidos }}</span>
+                  @if (a.porMotivo.length > 0) {
+                    (@for (m of a.porMotivo; track m.clave; let ultimo = $last) {<span [title]="m.motivo">{{ motivoCorto[m.clave] }} <span class="crm-tabular">{{ m.total }}</span></span>{{ ultimo ? '' : ' · ' }}})
+                  }
+                </p>
+                @for (aviso of a.avisos; track aviso) {
+                  <p class="sg__aviso">{{ aviso }}</p>
+                }
+              }
+              @if (errorAlcance()?.id === s.id) {
+                <p class="sg__aviso sg__aviso--error" role="alert" data-prueba="error-alcance">{{ errorAlcance()?.mensaje }}</p>
+              }
+              @if (puedeCrear) {
+                <button type="button" class="sg__boton" data-prueba="ver-alcance" [disabled]="calculando() !== null" (click)="verAlcance(s)">
+                  {{ calculando() === s.id ? 'Calculando…' : alcanceDe(s) ? 'Volver a calcular' : 'Ver a cuántas personas llega' }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</section>

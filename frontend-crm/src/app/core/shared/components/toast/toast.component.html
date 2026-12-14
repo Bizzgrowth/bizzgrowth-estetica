@@ -1,0 +1,47 @@
+<div
+  #contenedor
+  class="toast-container"
+  [ngClass]="[
+    'toast-' + type,
+    hasTitle ? 'toast--with-title' : '',
+    position ? 'toast-pos--' + position : '',
+  ]"
+>
+  @if (hasTitle) {
+    <div class="toast-top">
+      <div class="toast-header">
+        <app-icono [nombre]="icon" [tamanoIcono]="20" />
+        <span class="toast-title">{{ title | translate }}</span>
+        <button
+          type="button"
+          class="close-button--text"
+          [attr.aria-label]="'APP.CERRAR' | translate"
+          data-fs-element="Toast-Button-Close-Text"
+          (click)="close()"
+        >
+          <app-icono nombre="cerrar" [tamanoIcono]="14" />
+        </button>
+      </div>
+      <span class="message">{{ message | translate }}</span>
+    </div>
+  } @else {
+    <app-icono [nombre]="icon" [tamanoIcono]="18" />
+    <span class="message">
+      <ng-container *ngIf="isTranslationKey(message); else plainText">
+        {{ message | translate }}
+      </ng-container>
+      <ng-template #plainText>{{ message }}</ng-template>
+    </span>
+    <!-- La «X» se ofrece siempre: un aviso que solo se va solo obliga a
+         esperarlo, y el de error dura seis segundos. -->
+    <button
+      type="button"
+      class="close-button"
+      [attr.aria-label]="'APP.CERRAR' | translate"
+      data-fs-element="Toast-Button-Close"
+      (click)="close()"
+    >
+      <app-icono nombre="cerrar" [tamanoIcono]="14" />
+    </button>
+  }
+</div>

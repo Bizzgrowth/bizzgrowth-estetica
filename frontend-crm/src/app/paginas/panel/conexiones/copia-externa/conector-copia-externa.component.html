@@ -1,0 +1,150 @@
+@if (visible) {
+  <app-fila-conector
+    clave="copia-externa"
+    titulo="Google Cloud"
+    [estado]="estado()"
+    [resumen]="resumen()"
+    [resultado]="resultado()"
+    [cargando]="!vista() && !error() && !sinServidor()"
+    [error]="error()"
+    [probando]="probando()"
+    [pasos]="PASOS"
+    [puedeProbar]="editable && completa()"
+    [configurable]="!sinServidor()"
+    [textoAbrir]="completa() ? 'Editar' : 'Conectar'"
+    [(abierta)]="abierta"
+    (probar)="probar()"
+  >
+    <app-icono logo nombre="subir" [tamanoIcono]="22" />
+    @if (vista(); as v) {
+      <app-interruptor
+        cabecera
+        etiqueta="Copia externa"
+        [encendido]="v.activa"
+        [deshabilitado]="!editable || guardando() || (!v.activa && !!razonApagada())"
+        [razon]="editable ? razonApagada() : ''"
+        (cambiar)="cambiarActiva($event)"
+      />
+    }
+
+    @if (ultima(); as u) {
+      <p class="ce-ultima" data-prueba="ce-ultima">
+        <span class="ce-ultima__etiqueta">Última copia</span>
+        <span>{{ u.fecha }}</span>
+        <span class="crm-badge" [class.crm-badge--exito]="u.ok" [class.crm-badge--error]="!u.ok && u.estado === 'No subió'">{{ u.estado }}</span>
+        @if (u.tamano) {
+          <span class="crm-cifra">{{ u.tamano }}</span>
+        }
+        @if (u.mensaje) {
+          <span class="ce-ultima__mensaje">{{ u.mensaje }}</span>
+        }
+      </p>
+    }
+
+    <div panel>
+      @if (vista(); as v) {
+        <form class="formulario" novalidate (submit)="$event.preventDefault(); guardar()">
+          <div class="campo" [class.campo--error]="cuentaLeida()?.ok === false">
+            <div class="campo__cabeza">
+              <span class="campo__etiqueta" id="ce-cuenta-etiqueta">Cuenta de servicio (.json)</span>
+              <app-ayuda tema="la cuenta de servicio" [texto]="AYUDAS.cuentaServicio" />
+            </div>
+            @if (v.cuentaServicio.guardada && !cambiandoCuenta()) {
+              <div class="campo__caja cs-guardada" role="group" aria-labelledby="ce-cuenta-etiqueta" data-prueba="ce-cuenta-guardada">
+                <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="16" />
+                <span class="cs-texto">Guardada{{ v.cuentaServicio.correo ? ' · ' + v.cuentaServicio.correo : '' }}</span>
+                @if (editable) {
+                  <button type="button" class="cs-boton" data-prueba="ce-cambiar-cuenta" (click)="cambiarCuenta()">Cambiar</button>
+                }
+              </div>
+            } @else {
+              <label class="archivo" data-prueba="ce-archivo">
+                <app-icono nombre="subir" [tamanoIcono]="18" />
+                <span>{{ nombreArchivo() ? 'Cambiar archivo' : 'Elegir archivo' }}</span>
+                @if (nombreArchivo()) {
+                  <span class="archivo__nombre">{{ nombreArchivo() }}</span>
+                }
+                <input type="file" accept=".json,application/json" data-campo="archivo" aria-labelledby="ce-cuenta-etiqueta" [disabled]="!editable" (change)="elegirArchivo($event)" />
+              </label>
+            }
+            @if (cuentaLeida(); as c) {
+              @if (c.ok) {
+                <p class="campo__pista campo__pista--ok" data-cuenta-leida>{{ c.correo }} · proyecto {{ c.proyecto }}</p>
+              } @else {
+                <p class="campo__error" data-cuenta-error>{{ c.motivo }}</p>
+              }
+            } @else if (v.cuentaServicio.guardada && cambiandoCuenta()) {
+              <button type="button" class="cs-boton ce-cancelar-cuenta" (click)="cancelarCuenta()">Dejar la que estaba</button>
+            }
+          </div>
+
+          <div class="campo" [class.campo--error]="!!bucket().trim() && !bucketNormalizado()">
+            <div class="campo__cabeza">
+              <label class="campo__etiqueta" for="ce-bucket">Carpeta de Google Cloud (bucket)</label>
+              <app-ayuda tema="la carpeta de Google Cloud" [texto]="AYUDAS.bucket" />
+            </div>
+            <div class="campo__caja">
+              <input id="ce-bucket" class="campo__control" data-campo="bucket" placeholder="El nombre, gs://… o el enlace" autocomplete="off" spellcheck="false" [disabled]="!editable" [value]="bucket()" (input)="bucket.set($any($event.target).value)" />
+            </div>
+            @if (bucket().trim() && !bucketNormalizado()) {
+              <p class="campo__error">No reconocemos ese nombre de carpeta (bucket).</p>
+            } @else if (bucketNormalizado() && bucketNormalizado() !== bucket().trim()) {
+              <p class="campo__pista campo__pista--ok" data-bucket-normalizado>Se guarda como «{{ bucketNormalizado() }}».</p>
+            }
+          </div>
+
+          <div class="campo" [class.campo--error]="!horaValida()">
+            <div class="campo__cabeza">
+              <label class="campo__etiqueta" for="ce-hora">Hora de la copia</label>
+              <app-ayuda tema="la hora de la copia" [texto]="AYUDAS.horaCopia" />
+            </div>
+            <div class="campo__caja">
+              <input id="ce-hora" class="campo__control" data-campo="hora" type="time" step="60" [disabled]="!editable" [value]="hora()" (input)="hora.set($any($event.target).value)" />
+            </div>
+          </div>
+
+          <fieldset class="campo campo--ancho ce-retencion" [disabled]="!editable">
+            <legend class="campo__cabeza">
+              <span class="campo__etiqueta">Copias que se guardan</span>
+              <app-ayuda tema="las copias que se guardan" [texto]="AYUDAS.retencion" />
+            </legend>
+            <div class="trio">
+              @for (r of RETENCION; track r.campo) {
+                <div class="campo">
+                  <label class="campo__etiqueta" [for]="'ce-ret-' + r.campo">{{ r.nombre }}</label>
+                  <div class="campo__caja">
+                    <input
+                      class="campo__control"
+                      type="number"
+                      inputmode="numeric"
+                      [id]="'ce-ret-' + r.campo"
+                      [attr.data-campo]="'retencion-' + r.campo"
+                      [min]="MINIMOS[r.campo]"
+                      [max]="TOPES[r.campo]"
+                      [value]="retencion()[r.campo]"
+                      (input)="ponerRetencion(r.campo, $event)"
+                    />
+                  </div>
+                  <p class="campo__pista">De {{ MINIMOS[r.campo] }} a {{ TOPES[r.campo] }}</p>
+                </div>
+              }
+            </div>
+          </fieldset>
+
+          @if (editable && pideCodigo()) {
+            <app-campo-codigo [(valor)]="codigoSegundoFactor" />
+          }
+          @if (editable) {
+            <div class="formulario__acciones">
+              @if (v.cuentaServicio.guardada) {
+                <button matButton type="button" class="formulario__accion-aparte boton-peligro" data-prueba="ce-desconectar" [disabled]="guardando()" (click)="desconectar()">Desconectar</button>
+              }
+              <button matButton type="button" [disabled]="guardando()" (click)="cancelar()">Cancelar</button>
+              <button matButton="filled" type="submit" data-guardar [disabled]="!puedeGuardar()">{{ guardando() ? 'Guardando…' : pideCodigo() ? 'Guardar y probar' : 'Guardar' }}</button>
+            </div>
+          }
+        </form>
+      }
+    </div>
+  </app-fila-conector>
+}

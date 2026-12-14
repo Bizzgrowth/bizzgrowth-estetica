@@ -1,0 +1,136 @@
+// E-P5M: tarjeta de métricas de una campaña (mismas variables que campanas.component.scss).
+:host {
+  display: block;
+  container: metricas / inline-size;
+}
+
+.metricas {
+  margin: var(--crm-e3) 0 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+.metricas__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.metricas__provisional {
+  font-weight: 400;
+  color: var(--crm-aviso);
+}
+
+.metricas__base {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.metricas__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e3);
+  margin: var(--crm-e3) 0 0;
+}
+
+.metrica {
+  min-width: 0;
+}
+
+.metrica__nombre {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.metrica__cuerpo {
+  margin: 0;
+}
+
+.metrica__valor {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.metrica__sin-dato {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.metrica__detalle,
+.metrica__motivo,
+.metrica__formula {
+  display: block;
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.metrica__detalle {
+  font-weight: 400;
+  color: var(--crm-texto);
+}
+
+.metrica__motivo {
+  color: var(--crm-aviso);
+}
+
+.metrica__formula {
+  color: var(--crm-texto-suave);
+}
+
+// cada motivo por el que no llegó, en su línea; el código de Meta, más tenue.
+.metrica__no-llego {
+  display: block;
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.metrica__codigo {
+  color: var(--crm-texto-suave);
+}
+
+// las fórmulas, plegadas (antes eran párrafos largos bajo cada cifra).
+.metricas__formulas {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+
+  > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--crm-control-alto);
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--crm-info);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.25em;
+    overflow-wrap: anywhere;
+  }
+
+  li + li {
+    margin-top: var(--crm-e1);
+  }
+}
+
+// En una tarjeta estrecha, la cifra y su detalle no se apilan con tanto aire.
+@container metricas (max-width: 24rem) {
+  .metricas {
+    padding: var(--crm-e2);
+  }
+}

@@ -1,0 +1,34 @@
+@use './campo';
+
+// «Pipeline» en la ficha del lead. Los textos, como los de la ficha.
+.bloque__texto {
+  margin: 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.bloque__vacio {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-tenue);
+}
+
+// Pipeline y etapa en la rejilla de formularios (global); el botón, debajo y a la derecha.
+.mover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin-top: var(--crm-e3);
+}
+
+.mover .campo {
+  margin: 0;
+}
+
+// QA #15: la rejilla global reparte su hueco entre las cuatro filas de cada campo; aquí no hay ayudas.
+.mover__campos {
+  row-gap: var(--crm-e1);
+}

@@ -1,0 +1,251 @@
+// Pestaña de Chatwoot: ocupa el ancho del panel de la conversación (≈ 360–900
+// px) y no depende del layout del CRM. Fija sobre la ventana del iframe y con
+// su propio scroll.
+:host {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--crm-fondo);
+  color: var(--crm-texto);
+  font-size: 0.875rem;
+}
+
+.cp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--crm-e4);
+}
+
+.cp__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding-bottom: var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde);
+}
+
+.cp__quien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.cp__tipo {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+.cp__nombre {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cp__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  background: var(--crm-superficie);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  padding: var(--crm-e3) var(--crm-e4);
+
+  h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--crm-e2);
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+}
+
+.cp__equipo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.cp__actual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+}
+
+.cp__desde {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.cp__provisional {
+  padding: 0 var(--crm-e2);
+  border: 1px solid var(--crm-aviso);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.cp__etapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp__etapa {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  padding: 0.125rem var(--crm-e2);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-pildora);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.cp__etapa--actual {
+  border-color: var(--crm-acento);
+  background: var(--crm-acento-suave);
+  color: var(--crm-texto);
+  font-weight: 700;
+}
+
+.cp__punto {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.cp__asterisco {
+  color: var(--crm-aviso);
+  font-weight: 700;
+}
+
+.cp__mover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-e2);
+}
+
+.cp__campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+
+  select {
+    min-height: 2rem;
+    min-width: 12rem;
+    border: 1px solid var(--crm-borde);
+    border-radius: var(--crm-radio-s);
+    background: var(--crm-superficie);
+    color: var(--crm-texto);
+    font: inherit;
+    font-size: 0.8125rem;
+  }
+}
+
+.cp__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  align-self: flex-start;
+  font-size: 0.8125rem;
+  color: var(--crm-acento);
+}
+
+.cp__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  min-height: 2rem;
+  padding: 0 var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie);
+  color: var(--crm-texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.cp__boton--primario {
+  border-color: var(--crm-acento);
+  background: var(--crm-acento);
+  color: var(--crm-texto-inverso);
+}
+
+.cp__nota,
+.cp__vacio {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.cp__aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e6) var(--crm-e4);
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.cp__aviso--error {
+  color: var(--crm-error);
+}
+
+.cp__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--crm-e2);
+}
+
+/* Envoltorio del contenido para el fundido de entrada: mismo ritmo que `.cp`. */
+.cp__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+}

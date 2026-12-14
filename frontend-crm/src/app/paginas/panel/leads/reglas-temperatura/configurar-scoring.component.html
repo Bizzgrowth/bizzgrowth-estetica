@@ -1,0 +1,318 @@
+<h2 mat-dialog-title class="titulo">Reglas de temperatura</h2>
+
+<mat-dialog-content class="crm-scroll">
+  <p class="intro">
+    Deciden si cada lead es frío, tibio o caliente, y en qué orden se atiende.
+  </p>
+  <app-interruptores
+    class="interruptores"
+    pantalla="leads-temperatura"
+    ayuda="Se guarda al instante, aparte de las reglas de abajo."
+  />
+  @if (ultimoCambio()) {
+    <p class="ultimo-cambio" data-prueba="ultimo-cambio">
+      <app-icono nombre="reloj" [tamanoIcono]="14" />
+      {{ ultimoCambio() }}
+    </p>
+  }
+
+  @if (configuracion.error() && !configuracion.tieneDatos()) {
+    <div class="fallo" role="alert">
+      <p class="fallo__texto">No pudimos cargar las reglas. {{ configuracion.error() }}</p>
+      <button matButton="outlined" type="button" (click)="configuracion.recargar()">{{ 'APP.REINTENTAR' | translate }}</button>
+    </div>
+  } @else if (!listo()) {
+    <!-- Primera carga, o la copia en caché se está refrescando antes de editar. -->
+    <app-cargando-marca variante="linea" texto="Cargando las reglas…" />
+  } @else {
+    @if (configuracion.error()) {
+      <p class="aviso-refresco" role="status">
+        <app-icono nombre="alerta" [tamanoIcono]="16" />
+        No pudimos comprobar si hubo cambios recientes. Estas reglas son las de las {{ horaDatos() }}.
+      </p>
+    }
+    @if (simulacion(); as s) {
+      <!-- (adenda): cómo quedarían los leads con estas reglas, antes de guardarlas. No se ha guardado nada. -->
+      <section class="simulacion" role="status" aria-labelledby="simulacion-titulo" data-prueba="simulacion">
+        <h3 class="bloque__titulo" id="simulacion-titulo">Así quedarían los {{ s.leads.toLocaleString('es-CO') }} leads abiertos</h3>
+        <p class="simulacion__frase" data-prueba="simulacion-leads">{{ resumen()?.leads }}</p>
+        <p class="simulacion__frase" data-prueba="simulacion-etiquetas">{{ resumen()?.etiquetas }}</p>
+        <ul class="simulacion__columnas">
+          @for (c of columnasSimulacion(); track c.nivel) {
+            <li class="simulacion__columna" [class]="'simulacion__columna simulacion__columna--' + c.nivel" [attr.data-nivel]="c.nivel">
+              <span class="simulacion__cabeza">
+                <span class="simulacion__nombre">{{ c.texto }}</span>
+                <strong class="simulacion__total crm-tabular">{{ c.total.toLocaleString('es-CO') }}</strong>
+              </span>
+              <span class="simulacion__antes">Hoy: {{ c.antes.toLocaleString('es-CO') }}</span>
+              @if (c.motivos.length > 0) {
+                <ul class="simulacion__motivos">
+                  @for (m of c.motivos; track m.motivo) {
+                    <li><span class="crm-tabular">{{ m.cantidad.toLocaleString('es-CO') }}</span> · {{ m.texto }}</li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+        @if (s.foto.conversaciones === 0) {
+          <p class="simulacion__frase simulacion__frase--alerta" data-prueba="simulacion-sin-chatwoot">
+            <app-icono nombre="alerta" [tamanoIcono]="16" />
+            Todavía no hay conversaciones de Chatwoot en el CRM: sin ellas casi todos quedarían fríos.
+          </p>
+        }
+      </section>
+    }
+    <form
+      [formGroup]="formulario"
+      class="formulario"
+      [class.formulario--oculto]="!!simulacion()"
+      novalidate
+      (ngSubmit)="guardar()"
+      id="reglas-prioridad"
+      appAparecer
+    >
+      <section class="bloque" aria-labelledby="reglas-pesos">
+        <!-- La explicación pasó a tooltip (aprobado) para dar
+             alto a los criterios. Va fuera del título: el título nombra la sección. -->
+        <div class="bloque__cabeza">
+          <h3 class="bloque__titulo" id="reglas-pesos">Qué suma puntos</h3>
+          <app-ayuda
+            tema="el peso de cada criterio"
+            data-prueba="ayuda-pesos"
+            texto="No hace falta que sumen 100: cuenta el peso de cada uno frente a los demás (al lado ves su parte del total). Un criterio en 0 no suma."
+          />
+        </div>
+
+        <div formGroupName="pesos" class="criterios">
+          @for (criterio of criterios(); track criterio.codigo) {
+            <div class="criterio" [class.criterio--apagado]="peso(criterio.codigo) === 0" [attr.data-criterio]="criterio.codigo">
+              <div class="criterio__encabezado">
+                <label class="criterio__etiqueta" [for]="'peso-' + criterio.codigo">{{ criterio.nombre }}</label>
+                @if (peso(criterio.codigo) === 0) {
+                  <span class="criterio__estado" data-prueba="apagado">Apagado: no suma</span>
+                } @else {
+                  <span class="criterio__estado criterio__estado--activo crm-tabular" data-prueba="porcentaje">
+                    {{ porcentaje(criterio.codigo) }} % del total
+                  </span>
+                }
+              </div>
+              <p class="criterio__ayuda">
+                {{ criterio.ayuda }}
+                @if (criterio.senalDelNegocio) {
+                  <button
+                    matButton
+                    type="button"
+                    class="criterio__quitar"
+                    [disabled]="guardandoSenal()"
+                    (click)="quitarSenal(criterio.codigo)"
+                    [attr.aria-label]="'Quitar la señal ' + criterio.nombre"
+                    data-prueba="quitar-senal"
+                  >
+                    Quitar
+                  </button>
+                }
+              </p>
+              <div class="criterio__control">
+                <mat-slider [min]="0" [max]="100" [step]="5" [discrete]="true">
+                  <input
+                    matSliderThumb
+                    [id]="'peso-' + criterio.codigo"
+                    [formControlName]="criterio.codigo"
+                    [attr.aria-label]="criterio.nombre"
+                  />
+                </mat-slider>
+                <span class="criterio__valor crm-tabular">{{ peso(criterio.codigo) }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- señales propias del negocio. Va fuera del formulario de
+           pesos (su propio formGroup): se guarda en el momento. -->
+      <section class="bloque" aria-labelledby="reglas-senales" [formGroup]="nuevaSenal" data-prueba="nueva-senal">
+        <div class="bloque__cabeza">
+          <h3 class="bloque__titulo" id="reglas-senales">Palabras que suben la prioridad</h3>
+          <app-ayuda
+            tema="las palabras del negocio"
+            texto="Si el lead escribe alguna de estas palabras, suma el peso que elijas."
+          />
+        </div>
+        <div class="campos campos--senal crm-form-rejilla">
+          <div class="campo" [class.campo--error]="!!errorSenal('nombre')">
+            <label class="campo__etiqueta" for="senal-nombre">Nombre</label>
+            <div class="campo__caja">
+              <input id="senal-nombre" class="campo__control" type="text" maxlength="120" formControlName="nombre" placeholder="Fecha especial" />
+            </div>
+            @if (errorSenal('nombre'); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+          <div class="campo" [class.campo--error]="!!errorSenal('terminos')">
+            <label class="campo__etiqueta" for="senal-terminos">Palabras, separadas por comas</label>
+            <div class="campo__caja">
+              <input id="senal-terminos" class="campo__control" type="text" formControlName="terminos" placeholder="boda, grado, cumpleaños" />
+            </div>
+            @if (errorSenal('terminos'); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+          <div class="campo" [class.campo--error]="!!errorSenal('peso')">
+            <label class="campo__etiqueta" for="senal-peso">Peso</label>
+            <div class="campo__caja">
+              <input id="senal-peso" class="campo__control crm-tabular" type="number" min="0" max="100" formControlName="peso" />
+            </div>
+            @if (errorSenal('peso'); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+        </div>
+        <div class="crm-form-acciones">
+          <button matButton="outlined" type="button" [disabled]="guardandoSenal()" (click)="agregarSenal()" data-prueba="agregar-senal">
+            <app-icono nombre="mas" [tamanoIcono]="16" />
+            {{ guardandoSenal() ? 'Guardando…' : 'Agregar' }}
+          </button>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="reglas-cortes">
+        <div class="bloque__cabeza">
+          <h3 class="bloque__titulo" id="reglas-cortes">Dónde empieza cada columna</h3>
+          <app-ayuda
+            tema="dónde empieza cada columna"
+            data-prueba="ayuda-cortes"
+            texto="Cada lead suma de 0 a 100 puntos. Desde «Tibio desde» es tibio, desde «Caliente desde» es caliente y por debajo de Tibio es frío."
+          />
+        </div>
+
+        <div class="campos crm-form-rejilla">
+          <div class="campo" [class.campo--error]="!!errorDe('umbralTibio', 1, 99) || !!errorOrden()">
+            <label class="campo__etiqueta" for="reglas-tibio">Tibio desde (puntos)</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="temperatura" [tamanoIcono]="18" />
+              <input id="reglas-tibio" class="campo__control crm-tabular" type="number" min="1" max="99" formControlName="umbralTibio" />
+            </div>
+            @if (errorDe('umbralTibio', 1, 99); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+
+          <div class="campo" [class.campo--error]="!!errorDe('umbralCaliente', 2, 100) || !!errorOrden()">
+            <label class="campo__etiqueta" for="reglas-caliente">Caliente desde (puntos)</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="temperatura" [tamanoIcono]="18" />
+              <input id="reglas-caliente" class="campo__control crm-tabular" type="number" min="2" max="100" formControlName="umbralCaliente" />
+            </div>
+            @if (errorDe('umbralCaliente', 2, 100); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+        </div>
+
+        @if (errorOrden()) {
+          <p class="campo__error" role="alert" data-prueba="error-orden">{{ errorOrden() }}</p>
+        } @else if (franja(); as tramos) {
+          <!-- Vista previa: cómo quedan repartidos los 100 puntos. -->
+          <div class="franja" aria-hidden="true">
+            @for (tramo of tramos; track tramo.nivel) {
+              <span class="franja__tramo" [class]="'franja__tramo--' + tramo.nivel" [style.flex-grow]="tramo.ancho">
+                {{ tramo.texto }} {{ tramo.desde }}–{{ tramo.hasta }}
+              </span>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="bloque" aria-labelledby="reglas-temperatura">
+        <!-- El interruptor va en la cabecera del bloque, a la derecha del título. -->
+        <div class="bloque__cabeza bloque__cabeza--interruptor">
+          <h3 class="bloque__titulo" id="reglas-temperatura">Cuándo es caliente, tibio o frío</h3>
+          <mat-slide-toggle formControlName="porSenales" data-prueba="por-senales" aria-labelledby="reglas-temperatura">
+            Por lo que hace el cliente
+          </mat-slide-toggle>
+        </div>
+        <p class="bloque__ayuda">
+          Caliente: pide cita o cupo, da datos para agendar o pregunta por el pago. Tibio: tiene un servicio en mente y quiere avanzar.
+          Frío: solo saluda, mira el precio o no responde. Apagado, la temperatura sale de los puntos.
+        </p>
+        <div class="campos crm-form-rejilla">
+          <div class="campo" [class.campo--error]="!!errorDe('minMensajesTibio', 1, 20)">
+            <label class="campo__etiqueta" for="reglas-min-mensajes">Mensajes para ser tibio</label>
+            <div class="campo__caja">
+              <input id="reglas-min-mensajes" class="campo__control crm-tabular" type="number" min="1" max="20" formControlName="minMensajesTibio" />
+            </div>
+            @if (errorDe('minMensajesTibio', 1, 20); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+          <div class="campo" [class.campo--error]="!!errorDe('diasEnfriarCaliente', 1, 365)">
+            <label class="campo__etiqueta" for="reglas-enfriar-caliente">Días sin responder para bajar de caliente</label>
+            <div class="campo__caja">
+              <input id="reglas-enfriar-caliente" class="campo__control crm-tabular" type="number" min="1" max="365" formControlName="diasEnfriarCaliente" />
+            </div>
+            @if (errorDe('diasEnfriarCaliente', 1, 365); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+          <div class="campo" [class.campo--error]="!!errorDe('diasEnfriarTibio', 1, 365)">
+            <label class="campo__etiqueta" for="reglas-enfriar-tibio">Días sin responder para bajar de tibio</label>
+            <div class="campo__caja">
+              <input id="reglas-enfriar-tibio" class="campo__control crm-tabular" type="number" min="1" max="365" formControlName="diasEnfriarTibio" />
+            </div>
+            @if (errorDe('diasEnfriarTibio', 1, 365); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="reglas-plazo">
+        <h3 class="bloque__titulo" id="reglas-plazo">Plazo para la primera respuesta</h3>
+        <p class="bloque__ayuda">Se avisa al 50, 100 y 150 % de este tiempo si nadie ha respondido.</p>
+        <div class="campos crm-form-rejilla">
+          <div class="campo" [class.campo--error]="!!errorDe('slaMinutos', 1, 1440)">
+            <label class="campo__etiqueta" for="reglas-plazo-minutos">Minutos</label>
+            <div class="campo__caja">
+              <app-icono class="campo__icono" nombre="reloj" [tamanoIcono]="18" />
+              <input id="reglas-plazo-minutos" class="campo__control crm-tabular" type="number" min="1" max="1440" formControlName="slaMinutos" />
+            </div>
+            @if (errorDe('slaMinutos', 1, 1440); as error) {
+              <p class="campo__error" role="alert">{{ error }}</p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <p class="nota">
+        <app-icono nombre="informacion" [tamanoIcono]="16" />
+        Los puntos solo ordenan la atención: no descartan a nadie.
+      </p>
+    </form>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (guardando()) {
+    <p class="guardando" role="status">Reordenando los leads con las reglas nuevas…</p>
+  } @else if (simulando()) {
+    <p class="guardando" role="status">Calculando cómo quedarían los leads…</p>
+  }
+  @if (simulacion()) {
+    <button matButton type="button" [disabled]="guardando()" (click)="volverALasReglas()" data-prueba="volver-reglas">Volver a las reglas</button>
+    <button matButton="filled" type="button" data-prueba="guardar-y-aplicar" [disabled]="guardando()" (click)="guardar()">
+      {{ guardando() ? 'Guardando…' : 'Guardar y aplicar' }}
+    </button>
+  } @else {
+    <button matButton type="button" [disabled]="guardando()" (click)="cancelar()">{{ 'APP.CANCELAR' | translate }}</button>
+    <button
+      matButton="filled"
+      type="submit"
+      form="reglas-prioridad"
+      data-prueba="guardar"
+      [disabled]="!listo() || guardando() || simulando() || formulario.hasError('ordenCortes')"
+    >
+      {{ guardando() ? 'Guardando…' : necesitaSimulacion() ? 'Ver cómo quedaría' : ('APP.GUARDAR' | translate) }}
+    </button>
+  }
+</mat-dialog-actions>

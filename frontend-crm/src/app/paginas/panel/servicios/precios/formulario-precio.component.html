@@ -1,0 +1,127 @@
+<h2 mat-dialog-title class="titulo">{{ titulo }}</h2>
+
+<mat-dialog-content>
+  @if (describir) {
+    <p class="contexto">{{ describir }}</p>
+  }
+  <p class="aviso">
+    <app-icono nombre="informacion" [tamanoIcono]="18" />
+    La IA solo lo dice si el servicio tiene marcado «La IA puede decir el precio».
+  </p>
+
+  @if (datos.modo === 'nuevo-valor') {
+    <p class="nota">El valor actual rige hasta el día anterior; desde esta fecha, el nuevo.</p>
+    <div class="campos crm-form-rejilla">
+      <label class="campo">
+        <span>Desde</span>
+        <input data-prueba="desde" type="date" [value]="desde()" (input)="texto(desde, $event)" />
+        @if (intento() && !desde()) {
+          <span class="error">Elige la fecha desde la que rige el valor nuevo.</span>
+        }
+      </label>
+    </div>
+  } @else {
+    @if (datos.modo === 'crear' && !servicioFijo) {
+      <label class="campo">
+        <span>Servicio</span>
+        <app-selector data-prueba="servicio" [valor]="servicioId()" (cambio)="texto(servicioId, $event)">
+          <app-opcion value="">Elige…</app-opcion>
+          @for (p of datos.servicios; track p.id) {
+            <app-opcion [value]="p.id">{{ p.codigo }} · {{ p.nombre }}{{ p.activo ? '' : ' (inactivo)' }}</app-opcion>
+          }
+        </app-selector>
+        @if (intento() && !servicioId()) {
+          <span class="error">Elige el servicio.</span>
+        }
+      </label>
+    }
+
+    <fieldset class="grupo" role="radiogroup">
+      <legend>Cómo se cobra</legend>
+      @for (t of tipos; track t) {
+        <label class="opcion">
+          <input type="radio" name="tipo" [attr.data-prueba]="'tipo-' + t" [checked]="tipo() === t" (change)="elegirTipo(t)" />
+          {{ nombreTipo[t] }}
+        </label>
+      }
+    </fieldset>
+
+    <div class="campos crm-form-rejilla">
+      @if (tipo() === 'por_zona') {
+        <label class="campo">
+          <span>Zona o tamaño</span>
+          <input data-prueba="zona" type="text" maxlength="80" placeholder="p. ej. Rostro completo" [value]="zona()" (input)="texto(zona, $event)" />
+        </label>
+      } @else {
+        <label class="campo">
+          <span>{{ tipo() === 'por_cantidad' ? 'Cantidad exacta' : 'Desde (cantidad)' }}</span>
+          <input data-prueba="cantidad-desde" type="number" min="1" [max]="maximaCantidad" step="1" inputmode="numeric" [value]="cantidadDesde()" (input)="texto(cantidadDesde, $event)" />
+        </label>
+        @if (tipo() === 'por_rango') {
+          <label class="campo">
+            <span>Hasta (vacío = sin tope)</span>
+            <input data-prueba="cantidad-hasta" type="number" min="1" [max]="maximaCantidad" step="1" inputmode="numeric" [value]="cantidadHasta()" (input)="texto(cantidadHasta, $event)" />
+          </label>
+        }
+      }
+      <label class="campo">
+        <span>Unidad</span>
+        <input data-prueba="unidad" type="text" maxlength="30" placeholder="unidad, sesión, ml" [value]="unidad()" (input)="texto(unidad, $event)" />
+      </label>
+    </div>
+  }
+
+  <div class="campos crm-form-rejilla">
+    <label class="campo">
+      <span>Valor en pesos, sin puntos</span>
+      <input data-prueba="valor" type="text" inputmode="numeric" maxlength="10" placeholder="1500000" [value]="valorTexto()" (input)="texto(valorTexto, $event)" />
+      @if (valorLegible()) {
+        <span class="lectura crm-cifra" data-prueba="valor-legible">Se lee: {{ valorLegible() }}</span>
+      }
+      @if (intento() && !valorValido()) {
+        <span class="error" data-prueba="error-valor">Solo números, sin puntos ni comas (por ejemplo, 1500000).</span>
+      }
+    </label>
+  </div>
+
+  @if (datos.modo !== 'nuevo-valor') {
+    <fieldset class="grupo" role="radiogroup">
+      <legend>El valor es…</legend>
+      @for (f of formas; track f) {
+        <label class="opcion">
+          <input type="radio" name="forma" [attr.data-prueba]="'forma-' + f" [checked]="forma() === f" (change)="elegirForma(f)" />
+          {{ nombreForma[f] }}
+        </label>
+      }
+    </fieldset>
+    <div class="campos crm-form-rejilla">
+      <label class="campo">
+        <span>Vigente desde</span>
+        <input data-prueba="vigente-desde" type="date" [value]="vigenteDesde()" (input)="texto(vigenteDesde, $event)" />
+      </label>
+      <label class="campo">
+        <span>Vigente hasta (vacío = sin fin)</span>
+        <input data-prueba="vigente-hasta" type="date" [value]="vigenteHasta()" (input)="texto(vigenteHasta, $event)" />
+      </label>
+    </div>
+    <label class="campo">
+      <span>Nota interna (opcional)</span>
+      <input type="text" maxlength="300" [value]="nota()" (input)="texto(nota, $event)" />
+    </label>
+  }
+
+  @if (datos.modo !== 'crear') {
+    <label class="campo">
+      <span>Motivo del cambio</span>
+      <input data-prueba="motivo" type="text" maxlength="300" [value]="motivo()" (input)="texto(motivo, $event)" />
+      @if (intento() && !motivoValido()) {
+        <span class="error" data-prueba="error-motivo">Escribe por qué cambia.</span>
+      }
+    </label>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" (click)="cancelar()">Cancelar</button>
+  <button matButton="filled" type="button" data-prueba="guardar-precio" [disabled]="guardando()" (click)="guardar()">Guardar</button>
+</mat-dialog-actions>

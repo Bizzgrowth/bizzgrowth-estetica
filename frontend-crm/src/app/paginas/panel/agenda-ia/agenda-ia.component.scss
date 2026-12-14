@@ -1,0 +1,964 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+.bloque {
+  padding: var(--crm-e4);
+  overflow: hidden;
+}
+
+.bloque__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+.bloque__ayuda {
+  margin: 0 0 var(--crm-e3);
+  max-width: 52rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.bloque__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e4);
+  margin-bottom: var(--crm-e2);
+
+  .bloque__titulo {
+    margin: 0;
+    margin-right: auto;
+  }
+}
+
+/* cada parte, una columna con el mismo espacio que la página; oculta, no ocupa nada. */
+.parte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* las tres partes de «Lo que agenda la IA» (Reservas, Reglas y cupos, Historial). */
+// QA: nunca en dos líneas. Una fila de segmentos que no envuelve; en angosto ocupa todo el ancho en tres partes
+// iguales con el rótulo corto («Reglas»). Si aun así no cupiera, se desliza dentro del control, no se parte.
+.partes {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  align-self: flex-start;
+  max-inline-size: 100%;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.partes__corto {
+  display: none;
+}
+
+@media (max-width: 30rem) {
+  .partes {
+    display: grid;
+    grid-auto-columns: minmax(max-content, 1fr);
+    align-self: stretch;
+  }
+
+  .partes__opcion {
+    padding-inline: var(--crm-e3);
+  }
+
+  .partes__largo {
+    display: none;
+  }
+
+  .partes__corto {
+    display: inline;
+  }
+}
+
+.partes__opcion {
+  padding: var(--crm-e2) var(--crm-e4);
+  white-space: nowrap;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    color: var(--crm-texto-inverso);
+    background-color: var(--crm-acento);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: -0.25rem;
+  }
+}
+
+/* el interruptor va en la cabecera de su tarjeta, a la derecha del título. */
+.cabecera-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3) var(--crm-e4);
+  padding-bottom: var(--crm-e3);
+  border-bottom: 1px solid var(--crm-borde-suave);
+}
+
+.cabecera-tarjeta__texto {
+  flex: 1 1 20rem;
+  min-width: 0;
+
+  .bloque__titulo {
+    margin: 0;
+  }
+}
+
+.cabecera-tarjeta__estado {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.cabecera-tarjeta__control {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+}
+
+/* «La IA confirma las citas»: debajo de los ajustes, con su interruptor a la derecha (abajo en angosto). */
+.ia-confirma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3) var(--crm-e4);
+  margin-top: var(--crm-e4);
+  padding-top: var(--crm-e4);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+.ia-confirma__texto {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.ia-confirma__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ia-confirma__estado,
+.ia-confirma__ejemplo {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.ia-confirma__ejemplo {
+  font-style: italic;
+}
+
+/* «Profesionales sin horario cargado». */
+.sin-horario__opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+
+  legend {
+    width: 100%;
+    padding: 0;
+  }
+}
+
+.sin-horario__aviso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e3);
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background-color: var(--crm-aviso-fondo);
+  min-width: 0;
+}
+
+.sin-horario__titulo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-aviso);
+  overflow-wrap: anywhere;
+}
+
+.sin-horario__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--crm-e2);
+    min-width: 0;
+  }
+}
+
+.sin-horario__nombre {
+  min-width: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.nota {
+  margin: var(--crm-e3) 0 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+/*
+ * sin escalera. Cada campo ocupa tres filas de la rejilla (etiqueta, campo, ayuda) con `subgrid`: en una misma
+ * fila las etiquetas quedan a la misma altura aunque una ocupe dos líneas, los campos alineados y las ayudas debajo.
+ * Ningún campo huérfano: con el ancho de la tarjeta (no el de la ventana), tres por fila; angosto, uno por fila.
+ */
+[data-bloque='interruptor'],
+.reglas-lista__item--abierta {
+  container: ajustes-ia / inline-size;
+}
+
+.ajustes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--crm-e4);
+  row-gap: var(--crm-e1);
+  margin-top: var(--crm-e4);
+
+  .campo {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: var(--crm-e1);
+    margin-bottom: var(--crm-e3);
+    min-width: 0;
+  }
+}
+
+// Seis campos: tres por fila desde 36 rem (dos filas llenas). Con cinco columnas el sexto quedaba solo en su fila.
+@container ajustes-ia (min-width: 36rem) {
+  .ajustes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.campo__etiqueta {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--crm-e1);
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--crm-texto);
+}
+
+.campo__ayuda {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-tenue);
+}
+
+/* Las acciones del formulario, juntas y al final. */
+.acciones,
+.ajustes__acciones {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+// Con `crm-form-rejilla` (global, F7): etiquetas, cajas y el botón alineados por filas; antes `align-items: end`
+// y cajas de alto distinto (la fecha más baja que el tipo) dejaban la fila en escalera.
+.nuevo-bloqueo {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e3) var(--crm-e4);
+  margin: 0 0 var(--crm-e4);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  > span {
+    font-weight: 600;
+    color: var(--crm-texto);
+  }
+
+  small {
+    font-size: 0.75rem;
+    color: var(--crm-texto-tenue);
+  }
+}
+
+.campo--ancho {
+  grid-column: span 2;
+}
+
+// Las cajas de texto, número y hora; las casillas quedan de su tamaño junto a su rótulo (con el ancho completo y el
+// alto de caja se volvían cuadros grandes con el rótulo debajo).
+.campo input:not([type='checkbox']):not([type='radio']) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.filtro--casilla input[type='checkbox'] {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--crm-acento);
+}
+
+// F7: las cajas miden el alto de la escala del panel, igual que los desplegables (`app-selector`) y los botones.
+.campo input:not([type='checkbox']):not([type='radio']),
+.hora {
+  box-sizing: border-box;
+  min-height: var(--crm-control-alto);
+  padding: 0.375rem var(--crm-e2);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-s);
+
+  &:disabled {
+    color: var(--crm-texto-tenue);
+    background-color: var(--crm-superficie-tenue);
+  }
+}
+
+
+// el horario del negocio en filas alineadas por columnas (día | abre | desde | hasta | guardar), con cajas de
+// hora del alto normal del panel. Las columnas no se estiran en pantallas anchas; en angosto (el ancho de la tarjeta, no
+// el de la ventana), el día y su interruptor arriba y las dos horas con «Guardar» debajo, sin desbordar.
+.horario {
+  container-type: inline-size;
+  display: grid;
+  min-width: 0;
+}
+
+.horario__fila {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 4rem minmax(7rem, 9rem) minmax(7rem, 9rem) minmax(0, auto);
+  grid-template-areas: 'dia abre desde hasta acciones';
+  justify-content: start;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e2) 0;
+  border-top: 1px solid var(--crm-borde-suave);
+
+  .hora {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.horario__fila--cabeza {
+  padding-top: 0;
+  border-top: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.horario__fila--cerrada .horario__dia {
+  color: var(--crm-texto-suave);
+}
+
+.horario__dia {
+  grid-area: dia;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.horario__abre {
+  grid-area: abre;
+}
+
+.horario__desde {
+  grid-area: desde;
+  min-width: 0;
+}
+
+.horario__hasta {
+  grid-area: hasta;
+  min-width: 0;
+}
+
+.horario__acciones {
+  grid-area: acciones;
+}
+
+// En el celular solo se ve en cada caja (la cabecera de columnas se oculta).
+.horario__rotulo {
+  display: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+// QA: en angosto las horas no se aprietan junto a «Guardar» (quedaban de 4 rem y cortadas, «08», «18:»). Fila 1:
+// el día y su interruptor a la derecha; fila 2: «Desde» y «Hasta» a medias, cada una de al menos 7 rem; fila 3:
+// «Guardar» a la derecha.
+@container (max-width: 34rem) {
+  .horario__fila {
+    grid-template-columns: repeat(2, minmax(7rem, 1fr));
+    grid-template-areas:
+      'dia abre'
+      'desde hasta'
+      'acciones acciones';
+    justify-content: stretch;
+    row-gap: var(--crm-e2);
+    padding: var(--crm-e3) 0;
+  }
+
+  .horario__fila--cabeza {
+    display: none;
+  }
+
+  .horario__abre,
+  .horario__acciones {
+    justify-self: end;
+  }
+
+  .horario__acciones:empty {
+    display: none;
+  }
+
+  .horario__desde,
+  .horario__hasta {
+    display: grid;
+    gap: var(--crm-e1);
+  }
+
+  .horario__rotulo {
+    display: block;
+  }
+}
+
+// Más angosto que dos horas de 7 rem: una debajo de la otra.
+@container (max-width: 15rem) {
+  .horario__fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'dia abre'
+      'desde desde'
+      'hasta hasta'
+      'acciones acciones';
+  }
+}
+
+.selector-vista {
+  display: inline-flex;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-pildora);
+  overflow: hidden;
+}
+
+.selector-vista__opcion {
+  padding: 0.25rem var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    color: var(--crm-texto-inverso);
+    background-color: var(--crm-acento);
+  }
+}
+
+.navegacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1);
+  // en 320 px «Anterior · Hoy · Siguiente» no cabía en la barra y «Siguiente» se salía 16 px.
+  max-inline-size: 100%;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: 0 0 var(--crm-e3);
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--crm-e1);
+  }
+}
+
+.leyenda__muestra {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  border-left: 3px solid transparent;
+}
+
+.leyenda__muestra--disponible {
+  background-color: var(--crm-exito-fondo);
+  border-left-color: var(--crm-exito);
+}
+
+.leyenda__muestra--llena {
+  background-color: var(--crm-aviso-fondo);
+  border-left-color: var(--crm-aviso);
+}
+
+.leyenda__muestra--margen {
+  background-color: var(--crm-info-fondo);
+  border-left-color: var(--crm-info);
+}
+
+.leyenda__muestra--bloqueada {
+  background-color: var(--crm-neutro-fondo);
+  border-left-color: var(--crm-texto-tenue);
+}
+
+.leyenda__muestra--cerrada {
+  background-color: transparent;
+  border: 1px solid var(--crm-borde);
+}
+
+.festivos {
+  margin-bottom: var(--crm-e4);
+}
+
+.festivos__titulo {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+}
+
+.festivos__mas {
+  margin-top: var(--crm-e2);
+  font-size: 0.8125rem;
+
+  summary {
+    cursor: pointer;
+    color: var(--crm-info);
+    margin-bottom: var(--crm-e2);
+  }
+}
+
+.festivos__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.festivos__dia {
+  padding: 0.125rem var(--crm-e2);
+  font-size: 0.8125rem;
+  color: var(--crm-info);
+  background-color: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-pildora);
+}
+
+.festivos__dia--vacio {
+  color: var(--crm-texto-tenue);
+  background-color: transparent;
+}
+
+.filtro {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  max-inline-size: 100%;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+
+  // El selector de estado, nunca más ancho que la barra (se salía en 320 px).
+  app-selector {
+    flex: 1 1 10rem;
+    width: auto;
+    min-width: min(10rem, 100%);
+    max-inline-size: 100%;
+  }
+}
+
+.filtro--casilla {
+  flex-wrap: nowrap;
+  min-width: 0;
+  cursor: pointer;
+
+  // Un rótulo largo se parte en líneas junto a su casilla, no debajo de ella.
+  > span {
+    min-width: 0;
+  }
+}
+
+.acciones-reserva {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e1);
+}
+
+.secundario {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--crm-texto-tenue);
+}
+
+// lo que falta corregir en la regla de un servicio.
+.error-regla {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-error);
+}
+
+// la lista de servicios con su regla, en tarjetas fluidas.
+.reglas-lista {
+  display: grid;
+  // Dos tarjetas por fila cuando caben (la lista son todos los servicios: en una columna era muy larga). La que se
+  // está editando ocupa toda la fila, así su formulario no estira a la vecina.
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reglas-lista__item {
+  display: grid;
+  align-content: start;
+  gap: var(--crm-e2);
+  min-width: 0;
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.reglas-lista__item--abierta {
+  grid-column: 1 / -1;
+  border-color: var(--crm-acento);
+}
+
+.reglas-lista__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+.reglas-lista__nombre {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.reglas-lista__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: 0;
+
+  > div {
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--crm-texto);
+    overflow-wrap: anywhere;
+  }
+}
+
+// el formulario de la regla, debajo de la tabla, con sus filas que ocupan todo el ancho.
+.regla {
+  padding-top: var(--crm-e4);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+.regla__titulo {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+}
+
+.regla__completa {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.regla__acciones {
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.dias-regla {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1) var(--crm-e3);
+}
+
+// CONTRATO-3 «Caduca en …» debajo del estado de una apartada.
+.caducidad {
+  margin-top: var(--crm-e1);
+  white-space: nowrap;
+}
+
+.historial {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial__fila {
+  display: grid;
+  grid-template-columns: 11rem 12rem 1fr;
+  gap: var(--crm-e3);
+  padding: var(--crm-e2) 0;
+  font-size: 0.8125rem;
+  border-top: 1px solid var(--crm-borde-suave);
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.historial__cuando {
+  color: var(--crm-texto-suave);
+}
+
+.historial__quien {
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.historial__que {
+  color: var(--crm-texto);
+}
+
+.esqueletos {
+  padding: 0;
+}
+
+.tabla-desplazable {
+  margin: 0 calc(-1 * var(--crm-e4));
+}
+
+/* La reserva espera un abono: se confirma al validar el pago en Pagos. */
+.abono-pendiente {
+  margin-top: var(--crm-e1);
+  color: var(--crm-aviso);
+  font-weight: 600;
+}
+
+@media (max-width: 48rem) {
+  .campo--ancho {
+    grid-column: auto;
+  }
+
+  .historial__fila {
+    grid-template-columns: 1fr;
+    gap: 0.125rem;
+  }
+}
+
+// QA: «Reservas de la IA» en pantallas angostas. En vez de una tabla que se desliza a lo ancho, cada reserva es
+// una tarjeta: la franja arriba y debajo cada dato con su rótulo («Estado», «Servicio»…) y las acciones al final.
+// Decide el ancho de la caja, no el de la pantalla (el menú lateral también ocupa).
+.tabla-apilable {
+  container-type: inline-size;
+}
+
+// En celular, sin caja con su propio desplazamiento vertical: las tarjetas siguen la página.
+@media (max-width: 48rem) {
+  .tabla-apilable {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@container (max-width: 48rem) {
+  .tabla--apilable {
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      gap: var(--crm-e1);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody th,
+    tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0 !important;
+      border-bottom: none !important;
+      text-align: left !important;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    [data-etiqueta] {
+      display: grid;
+      grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+      gap: var(--crm-e2);
+      font-size: 0.8125rem;
+
+      &::before {
+        content: attr(data-etiqueta);
+        grid-column: 1;
+        grid-row: 1 / span 4;
+        font-weight: 600;
+        color: var(--crm-texto-tenue);
+      }
+
+      > * {
+        grid-column: 2;
+      }
+    }
+
+    .acciones-reserva {
+      display: flex;
+      justify-content: flex-start;
+      padding-top: var(--crm-e1) !important;
+    }
+
+    .acciones-reserva:empty {
+      display: none;
+    }
+  }
+}
+
+// Lista de espera: las dos casillas y «Vale N días» en una fila que envuelve, con controles del panel (no los del
+// navegador) y la caja de días del alto de las demás.
+.reglas-lista-espera {
+  margin-bottom: var(--crm-e3);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--crm-e2);
+    min-height: var(--crm-control-alto);
+  }
+
+  input[type='checkbox'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+  }
+
+  input[type='number'] {
+    box-sizing: border-box;
+    width: 5rem;
+    min-height: var(--crm-control-alto);
+    padding: 0.375rem var(--crm-e2);
+    font: inherit;
+    color: var(--crm-texto);
+    background-color: var(--crm-superficie);
+    border: 1px solid var(--crm-borde);
+    border-radius: var(--crm-radio-s);
+
+    &:focus-visible {
+      outline: 2px solid var(--crm-acento);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      color: var(--crm-texto-tenue);
+      background-color: var(--crm-superficie-tenue);
+    }
+  }
+}
+
+.reglas-lista-espera__grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+}

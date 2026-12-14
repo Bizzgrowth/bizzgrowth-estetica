@@ -1,0 +1,45 @@
+{
+  "servicios": [
+    {
+      "id": "servicio-ejemplo-a",
+      "nombre": "Servicio de ejemplo A",
+      "sinonimos": [
+        "servicio a",
+        "muestra a"
+      ],
+      "necesidades": [
+        "quiero un servicio de muestra",
+        "necesito el servicio a",
+        "algo básico para empezar"
+      ],
+      "que_es": "Un servicio de muestra para mostrar cómo se carga el manual: reemplázalo por los tuyos.",
+      "para_que_sirve": [
+        "probar el manual de servicios",
+        "ver cómo responde el agente"
+      ],
+      "sesiones": "Una sesión.",
+      "duracion": "Cerca de una hora.",
+      "resultados": "Se ven al terminar la sesión.",
+      "cuidados": "Sin cuidados especiales."
+    },
+    {
+      "id": "servicio-ejemplo-b",
+      "nombre": "Servicio de ejemplo B",
+      "sinonimos": [
+        "servicio b",
+        "muestra b"
+      ],
+      "necesidades": [
+        "quiero algo más completo",
+        "necesito el servicio b"
+      ],
+      "que_es": "Otro servicio de muestra, más completo que el A.",
+      "para_que_sirve": [
+        "probar la búsqueda por necesidad"
+      ],
+      "sesiones": "Dos sesiones.",
+      "duracion": "Cerca de dos horas por sesión.",
+      "resultados": "Se completan tras la segunda sesión."
+    }
+  ]
+}

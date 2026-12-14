@@ -1,0 +1,606 @@
+// Campo de formulario del CRM (estándar): el de Leads, hasta
+// que exista la clase global de campo (TABLERO F4-T02).
+@use '../leads/campo';
+
+// «Servicios y claves». Rediseño con el
+// lenguaje de Equipo y Negocios: una tarjeta por servicio, botones de
+// Material, campos del estándar del CRM, insignias comunes y el historial en
+// la tabla del panel.
+//
+// La comparten el panel y la Dashboard App de Chatwoot; el ancho lo pone quien
+// la contiene, así que todo se acomoda al ancho de la propia pieza (container
+// query), no al de la ventana.
+
+:host {
+  container: claves / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  color: var(--crm-texto);
+  font-size: 0.875rem;
+}
+
+/* Envoltorio del contenido para el fundido de entrada: mismo ritmo que `:host`. */
+.sc-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+// Contenido de un botón con icono y texto (mismo patrón que `.boton` de Equipo).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+.sc-suave {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+code {
+  padding: 0 0.3125rem;
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-neutro-fondo);
+  border-radius: var(--crm-radio-s);
+}
+
+// ── Bandas (avisos de una línea) ─────────────────────────────────────────
+
+.sc-banda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+  border-radius: var(--crm-radio-m);
+
+  > app-icono {
+    flex: none;
+  }
+
+  > span:not(.crm-badge) {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+}
+
+.sc-banda--aviso {
+  background-color: var(--crm-aviso-fondo);
+
+  > app-icono {
+    color: var(--crm-aviso);
+  }
+}
+
+.sc-banda--exito {
+  background-color: var(--crm-exito-fondo);
+
+  > app-icono {
+    color: var(--crm-exito);
+  }
+}
+
+.sc-banda--error {
+  background-color: var(--crm-error-fondo);
+
+  > app-icono {
+    color: var(--crm-error);
+  }
+}
+
+.sc-banda--info {
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-info-fondo);
+
+  > app-icono {
+    color: var(--crm-info);
+  }
+}
+
+// ── Estados de pantalla completa (sin sesión, sin permiso, error) ────────
+// Mismo aspecto que `app-estado-vacio`; van aparte porque llevan dos acciones
+// o un párrafo de más.
+
+.sc-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-e3);
+  padding: var(--crm-e7) var(--crm-e4);
+  text-align: center;
+}
+
+.sc-estado__ilustracion {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: var(--crm-e1);
+  color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+  border-radius: 50%;
+}
+
+.sc-estado--error .sc-estado__ilustracion {
+  color: var(--crm-error);
+  background-color: var(--crm-error-fondo);
+}
+
+.sc-estado__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.sc-estado__texto {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// ── Servicios ────────────────────────────────────────────────────────────
+
+.sc-proveedores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-proveedor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e5);
+  transition: border-color var(--crm-transicion);
+}
+
+// Con el formulario abierto, la tarjeta se distingue de las demás.
+.sc-proveedor--abierto {
+  border-color: var(--crm-acento);
+}
+
+.sc-proveedor__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3) var(--crm-e5);
+}
+
+.sc-proveedor__texto {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.sc-proveedor__nombre {
+  margin: 0 0 var(--crm-e1);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+}
+
+.sc-proveedor__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  margin-bottom: var(--crm-e1);
+
+  .sc-proveedor__nombre {
+    margin: 0;
+  }
+}
+
+// Dónde se consigue la clave: pasos cortos y el enlace a la página del proveedor.
+.sc-pasos {
+  padding: var(--crm-e3) var(--crm-e4);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  background-color: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+}
+
+.sc-pasos__titulo {
+  margin: 0 0 var(--crm-e1);
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.sc-pasos__lista {
+  margin: 0 0 var(--crm-e2);
+  padding-left: var(--crm-e5);
+  overflow-wrap: anywhere;
+}
+
+.sc-pasos__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  font-weight: 600;
+  color: var(--crm-acento);
+}
+
+.sc-probar-nueva {
+  margin-top: var(--crm-e2);
+}
+
+.sc-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.sc-acciones--fin {
+  justify-content: flex-end;
+}
+
+.sc-acciones--centro {
+  justify-content: center;
+}
+
+// La clave del servidor: su nombre arriba, sobre un fondo tenue (sin saldo).
+.sc-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+}
+
+.sc-dato {
+  padding: var(--crm-e3) var(--crm-e4);
+  background-color: var(--crm-superficie-tenue);
+  border-radius: var(--crm-radio-m);
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--crm-texto-suave);
+  }
+
+  dd {
+    margin: var(--crm-e1) 0 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--crm-texto-titulo);
+    overflow-wrap: anywhere;
+
+    .sc-suave {
+      font-weight: 400;
+    }
+  }
+}
+
+// El saldo por debajo del aviso: el mismo dato, en el color de error.
+.sc-dato--bajo {
+  background-color: var(--crm-error-fondo);
+  box-shadow: none;
+
+  dd {
+    color: var(--crm-error);
+  }
+}
+
+// «Avisarme cuando baje de [X] USD», en una línea que baja entera si no cabe.
+.sc-umbral {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  min-width: 0;
+}
+
+.sc-umbral__etiqueta {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.sc-umbral__caja {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  padding-inline-end: var(--crm-e3);
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie);
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: 0 0 0 3px var(--crm-acento-suave);
+  }
+}
+
+.sc-umbral__campo {
+  inline-size: 7rem;
+  min-block-size: 2.5rem;
+  padding: 0 var(--crm-e3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.sc-umbral__unidad {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-texto-suave);
+}
+
+// ── Formulario «Cambiar clave» ───────────────────────────────────────────
+
+.sc-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e4);
+  background-color: var(--crm-fondo-claro);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-l);
+}
+
+.sc-formulario__ayuda {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+
+  app-icono {
+    flex: none;
+    margin-top: 2px;
+    color: var(--crm-acento);
+  }
+}
+
+// La clave a lo ancho y el código (6 cifras) al lado, más corto.
+.sc-formulario__campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--crm-e4);
+}
+
+.sc-formulario__clave {
+  flex: 2 1 18rem;
+}
+
+.sc-formulario__codigo {
+  flex: 1 1 12rem;
+  max-width: 16rem;
+}
+
+.sc-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border: 1px solid var(--crm-aviso-error-borde);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+// ── Historial ────────────────────────────────────────────────────────────
+
+.sc-historial__titulo {
+  margin: 0;
+  padding: var(--crm-e4) var(--crm-e4) var(--crm-e3);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.sc-historial__vacio {
+  margin: 0;
+  padding: 0 var(--crm-e4) var(--crm-e4);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+// `fixed`: los anchos salen de las columnas, no del texto más largo. Pedida
+// 8rem («20 oct, 10:01») · Clave 6rem · Estado 8rem · Quién 10rem; servicio
+// y detalle se reparten el resto. Cabe a 1366 y en la pestaña de Chatwoot.
+.sc-tabla {
+  table-layout: fixed;
+  width: 100%;
+
+  thead th,
+  tbody td {
+    padding-right: var(--crm-e3);
+    padding-left: var(--crm-e3);
+  }
+
+  tbody td {
+    overflow: hidden;
+    vertical-align: top;
+  }
+
+  .col-pedida {
+    width: 8rem;
+  }
+
+  .col-clave {
+    width: 6rem;
+  }
+
+  .col-estado {
+    width: 8rem; // insignia «Aplicándose»
+  }
+
+  .col-quien {
+    width: 10rem;
+  }
+}
+
+.sc-tabla__fuerte {
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+// Texto que no cabe: una línea con «…»; el completo, en el `title`.
+.recorte {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1) var(--crm-e4);
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+// ── Estrecho (celular o pestaña de Chatwoot angosta) ─────────────────────
+// Los botones de cada servicio a lo ancho y cada solicitud del historial
+// como una tarjeta: servicio y estado arriba, fecha y clave debajo.
+@container claves (max-width: 40rem) {
+  .sc-proveedor {
+    padding: var(--crm-e4);
+  }
+
+  .sc-proveedor__cabeza .sc-acciones {
+    flex: 1 1 100%;
+    justify-content: stretch;
+
+    > * {
+      flex: 1 1 auto;
+    }
+  }
+
+  .sc-formulario__codigo {
+    max-width: none;
+  }
+
+  .tabla-desplazable {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .sc-tabla {
+    table-layout: auto;
+
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'servicio estado'
+        'pedida clave'
+        'quien quien'
+        'detalle detalle';
+      align-items: center;
+      gap: var(--crm-e1) var(--crm-e3);
+      padding: var(--crm-e3) var(--crm-e4);
+      border-bottom: 1px solid var(--crm-borde-suave);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      border-bottom: none;
+    }
+
+    .celda-servicio {
+      grid-area: servicio;
+    }
+
+    .celda-estado {
+      grid-area: estado;
+      justify-self: end;
+    }
+
+    .celda-pedida {
+      grid-area: pedida;
+      font-size: 0.8125rem;
+    }
+
+    .celda-clave {
+      grid-area: clave;
+      justify-self: end;
+      font-size: 0.8125rem;
+    }
+
+    .celda-quien {
+      grid-area: quien;
+      font-size: 0.8125rem;
+    }
+
+    .celda-detalle {
+      grid-area: detalle;
+    }
+
+    .celda-detalle:empty {
+      display: none;
+    }
+  }
+}
+
+.sc-enlace-saldo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: var(--crm-e2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+}

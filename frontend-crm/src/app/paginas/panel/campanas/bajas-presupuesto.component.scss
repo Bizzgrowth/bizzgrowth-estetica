@@ -1,0 +1,163 @@
+// presupuesto del mes y bajas por WhatsApp (mismas variables que campanas.component.scss).
+// «Detalles» plegables, el mismo estilo que Campañas.
+
+@use 'ayuda-campanas';
+
+@include ayuda-campanas.estilos;
+:host {
+  display: block;
+  margin: 0 0 var(--crm-e4);
+}
+
+.prerrequisito {
+  margin: 0 0 var(--crm-e3);
+}
+
+.prerrequisito__titulo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.prerrequisito__titulo--aviso {
+  color: var(--crm-aviso);
+}
+
+.prerrequisito__titulo--error {
+  color: var(--crm-error);
+}
+
+.prerrequisito__detalle {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.prerrequisito__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e1) var(--crm-e2);
+}
+
+.prerrequisito__detalle--aviso {
+  color: var(--crm-aviso);
+}
+
+.bajas {
+  list-style: none;
+  margin: var(--crm-e2) 0 0;
+  padding: 0;
+}
+
+.baja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) 0;
+  border-top: 1px solid var(--crm-borde);
+  font-size: 0.75rem;
+}
+
+.baja--levantada {
+  color: var(--crm-texto-suave);
+}
+
+.baja__texto {
+  flex: 1 1 16rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lista-baja {
+  margin: var(--crm-e1) 0 0;
+  padding-left: var(--crm-e4);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+// cada baja es una fila (persona y detalle a la izquierda, acciones a la derecha) con filtro arriba.
+.bajas__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-texto-suave);
+  background: none;
+  border: 0;
+  border-radius: var(--crm-radio-s);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--crm-acento);
+    color: var(--crm-texto-inverso);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: 2px;
+  }
+}
+
+.baja {
+  justify-content: space-between;
+  font-size: 0.8125rem;
+}
+
+.baja__cuerpo {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.baja__persona,
+.baja__detalle,
+.baja__mensaje {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.baja__persona {
+  font-weight: 600;
+}
+
+.baja__detalle {
+  color: var(--crm-texto-suave);
+}
+
+.baja__mensaje {
+  margin-top: var(--crm-e1);
+  padding: var(--crm-e2);
+  background: var(--crm-superficie-tenue);
+  border-radius: var(--crm-radio-m);
+}
+
+.baja__estado--ok {
+  color: var(--crm-exito);
+  font-weight: 600;
+}
+
+.baja__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e1);
+}
+
+.baja--vacia {
+  color: var(--crm-texto-suave);
+}

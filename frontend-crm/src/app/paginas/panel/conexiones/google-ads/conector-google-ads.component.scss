@@ -1,0 +1,215 @@
+@use '../formulario-conector';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// El panel que se despliega no pasa del ancho de la fila (en el celular los campos no se salen).
+[panel] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+.ga-cuando {
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.875rem;
+  color: var(--crm-texto);
+}
+
+.ga-dejar {
+  inline-size: fit-content;
+}
+
+// El correo de la cuenta de servicio, para pegarlo en Google Ads.
+.ga-correo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+}
+
+.ga-copiar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e1) var(--crm-e2);
+  min-width: 0;
+}
+
+.ga-copiar__valor {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-superficie);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+// Las cuatro acciones: tantas columnas de 15rem como quepan; una sola en el celular. Cada caja alinea arriba.
+.ga-acciones {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: var(--crm-e2);
+  }
+}
+
+// Las cajas de las cuatro acciones quedan a la misma altura aunque sus frases midan distinto.
+.ga-acciones__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  align-items: stretch;
+  gap: var(--crm-e3) var(--crm-e4);
+
+  > .campo {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.ga-cuando-evento {
+  flex: 1;
+  margin: 0 0 var(--crm-e1);
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+// Lo enviado en 30 días: una barra por evento (enviados, no enviados y con error) y las cifras al lado.
+.ga-envios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin-top: var(--crm-e2);
+  min-width: 0;
+}
+
+.ga-envios__titulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+// Las barras comparten columnas (`display: contents` en cada fila): el nombre, la barra y las cifras quedan alineados.
+.ga-barras {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(4rem, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+
+  @media (max-width: 40rem) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--crm-e1);
+  }
+}
+
+.ga-barra {
+  display: contents;
+}
+
+.ga-barra__nombre {
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.ga-barra__pista {
+  display: flex;
+  block-size: 0.5rem;
+  border-radius: 999rem;
+  background: var(--crm-superficie-tenue);
+  overflow: hidden;
+}
+
+.ga-barra__tramo--ok {
+  background: var(--crm-exito);
+}
+
+.ga-barra__tramo--omitido {
+  background: var(--crm-borde-fuerte);
+}
+
+.ga-barra__tramo--falla {
+  background: var(--crm-error);
+}
+
+.ga-barra__cifras {
+  color: var(--crm-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.ga-fallo {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-error);
+  overflow-wrap: anywhere;
+}
+
+// Las líneas de WhatsApp: nombre a la izquierda, interruptor a la derecha; bajan en angosto.
+.ga-lineas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding-top: var(--crm-e3);
+  border-top: 1px solid var(--crm-borde-suave);
+  min-width: 0;
+}
+
+.ga-lineas__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.ga-lineas__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--crm-e2) var(--crm-e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ga-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e1) var(--crm-e3);
+  padding: var(--crm-e2) var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-s);
+  min-width: 0;
+}
+
+.ga-linea__nombre {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+}
+
+.ga-linea__numero {
+  font-weight: 400;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}

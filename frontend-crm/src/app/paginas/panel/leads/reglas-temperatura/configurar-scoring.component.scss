@@ -1,0 +1,339 @@
+// Campo de formulario del CRM (estándar).
+@use '../campo';
+
+.titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.intro {
+  margin: 0 0 var(--crm-e2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// Lo que se enciende aparte de las reglas (la temperatura en Chatwoot y el recálculo cada hora).
+.interruptores {
+  margin: 0 0 var(--crm-e4);
+}
+
+.ultimo-cambio {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin: 0 0 var(--crm-e4);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+  margin-top: var(--crm-e3);
+}
+
+.bloque__titulo {
+  margin: 0 0 var(--crm-e1);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+// Título con su ayuda «i» al lado. El margen de abajo es el que llevaba el
+// párrafo de ayuda que reemplaza.
+.bloque__cabeza {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--crm-e3);
+
+  .bloque__titulo {
+    margin: 0;
+  }
+}
+
+// Título a la izquierda e interruptor a la derecha; en pantallas angostas el interruptor baja.
+.bloque__cabeza--interruptor {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e3);
+
+  .bloque__titulo {
+    min-width: 0;
+  }
+}
+
+// (adenda): mientras se ve la simulación, el formulario se oculta sin perder lo editado.
+.formulario--oculto {
+  display: none;
+}
+
+.simulacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  margin-top: var(--crm-e3);
+}
+
+.simulacion__frase {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+}
+
+.simulacion__frase--alerta {
+  color: var(--crm-error);
+}
+
+.simulacion__columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.simulacion__columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-top: 3px solid var(--crm-borde-fuerte);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+.simulacion__columna--frio {
+  border-top-color: var(--crm-acento);
+}
+.simulacion__columna--tibio {
+  border-top-color: var(--crm-aviso);
+}
+.simulacion__columna--caliente {
+  border-top-color: var(--crm-error);
+}
+
+.simulacion__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-e2);
+}
+
+.simulacion__nombre {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto);
+}
+
+.simulacion__total {
+  font-size: 1.25rem;
+  color: var(--crm-texto-titulo);
+}
+
+.simulacion__antes {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.simulacion__motivos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin: var(--crm-e1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.bloque__ayuda {
+  margin: 0 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.criterios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+}
+
+.criterio {
+  padding: var(--crm-e3);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-superficie-tenue);
+}
+
+// Apagado se distingue sin desaparecer: tiene que poder volver a encenderse.
+.criterio--apagado {
+  border-style: solid;
+  background: var(--crm-superficie);
+}
+
+.criterio__encabezado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.criterio__etiqueta {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-campo-etiqueta);
+}
+
+.criterio__estado {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-texto-tenue);
+}
+
+.criterio__estado--activo {
+  color: var(--crm-acento);
+}
+
+.criterio__ayuda {
+  margin: var(--crm-e1) 0 var(--crm-e2);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--crm-texto-suave);
+}
+
+.criterio__control {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+}
+
+.criterio__control mat-slider {
+  flex: 1;
+  min-width: 0;
+}
+
+// El número junto al deslizador: sin él, el peso exacto no se puede verificar.
+.criterio__valor {
+  min-width: 2.5rem;
+  text-align: right;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto);
+}
+
+// Con `crm-form-rejilla` (styles/settings/_formularios.scss) cada campo usa las filas de la rejilla: las cajas quedan
+// a la misma altura aunque una etiqueta («Días sin responder para bajar de caliente») salte de línea. F.
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--crm-e4);
+  align-items: start;
+}
+
+.bloque > .campo__error {
+  margin-top: var(--crm-e2);
+}
+
+// Vista previa de los cortes: tres tramos proporcionales a los puntos de cada columna.
+.franja {
+  display: flex;
+  margin-top: var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.franja__tramo {
+  flex-basis: 0;
+  min-width: 0;
+  padding: var(--crm-e1) var(--crm-e2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-top: 3px solid var(--crm-borde-fuerte);
+  background: var(--crm-superficie-tenue);
+  color: var(--crm-texto-suave);
+}
+
+.franja__tramo--frio {
+  border-top-color: var(--crm-acento);
+}
+.franja__tramo--tibio {
+  border-top-color: var(--crm-aviso);
+}
+.franja__tramo--caliente {
+  border-top-color: var(--crm-error);
+}
+
+.nota {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  background: var(--crm-info-fondo);
+  border-radius: var(--crm-radio-m);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-info);
+}
+
+.guardando {
+  margin: 0 auto 0 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.fallo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-error-fondo);
+}
+
+.fallo__texto {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-error);
+}
+
+// La copia en caché se está editando porque el refresco al abrir falló.
+.aviso-refresco {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  border-radius: var(--crm-radio-m);
+  background: var(--crm-aviso-fondo);
+  color: var(--crm-aviso);
+  font-size: 0.8125rem;
+}
+
+// Señales del negocio: las palabras ocupan más que el nombre y el peso.
+.campos--senal {
+  margin-bottom: var(--crm-e3);
+}
+
+.criterio__quitar {
+  margin-left: var(--crm-e2);
+}

@@ -1,0 +1,470 @@
+<!-- la pestaña «Lo que agenda la IA» del módulo «Agenda». Antes eran dos módulos («Agenda de la IA» y
+     «Reglas de la agenda de la IA») con esta misma pantalla. Tres partes por `?ver=`. -->
+<app-pestanas-agenda />
+
+@if (puedeVer) {
+<div class="partes" role="group" aria-label="Qué ver" data-partes>
+  @for (v of vistas; track v.valor) {
+    <button type="button" class="partes__opcion" [attr.aria-pressed]="ver() === v.valor" [attr.data-parte]="v.valor" (click)="elegirVista(v.valor)"><span class="partes__largo">{{ v.texto }}</span><span class="partes__corto">{{ v.corto }}</span></button>
+  }
+</div>
+
+<!-- Cada parte se pinta la primera vez que se abre y después solo se oculta: volver a ella no repite sus lecturas. -->
+@if (abiertas().has('reglas')) {
+<div class="parte" [hidden]="ver() !== 'reglas'" data-parte-contenido="reglas">
+<!-- Interruptor (en la cabecera) y ajustes: una rejilla con las etiquetas arriba, a la misma altura, y las ayudas debajo. -->
+<section class="crm-tarjeta bloque" data-bloque="interruptor" aria-labelledby="ia-interruptor-titulo">
+  @if (cargandoAjustes() && !vistaAjustes()) {
+    <div class="esqueletos"><span class="crm-skeleton esqueletos__fila"></span></div>
+  } @else if (falloAjustes(); as mensaje) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer las reglas" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="cargarAjustes()" />
+  } @else if (vistaAjustes(); as v) {
+    <header class="cabecera-tarjeta" [attr.data-activa]="activa()">
+      <div class="cabecera-tarjeta__texto">
+        <h2 class="bloque__titulo" id="ia-interruptor-titulo">La IA agenda por WhatsApp</h2>
+        <p class="cabecera-tarjeta__estado" data-estado-agenda-ia>
+          @if (activa()) {
+            Ofrece solo horarios con cupo. Si piden con menos anticipación que el margen, pasa la conversación a una asesora.
+          } @else {
+            Apagada: la IA no ofrece horarios y agendan las asesoras.
+          }
+        </p>
+      </div>
+      <div class="cabecera-tarjeta__control">
+        <app-badge-estado [tonoBadge]="activa() ? 'exito' : 'neutro'" [etiqueta]="activa() ? 'Encendida' : 'Apagada'" />
+        @if (puedeAdministrar) {
+          <mat-slide-toggle
+            [checked]="activa()"
+            [disabled]="cambiandoInterruptor()"
+            aria-labelledby="ia-interruptor-titulo"
+            data-interruptor
+            (change)="alternar($event)"
+          />
+        }
+      </div>
+    </header>
+
+    @if (borrador(); as b) {
+      <form class="ajustes" data-ajustes (submit)="$event.preventDefault(); guardarAjustes()">
+        <div class="campo">
+          <label class="campo__etiqueta" for="ia-capacidad">Cupo por franja</label>
+          <input id="ia-capacidad" type="number" data-campo="capacidadFranja" [min]="limites.capacidad.min" [max]="limites.capacidad.max" [value]="b.capacidadFranja" [disabled]="!puedeAdministrar" (input)="campoAjuste('capacidadFranja', $event)" />
+          <small class="campo__ayuda">Clientes a la vez en una misma franja. Por defecto: {{ limites.capacidad.defecto }}.</small>
+        </div>
+        <div class="campo">
+          <label class="campo__etiqueta" for="ia-margen">Margen mínimo (minutos)</label>
+          <input id="ia-margen" type="number" data-campo="margenMin" [min]="limites.margenMin.min" [max]="limites.margenMin.max" [value]="b.margenMin" [disabled]="!puedeAdministrar" (input)="campoAjuste('margenMin', $event)" />
+          <small class="campo__ayuda">Si piden con menos anticipación, la IA no aparta el cupo: pasa la conversación a una asesora.</small>
+        </div>
+        <div class="campo">
+          <label class="campo__etiqueta" for="ia-franja">Duración de cada franja (minutos)</label>
+          <input id="ia-franja" type="number" data-campo="franjaMin" [min]="limites.franjaMin.min" [max]="limites.franjaMin.max" [step]="limites.franjaMin.paso" [value]="b.franjaMin" [disabled]="!puedeAdministrar" (input)="campoAjuste('franjaMin', $event)" />
+          <small class="campo__ayuda">En pasos de {{ limites.franjaMin.paso }}.</small>
+        </div>
+        <div class="campo">
+          <label class="campo__etiqueta" for="ia-horizonte">Días hacia adelante</label>
+          <input id="ia-horizonte" type="number" data-campo="horizonteDias" [min]="limites.horizonteDias.min" [max]="limites.horizonteDias.max" [value]="b.horizonteDias" [disabled]="!puedeAdministrar" (input)="campoAjuste('horizonteDias', $event)" />
+          <small class="campo__ayuda">Hasta cuántos días adelante ofrece horarios.</small>
+        </div>
+        <div class="campo">
+          <span class="campo__etiqueta">
+            <label for="ia-caducidad">Horas que se aparta un cupo</label>
+            <app-ayuda tema="cuánto se guarda un cupo apartado" [texto]="ayudaCaducidad" />
+          </span>
+          <input id="ia-caducidad" type="number" data-campo="caducidadHoras" [min]="limites.caducidadHoras.min" [max]="limites.caducidadHoras.max" [value]="b.caducidadHoras" [disabled]="!puedeAdministrar" (input)="campoAjuste('caducidadHoras', $event)" />
+          <small class="campo__ayuda">Si nadie lo confirma en ese tiempo, se libera solo. Por defecto: {{ limites.caducidadHoras.defecto }} h.</small>
+        </div>
+        <div class="campo">
+          <span class="campo__etiqueta">
+            <label for="ia-liberar-citas">Horas para liberar una cita sin confirmar</label>
+            <app-ayuda tema="cuándo se libera una cita sin confirmar" [texto]="ayudaLiberarCitas" />
+          </span>
+          <input id="ia-liberar-citas" type="number" data-campo="horasLiberarCitas" [min]="limites.horasLiberarCitas.min" [max]="limites.horasLiberarCitas.max" [value]="b.horasLiberarCitas" [disabled]="!puedeAdministrar" (input)="campoAjuste('horasLiberarCitas', $event)" />
+          <small class="campo__ayuda">Vale para las citas creadas en el CRM, también las de la asesora. Por defecto: {{ limites.horasLiberarCitas.defecto }} h.</small>
+        </div>
+        @if (puedeAdministrar) {
+          <div class="acciones crm-form-acciones">
+            <button matButton type="button" data-descartar-ajustes [disabled]="guardandoAjustes() || !hayCambiosAjustes()" (click)="descartarAjustes()">Descartar</button>
+            <button matButton="filled" type="submit" data-guardar-ajustes [disabled]="guardandoAjustes() || !hayCambiosAjustes()">Guardar ajustes</button>
+          </div>
+        }
+      </form>
+    }
+    <div class="ia-confirma" data-ia-confirma>
+      <div class="ia-confirma__texto">
+        <h3 class="ia-confirma__titulo" id="ia-confirma-titulo">La IA confirma las citas</h3>
+        <p class="ia-confirma__estado" data-estado-ia-confirma>
+          @if (iaConfirma()) {
+            Encendido: cuando la IA tiene el cupo apartado y todos los datos, deja la cita confirmada.
+          } @else {
+            Apagado: la IA aparta el cupo y una asesora confirma la cita.
+          }
+        </p>
+        <p class="ia-confirma__ejemplo">Por ejemplo: un cliente pide asesoría de consultoría el jueves a las 3:00 p. m. y da su nombre, documento y edad. Encendido, la cita queda confirmada en ese momento; apagado, queda apartada hasta que una asesora la confirme.</p>
+      </div>
+      <div class="cabecera-tarjeta__control">
+        <app-badge-estado [tonoBadge]="iaConfirma() ? 'exito' : 'neutro'" [etiqueta]="iaConfirma() ? 'Encendido' : 'Apagado'" />
+        @if (puedeAdministrar) {
+          <mat-slide-toggle
+            [checked]="iaConfirma()"
+            [disabled]="cambiandoIaConfirma()"
+            aria-labelledby="ia-confirma-titulo"
+            data-interruptor-ia-confirma
+            (change)="alternarIaConfirma($event)"
+          />
+        }
+      </div>
+    </div>
+    <app-regla-abono [vista]="v" [puedeAdministrar]="puedeAdministrar" (guardado)="trasGuardarAbono($event)" />
+    @if (v.ajustes.actualizadoEn) {
+      <p class="nota" data-ultimo-cambio>Último cambio: {{ v.ajustes.actualizadoPor || 'Sin registro' }}, {{ fechaHora(v.ajustes.actualizadoEn) }}</p>
+    }
+  }
+</section>
+
+<!-- Lo que hace el CRM cuando la IA deja una cita confirmada (interruptores del negocio). -->
+@if (verInterruptores) {
+  <app-interruptores pantalla="agenda-ia" titulo="Al confirmar la IA una cita" [ayuda]="null" />
+}
+
+<!-- el horario del negocio, el único del panel. La IA lo usa para ofrecer citas y para saber cuándo atiende
+     el equipo el chat (antes había otro en «Inteligencia artificial › Horarios»). Filas alineadas por columnas: día,
+     abre, desde, hasta y guardar; en angosto, el día y su interruptor arriba, las dos horas (con su rótulo) debajo y
+     «Guardar» a la derecha en su propia línea. -->
+<section class="crm-tarjeta bloque" data-bloque="horario" aria-labelledby="ia-horario-titulo">
+  <h2 class="bloque__titulo" id="ia-horario-titulo">Horario del negocio</h2>
+  <p class="bloque__ayuda">
+    Días y horas en que abre el negocio. La IA solo ofrece citas en este horario y lo usa para saber cuándo hay asesoras
+    disponibles. Un día apagado está cerrado; los festivos y cierres van más abajo.
+  </p>
+  @if (vistaAjustes()) {
+    <div class="horario" role="table" aria-labelledby="ia-horario-titulo">
+      <div class="horario__fila horario__fila--cabeza" role="row">
+        <span class="horario__dia" role="columnheader">Día</span>
+        <span class="horario__abre" role="columnheader">Abre</span>
+        <span class="horario__desde" role="columnheader">Desde</span>
+        <span class="horario__hasta" role="columnheader">Hasta</span>
+        <span class="horario__acciones" role="columnheader"><span class="visualmente-oculto">Acciones</span></span>
+      </div>
+      @for (dia of ordenDias; track dia) {
+        @let h = horarioDe(dia);
+        <div class="horario__fila" role="row" [class.horario__fila--cerrada]="!h.activo" [attr.data-horario]="dia">
+          <span class="horario__dia" role="rowheader" [id]="'ia-horario-dia-' + dia">{{ nombreDia[dia] }}</span>
+          <span class="horario__abre" role="cell">
+            <mat-slide-toggle
+              [checked]="h.activo"
+              [disabled]="!puedeAdministrar"
+              [aria-label]="'Abre el ' + nombreDia[dia].toLocaleLowerCase('es-CO')"
+              (change)="abrirDia(dia, $event.checked)"
+              data-horario-activo
+            />
+          </span>
+          <span class="horario__desde" role="cell">
+            <span class="horario__rotulo" aria-hidden="true">Desde</span>
+            <input type="time" class="hora" data-horario-inicio [attr.aria-label]="'Desde, ' + nombreDia[dia]" [value]="h.inicio" [disabled]="!puedeAdministrar || !h.activo" (change)="campoHorario(dia, 'inicio', $event)" />
+          </span>
+          <span class="horario__hasta" role="cell">
+            <span class="horario__rotulo" aria-hidden="true">Hasta</span>
+            <input type="time" class="hora" data-horario-fin [attr.aria-label]="'Hasta, ' + nombreDia[dia]" [value]="h.fin" [disabled]="!puedeAdministrar || !h.activo" (change)="campoHorario(dia, 'fin', $event)" />
+          </span>
+          <span class="horario__acciones" role="cell">
+            @if (puedeAdministrar) {
+              <button matButton="filled" type="button" data-guardar-horario [disabled]="!horarioCambiado(dia) || guardandoHorario().has(dia)" (click)="guardarHorario(dia)">Guardar</button>
+            }
+          </span>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<!-- reglas por servicio (días, horas, duración y profesionales). -->
+<app-reglas-servicio-agenda-ia [puedeAdministrar]="puedeAdministrar" />
+<!-- «contar como disponible a un profesional sin horario cargado», con el aviso si está en No. -->
+<app-profesional-sin-horario-agenda-ia [puedeAdministrar]="puedeAdministrar" />
+
+<!-- Calendario -->
+<section class="crm-tarjeta bloque" data-bloque="calendario" aria-labelledby="ia-calendario-titulo">
+  <div class="bloque__barra">
+    <h2 class="bloque__titulo" id="ia-calendario-titulo">{{ tituloPeriodo() }}</h2>
+    <div class="selector-vista" role="group" aria-label="Vista del calendario">
+      <button type="button" class="selector-vista__opcion" data-vista="semana" [attr.aria-pressed]="vista() === 'semana'" (click)="cambiarVista('semana')">Semana</button>
+      <button type="button" class="selector-vista__opcion" data-vista="mes" [attr.aria-pressed]="vista() === 'mes'" (click)="cambiarVista('mes')">Mes</button>
+    </div>
+    <div class="navegacion">
+      <button matButton type="button" data-anterior (click)="mover(-1)">Anterior</button>
+      <button matButton type="button" data-hoy (click)="irAHoy()">Hoy</button>
+      <button matButton type="button" data-siguiente (click)="mover(1)">Siguiente</button>
+    </div>
+  </div>
+  <p class="bloque__ayuda">
+    Cada franja muestra cuántos cupos están ocupados (reservas de la IA y citas del CRM).
+    @if (puedeAdministrar) {
+      Un clic en una franja la bloquea o la desbloquea; «Bloquear día» cierra el día entero. Las reservas que ya había siguen: revísalas en «Reservas».
+    }
+  </p>
+  <ul class="leyenda" aria-label="Leyenda">
+    <li><span class="leyenda__muestra leyenda__muestra--disponible"></span>La IA la ofrece</li>
+    <li><span class="leyenda__muestra leyenda__muestra--llena"></span>Llena</li>
+    <li><span class="leyenda__muestra leyenda__muestra--margen"></span>Dentro del margen</li>
+    <li><span class="leyenda__muestra leyenda__muestra--bloqueada"></span>Bloqueada</li>
+    <li><span class="leyenda__muestra leyenda__muestra--cerrada"></span>Cerrada o pasada</li>
+  </ul>
+  @if (cargandoCalendario() && !calendario()) {
+    <div class="esqueletos"><span class="crm-skeleton esqueletos__fila"></span></div>
+  } @else if (falloCalendario(); as mensaje) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer el calendario" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="cargarCalendario()" />
+  } @else {
+    <app-calendario-agenda-ia
+      [calendario]="calendario()"
+      [vista]="vista()"
+      [puedeAdministrar]="puedeAdministrar"
+      [ocupadas]="ocupadas()"
+      (bloquearFranja)="bloquearFranja($event)"
+      (bloquearDia)="bloquearDia($event)"
+      (desbloquear)="desbloquear($event)"
+    />
+  }
+</section>
+
+<!-- Días off, festivos y cierres -->
+<section class="crm-tarjeta bloque" data-bloque="bloqueos" aria-labelledby="ia-bloqueos-titulo">
+  <h2 class="bloque__titulo" id="ia-bloqueos-titulo">Días libres, festivos y cierres</h2>
+  @if (vistaAjustes(); as v) {
+    <!-- Los festivos ya los conoce el CRM y el calendario de arriba los marca: aquí solo los próximos, no la
+         lista entera (llegaba hasta 2100 y llenaba la pantalla). -->
+    @if (festivosProximos(v.festivosNacionales); as proximos) {
+      <div class="festivos" data-festivos-nacionales>
+        <p class="bloque__ayuda">
+          Los festivos ya están cargados: la IA no ofrece esos días. No hace falta añadirlos.
+        </p>
+        @if (proximos.visibles.length > 0) {
+          <p class="festivos__titulo">Próximos festivos</p>
+          <ul class="festivos__lista">
+            @for (f of proximos.visibles; track f) {
+              <li class="festivos__dia" data-festivo>{{ festivoCorto(f) }}</li>
+            }
+          </ul>
+          @if (proximos.resto.length > 0) {
+            <details class="festivos__mas" data-festivos-mas>
+              <summary>Ver {{ proximos.resto.length }} más de los próximos 12 meses</summary>
+              <ul class="festivos__lista">
+                @for (f of proximos.resto; track f) {
+                  <li class="festivos__dia" data-festivo-resto>{{ festivoCorto(f) }}</li>
+                }
+              </ul>
+            </details>
+          }
+        } @else {
+          <p class="bloque__ayuda">No hay festivos en los próximos 12 meses.</p>
+        }
+      </div>
+    }
+  }
+  @if (puedeAdministrar) {
+    <form class="nuevo-bloqueo crm-form-rejilla" data-nuevo-bloqueo (submit)="$event.preventDefault(); crearBloqueo()">
+      <label class="campo">
+        <span>Fecha</span>
+        <input type="date" data-bloqueo-fecha [value]="nuevoBloqueo().fecha" (change)="campoBloqueo('fecha', $event)" />
+      </label>
+      <label class="campo">
+        <span>Tipo</span>
+        <app-selector data-bloqueo-tipo [valor]="nuevoBloqueo().tipo" (cambio)="campoBloqueo('tipo', $event)">
+          @for (t of tiposBloqueo; track t) {
+            <app-opcion [value]="t">{{ nombreTipo[t] }}</app-opcion>
+          }
+        </app-selector>
+      </label>
+      <label class="campo">
+        <span>Desde (opcional)</span>
+        <input type="time" data-bloqueo-desde [value]="nuevoBloqueo().desde" (change)="campoBloqueo('desde', $event)" />
+      </label>
+      <label class="campo">
+        <span>Hasta (opcional)</span>
+        <input type="time" data-bloqueo-hasta [value]="nuevoBloqueo().hasta" (change)="campoBloqueo('hasta', $event)" />
+      </label>
+      <label class="campo campo--ancho">
+        <span>Motivo</span>
+        <input type="text" data-bloqueo-motivo maxlength="200" placeholder="Ej.: capacitación del equipo (sin datos de clientes)" [value]="nuevoBloqueo().motivo" (input)="campoBloqueo('motivo', $event)" />
+      </label>
+      <div class="ajustes__acciones">
+        <button matButton="filled" type="submit" data-crear-bloqueo [disabled]="!bloqueoValido() || creandoBloqueo()">Añadir</button>
+      </div>
+    </form>
+  }
+  @if (cargandoBloqueos() && bloqueos().length === 0) {
+    <div class="esqueletos"><span class="crm-skeleton esqueletos__fila"></span></div>
+  } @else if (falloBloqueos(); as mensaje) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer los bloqueos" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="cargarBloqueos()" />
+  } @else if (bloqueos().length === 0) {
+    <app-estado-vacio icono="agenda" titulo="Sin bloqueos" descripcion="No hay días libres, cierres, vacaciones ni franjas bloqueadas de hoy en adelante." />
+  } @else {
+    <div class="tabla-desplazable">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Horas</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Motivo</th>
+            <th scope="col">Creado</th>
+            <th scope="col" class="tabla__acciones-columna"><span class="visualmente-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (b of bloqueos(); track b.id) {
+            <tr [attr.data-bloqueo]="b.id">
+              <th scope="row" class="tabla__nombre">{{ diaLargo(b.fecha) }}</th>
+              <td class="crm-cifra">{{ horasBloqueo(b) }}</td>
+              <td>{{ nombreTipo[b.tipo] }}</td>
+              <td>{{ b.motivo || '—' }}</td>
+              <td><span class="secundario">{{ b.creadoPor || 'Sin registro' }}, {{ fechaHora(b.creadoEn) }}</span></td>
+              <td class="tabla__acciones">
+                @if (puedeAdministrar) {
+                  <button matButton type="button" data-quitar-bloqueo [disabled]="quitando() === b.id" (click)="quitarBloqueo(b)">Quitar</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+</div>
+}
+@if (abiertas().has('historial')) {
+<div class="parte" [hidden]="ver() !== 'historial'" data-parte-contenido="historial">
+<!-- Historial -->
+<section class="crm-tarjeta bloque" data-bloque="historial" aria-labelledby="ia-historial-titulo">
+  <div class="bloque__barra">
+    <h2 class="bloque__titulo" id="ia-historial-titulo">Historial de cambios</h2>
+    <label class="filtro filtro--casilla">
+      <input type="checkbox" data-alcance-todo [checked]="alcanceHistorial() === 'todo'" (change)="cambiarAlcance($event)" />
+      <span>Incluir reservas</span>
+    </label>
+  </div>
+  @if (cargandoHistorial() && historial().length === 0) {
+    <div class="esqueletos"><span class="crm-skeleton esqueletos__fila"></span></div>
+  } @else if (falloHistorial(); as mensaje) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer el historial" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="cargarHistorial()" />
+  } @else if (historial().length === 0) {
+    <app-estado-vacio icono="auditoria" titulo="Sin cambios" descripcion="Cada cambio de una regla queda aquí con quién y cuándo." />
+  } @else {
+    <ol class="historial">
+      @for (h of historial(); track h.id) {
+        <li class="historial__fila" [attr.data-cambio]="h.accion">
+          <span class="historial__cuando crm-cifra">{{ fechaHora(h.ocurridoEn) }}</span>
+          <span class="historial__quien">{{ h.actor }}</span>
+          <span class="historial__que">{{ describir(h) }}</span>
+        </li>
+      }
+    </ol>
+  }
+</section>
+</div>
+}
+@if (abiertas().has('reservas')) {
+<div class="parte" [hidden]="ver() !== 'reservas'" data-parte-contenido="reservas">
+
+<!-- la lista de espera de cupos. -->
+<app-lista-espera />
+
+<!-- Lo que la IA apartó o escaló: lo decide quien atiende. -->
+<section class="crm-tarjeta bloque" data-bloque="reservas" aria-labelledby="ia-reservas-titulo">
+  <div class="bloque__barra">
+    <h2 class="bloque__titulo" id="ia-reservas-titulo">Reservas de la IA</h2>
+    <label class="filtro">
+      <span>Estado</span>
+      <app-selector data-filtro-reservas [valor]="filtroReservas()" (cambio)="filtrarReservas($event)">
+        <app-opcion value="">Todas</app-opcion>
+        @for (e of estadosReserva; track e) {
+          <app-opcion [value]="e">{{ nombreEstado[e] }}</app-opcion>
+        }
+      </app-selector>
+    </label>
+  </div>
+  <p class="bloque__ayuda">
+    Citas que la IA apartó o pasó a una asesora. Confirma, rechaza o libera cada una. Si dos clientes piden la misma franja, el cupo es de quien pidió primero (columna «Pedida»).
+    @if (vistaAjustes(); as v) {
+      <span data-ayuda-caducidad>Una apartada que nadie confirma en {{ v.ajustes.caducidadHoras }} h se libera sola; las confirmadas y las pasadas a una asesora no caducan.</span>
+    }
+  </p>
+  @if (cargandoReservas()) {
+    <app-cargando-marca variante="linea" texto="Cargando las reservas…" />
+  } @else if (falloReservas(); as mensaje) {
+    <app-estado-vacio icono="error" variante="error" titulo="No pudimos leer las reservas" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="cargarReservas()" />
+  } @else if (reservas().length === 0) {
+    <app-estado-vacio icono="agenda" titulo="Sin reservas" descripcion="Aquí aparecen las citas que la IA aparte o pase a una asesora." />
+  } @else {
+    <!-- QA: en pantallas angostas cada reserva es una tarjeta («Estado: …») en vez de una tabla que se desliza. -->
+    <div class="tabla-desplazable tabla-apilable">
+      <table class="tabla tabla--apilable">
+        <thead>
+          <tr>
+            <th scope="col">Franja</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Servicio</th>
+            <th scope="col">Conversación</th>
+            <th scope="col">Pedida</th>
+            <th scope="col">Decidida</th>
+            <th scope="col" class="tabla__acciones-columna"><span class="visualmente-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of reservas(); track r.id) {
+            <tr [attr.data-reserva]="r.id" [attr.data-estado]="r.estado">
+              <th scope="row" class="tabla__nombre crm-cifra">{{ fechaHora(r.inicio) }}</th>
+              <td data-etiqueta="Estado">
+                <app-badge-estado [tonoBadge]="tonoEstado[r.estado]" [etiqueta]="nombreEstado[r.estado]" />
+                @if (abono(r); as a) {
+                  <span class="secundario" [class.abono-pendiente]="r.abonoEstado === 'pendiente'" data-abono-reserva>{{ a }}</span>
+                }
+                @if (caducidad(r); as caduca) {
+                  <span class="secundario caducidad" data-caduca [attr.title]="'Caduca el ' + fechaHora(r.caducaEn)">{{ caduca }}</span>
+                }
+              </td>
+              <td data-etiqueta="Servicio">{{ r.servicio || '—' }}</td>
+              <td class="crm-cifra" data-etiqueta="Conversación">#{{ r.conversacionId }}</td>
+              <td data-pedida data-etiqueta="Pedida">
+                <span class="crm-cifra">{{ fechaHoraSegundos(r.creadaEn) }}</span>
+                @if (ordenEnFranja(r); as orden) {
+                  <span class="secundario" data-orden-franja>{{ orden }}</span>
+                }
+              </td>
+              <td data-etiqueta="Decidida">
+                @if (r.decididaEn) {
+                  <span class="secundario">{{ r.decididaPor || 'Sin registro' }}, {{ fechaHora(r.decididaEn) }}</span>
+                  @if (r.nota) {
+                    <span class="secundario">{{ r.nota }}</span>
+                  }
+                } @else if (r.estado === 'liberada' && r.motivoLiberacion && r.liberadaEn) {
+                  <span class="secundario" [attr.data-motivo-liberacion]="r.motivoLiberacion">{{ nombreMotivoLiberacion[r.motivoLiberacion] }}, {{ fechaHora(r.liberadaEn) }}</span>
+                } @else {
+                  <span class="secundario">Sin decidir</span>
+                }
+              </td>
+              <td class="tabla__acciones acciones-reserva">
+                @for (d of decisiones(r); track d) {
+                  <button
+                    [matButton]="d === 'confirmar' ? 'filled' : 'outlined'"
+                    type="button"
+                    [attr.data-decidir]="d"
+                    [disabled]="decidiendo() === r.id"
+                    (click)="decidir(r, d)"
+                  >
+                    {{ nombreDecision[d] }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+</div>
+}
+}

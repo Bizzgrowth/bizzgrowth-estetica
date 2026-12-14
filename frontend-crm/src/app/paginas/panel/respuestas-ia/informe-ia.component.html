@@ -1,0 +1,152 @@
+<p class="ria-aviso" data-prueba="aviso-informe">
+  Respuestas de la IA marcadas para corregir, por <strong>mes de la marca</strong>, línea y categoría; cuántas se atendieron y en
+  cuánto tiempo. Solo cifras, sin datos de clientes.
+</p>
+
+<form class="ria-filtros crm-form-rejilla crm-form-rejilla--filtros" data-prueba="filtros-informe" (submit)="filtrar($event)">
+  <label class="crm-campo ria-campo">
+    <span>Desde</span>
+    <input type="month" name="desde" data-prueba="informe-desde" [value]="consulta().desde ?? ''" />
+  </label>
+  <label class="crm-campo ria-campo">
+    <span>Hasta</span>
+    <input type="month" name="hasta" data-prueba="informe-hasta" [value]="consulta().hasta ?? ''" />
+  </label>
+  <label class="crm-campo ria-campo">
+    <span>Línea</span>
+    <app-selector [valor]="consulta().bandeja" name="bandeja" data-prueba="informe-bandeja">
+      <app-opcion value="">Todas</app-opcion>
+      @for (b of bandejas(); track b.id) {
+        <app-opcion [value]="b.id">{{ b.nombre }}</app-opcion>
+      }
+    </app-selector>
+  </label>
+  <div class="crm-form-acciones">
+    <button matButton="filled" type="submit" data-prueba="ver-informe">Ver</button>
+  </div>
+</form>
+
+@if (fallo(); as mensaje) {
+  <app-estado-vacio icono="error" variante="error" titulo="No pudimos cargar el informe" [descripcion]="mensaje" textoAccion="Reintentar" (accion)="lectura.recargar()" />
+} @else if (cargando()) {
+  <app-cargando-marca variante="linea" texto="Cargando el informe…" />
+} @else if (informe(); as inf) {
+  <div appAparecer>
+  <div class="ria-acciones ria-acciones--informe">
+    <label class="ria-campo">
+      <span>Separador del CSV</span>
+      <app-selector [valor]="separador()" data-prueba="separador" (cambio)="elegirSeparador($event)">
+        <app-opcion value=",">Coma (,)</app-opcion>
+        <app-opcion value=";">Punto y coma (;), Excel en español</app-opcion>
+      </app-selector>
+    </label>
+    <button matButton type="button" data-prueba="descargar-csv" [disabled]="descargando()" (click)="descargar()">
+      {{ descargando() ? 'Descargando…' : 'Descargar CSV' }}
+    </button>
+  </div>
+
+  @if (inf.total.marcadas === 0) {
+    <app-estado-vacio
+      icono="sin-resultados"
+      data-prueba="informe-vacio"
+      titulo="No hay correcciones marcadas en estos meses"
+      descripcion="Se marcan desde la pestaña «Respuestas»."
+    />
+  } @else {
+    <p class="ria-resumen" data-prueba="informe-total">
+      De {{ nombreMes(inf.desde) }} a {{ nombreMes(inf.hasta) }}: {{ inf.total.marcadas }} marcadas, {{ inf.total.atendidas }} atendidas y
+      {{ inf.total.pendientes }} sin atender. Mediana hasta atender: {{ duracion(inf.total.minutosHastaAtenderMediana) }}.
+    </p>
+
+    <section class="ria-bloque">
+      <h2 class="ria-bloque__titulo">Por mes</h2>
+      <div class="ria-desplazable">
+        <table class="ria-tabla" data-prueba="tabla-meses">
+          <thead>
+            <tr>
+              <th scope="col">Mes</th>
+              <th scope="col">Marcadas</th>
+              <th scope="col">Atendidas</th>
+              <th scope="col">Sin atender</th>
+              <th scope="col">Mediana hasta atender</th>
+              <th scope="col">Promedio hasta atender</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of inf.porMes; track m.mes) {
+              <tr data-prueba="fila-mes" [attr.data-mes]="m.mes">
+                <th scope="row">{{ nombreMes(m.mes) }}</th>
+                <td>{{ m.marcadas }}</td>
+                <td>{{ m.atendidas }}</td>
+                <td>{{ m.pendientes }}</td>
+                <td>{{ duracion(m.minutosHastaAtenderMediana) }}</td>
+                <td>{{ duracion(m.minutosHastaAtenderPromedio) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ria-bloque">
+      <h2 class="ria-bloque__titulo">Por categoría</h2>
+      <div class="ria-desplazable">
+        <table class="ria-tabla" data-prueba="tabla-categorias">
+          <thead>
+            <tr>
+              <th scope="col">Categoría</th>
+              <th scope="col">Marcadas</th>
+              <th scope="col">Atendidas</th>
+              <th scope="col">Sin atender</th>
+              <th scope="col">Mediana hasta atender</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of inf.porCategoria; track c.categoria) {
+              <tr data-prueba="fila-categoria" [attr.data-categoria]="c.categoria">
+                <th scope="row">{{ nombreCategoria[c.categoria] }}</th>
+                <td>{{ c.marcadas }}</td>
+                <td>{{ c.atendidas }}</td>
+                <td>{{ c.pendientes }}</td>
+                <td>{{ duracion(c.minutosHastaAtenderMediana) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ria-bloque">
+      <h2 class="ria-bloque__titulo">Por mes, línea y categoría</h2>
+      <div class="ria-desplazable">
+        <table class="ria-tabla" data-prueba="tabla-detalle">
+          <thead>
+            <tr>
+              <th scope="col">Mes</th>
+              <th scope="col">Línea</th>
+              <th scope="col">Categoría</th>
+              <th scope="col">Marcadas</th>
+              <th scope="col">Atendidas</th>
+              <th scope="col">Sin atender</th>
+              <th scope="col">Mediana hasta atender</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of inf.filas; track f.mes + '|' + f.bandejaId + '|' + f.categoria) {
+              <tr data-prueba="fila-detalle">
+                <td>{{ nombreMes(f.mes) }}</td>
+                <td>{{ f.bandeja }}</td>
+                <td>{{ nombreCategoria[f.categoria] }}</td>
+                <td>{{ f.marcadas }}</td>
+                <td>{{ f.atendidas }}</td>
+                <td>{{ f.pendientes }}</td>
+                <td>{{ duracion(f.minutosHastaAtenderMediana) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+  </div>
+}

@@ -1,0 +1,127 @@
+// Campo de formulario del CRM (estándar): el de Leads, hasta
+// que exista la clase global de campo (TABLERO F4-T02).
+@use '../leads/campo';
+
+// Formulario «Nueva / Editar negocio» (rediseño).
+//
+// Misma estructura que «Nuevo servicio» y «Nuevo usuario»: cabecera con
+// ayuda, grupos con rótulo corto (identificación, ubicación, contacto, notas) y
+// campos del estándar del CRM, con la etiqueta encima.
+//
+// El diálogo mide 42rem (lo fija `CuentasComponent.abrirFormulario`). Por
+// dentro, la rejilla se acomoda al ancho del propio formulario (container
+// query): en el celular el diálogo ocupa el 96 % de la pantalla y todo va en
+// una columna.
+
+// ── Cabecera ─────────────────────────────────────────────────────────────
+
+.cabecera {
+  padding: var(--crm-e5) var(--crm-e5) var(--crm-e4);
+}
+
+// El título de Material trae relleno y una línea fantasma de 40px (before)
+// pensada para un título suelto; aquí va con su ayuda debajo y los quita.
+.cabecera .cabecera__titulo {
+  margin: 0;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+
+  &::before {
+    display: none;
+  }
+}
+
+.cabecera__ayuda {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// ── Formulario ───────────────────────────────────────────────────────────
+
+.formulario {
+  container: formulario-negocio / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+  padding: var(--crm-e1) 0 var(--crm-e3);
+}
+
+.grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// Rótulo del grupo: pequeño y en mayúsculas por CSS (el lector lo lee normal).
+.grupo__titulo {
+  margin-bottom: var(--crm-e3);
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+.grupo__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4); // 16px entre campos
+}
+
+// Dos columnas en cuanto cada una puede tener ~15rem: NIT y registro,
+// ciudad y departamento, teléfono y correo. Nombre y dirección, a lo ancho.
+@container formulario-negocio (min-width: 30rem) {
+  .grupo__rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .ancho-completo {
+    grid-column: 1 / -1;
+  }
+}
+
+// Notas: dos o tres frases (≈ 3 líneas); crece con `resize: vertical`.
+.campo__caja--corta {
+  min-height: 5.5rem;
+
+  .campo__control--area {
+    min-height: 3.75rem;
+  }
+}
+
+// ── Acciones ─────────────────────────────────────────────────────────────
+
+.acciones {
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+// En el celular los botones van a lo ancho, «Crear» o «Guardar» primero
+// (arriba), donde el pulgar llega sin estirarse.
+@media (max-width: 30rem) {
+  .acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    button {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}
+
+// dato que se ve aquí y se edita en otro módulo (dirección y teléfono).
+.campo__valor {
+  margin: 0;
+  padding: 0.5rem 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

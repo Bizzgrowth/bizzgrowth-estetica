@@ -1,0 +1,186 @@
+// Va sobre el azul del sidebar: toma sus colores de las variables `--barra-*`
+// que define `.barra` en el layout (las variables CSS heredan a través del
+// encapsulamiento). Los respaldos son por si algún día se usa fuera de ahí.
+:host {
+  display: block;
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  width: 100%;
+  padding: var(--crm-e2);
+  border: 0;
+  border-radius: var(--crm-radio-m);
+  background: transparent;
+  color: var(--barra-texto-fuerte, var(--crm-texto));
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--crm-transicion);
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background-color: var(--barra-hover, var(--crm-superficie-hover));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--barra-texto-fuerte, var(--crm-acento));
+    outline-offset: -2px;
+  }
+
+  app-avatar {
+    flex: none;
+  }
+}
+
+.usuario__identidad {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.usuario__nombre {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usuario__rol {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--barra-rotulo, var(--crm-texto-suave));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Indica que el botón abre algo; apunta hacia arriba, que es hacia donde sale
+// el menú.
+.usuario__mas {
+  flex: none;
+  transform: rotate(-90deg);
+  opacity: 0.7;
+}
+
+// Plegada: solo el avatar, centrado sobre el eje de los iconos del menú.
+.usuario--plegado {
+  justify-content: center;
+  padding: var(--crm-e1);
+
+  .usuario__identidad,
+  .usuario__mas {
+    display: none;
+  }
+}
+
+//*****************************//
+//**** MENÚ DESPLEGABLE    ****//
+//*****************************//
+
+// Entrada a «Mi cuenta». Es un `mat-menu-item` (foco, teclado, cierre al
+// elegir y el fondo al pasar el ratón los pone Material); aquí solo se le da
+// la altura de un encabezado y se separa de lo de abajo.
+.usuario__mi-cuenta {
+  --mat-menu-item-leading-spacing: var(--crm-e4);
+  --mat-menu-item-trailing-spacing: var(--crm-e3);
+  min-height: 0;
+  height: auto;
+  padding-top: var(--crm-e3);
+  padding-bottom: var(--crm-e3);
+  margin-bottom: var(--crm-e2);
+  border-bottom: 1px solid var(--crm-borde-suave);
+  cursor: pointer;
+
+  &:hover .usuario__menu-ver,
+  &:focus-visible .usuario__menu-ver {
+    text-decoration: underline;
+  }
+
+  &:hover .usuario__menu-flecha {
+    transform: translateX(2px);
+  }
+}
+
+.usuario__menu-encabezado {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  width: 100%;
+  min-width: 0;
+
+  app-avatar {
+    flex: none;
+  }
+}
+
+// `min-width: 0` para que un correo largo se recorte en vez de ensanchar el menú.
+.usuario__menu-datos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.usuario__menu-nombre,
+.usuario__menu-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usuario__menu-nombre {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.usuario__menu-email {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+// Lo que dice que el encabezado se puede tocar: en el azul de acción.
+.usuario__menu-ver {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+}
+
+.usuario__menu-flecha {
+  flex: none;
+  color: var(--crm-campo-accion);
+  transition: transform var(--crm-transicion);
+}
+
+.usuario__menu-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+// Cerrar sesión en rojo (texto e icono): es la acción que saca a la persona
+// del CRM y no debe confundirse con una opción más. Mismo rojo del aviso de
+// error del login.
+.usuario__salir {
+  // El fondo al pasar el ratón lo pinta Material con su propia variable; una
+  // regla `background-color` aquí pierde contra la suya.
+  --mat-menu-item-label-text-color: var(--crm-aviso-error-texto);
+  --mat-menu-item-hover-state-layer-color: var(--crm-aviso-error-fondo);
+  --mat-menu-item-focus-state-layer-color: var(--crm-aviso-error-fondo);
+  color: var(--crm-aviso-error-texto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usuario,
+  .usuario__menu-flecha {
+    transition: none;
+  }
+}

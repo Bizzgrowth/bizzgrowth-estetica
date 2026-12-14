@@ -1,0 +1,356 @@
+// Campo de formulario del CRM (el mismo de Documentos y Leads).
+@use '../leads/campo';
+
+// «Preguntar a la IA»: todo se acomoda al ancho del bloque (container query), con rem y %. La caja de la pregunta lleva
+// el botón al lado (debajo en pantallas angostas); los filtros van plegados y la respuesta nunca desborda (textos que
+// parten línea, `min-width: 0`).
+
+:host {
+  display: block;
+}
+
+.asistente {
+  container: asistente / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  max-width: 56rem;
+}
+
+.asistente__ayuda {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.asistente__etiqueta {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+// La caja de la pregunta: el área de texto y el botón dentro del mismo borde, como un chat.
+.asistente__caja {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2);
+  background-color: var(--crm-superficie);
+  border: 0.0625rem solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+  transition:
+    border-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+}
+
+@container asistente (min-width: 32rem) {
+  .asistente__caja {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+}
+
+.asistente__texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--crm-e2);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--crm-texto-titulo);
+  resize: vertical;
+  background: transparent;
+  border: 0;
+  outline: none;
+
+  &::placeholder {
+    color: var(--crm-campo-icono);
+  }
+}
+
+.asistente__afinar {
+  font-size: 0.8125rem;
+
+  summary {
+    width: fit-content;
+    max-width: 100%;
+    font-weight: 600;
+    color: var(--crm-acento);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 0.125rem solid var(--crm-acento);
+      outline-offset: 0.125rem;
+      border-radius: var(--crm-radio-s);
+    }
+  }
+
+  &[open] summary {
+    margin-bottom: var(--crm-e3);
+  }
+}
+
+.asistente__puestos {
+  font-weight: 400;
+  color: var(--crm-texto-suave);
+}
+
+.asistente__apagado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e3);
+  padding: var(--crm-e4);
+  color: var(--crm-texto);
+  background-color: var(--crm-acento-suave);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+    color: var(--crm-acento);
+  }
+
+  p {
+    margin: 0 0 var(--crm-e1);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+}
+
+.asistente__apagado-texto {
+  min-width: 0;
+}
+
+.asistente__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+}
+
+// Una columna; desde 40rem, categoría y vencimiento lado a lado (y «Quitar filtros» al final de la fila).
+.asistente__filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e3);
+  align-items: end;
+}
+
+@container asistente (min-width: 40rem) {
+  .asistente__filtros {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+}
+
+.asistente__enviar {
+  flex: none;
+  min-height: 2.75rem;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+.asistente__inicio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+}
+
+.asistente__inicio-texto {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+.sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.sugerencia {
+  max-width: 100%;
+  padding: var(--crm-e1) var(--crm-e3);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: 999rem;
+
+  &:hover:not(:disabled) {
+    background-color: var(--crm-acento-suave);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.asistente__fallo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Conversación: la última pregunta arriba ─────────────────────────────
+
+.conversacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+.turno {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  min-width: 0;
+}
+
+// La pregunta, a la derecha como en un chat.
+.turno__pregunta {
+  align-self: flex-end;
+  max-width: 85%;
+  margin: 0;
+  padding: var(--crm-e2) var(--crm-e3);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--crm-texto-titulo);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  background-color: var(--crm-acento-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.respuesta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  min-width: 0;
+  padding: var(--crm-e4);
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-left: 0; /* Aura: sin franja lateral de color */
+  border-radius: var(--crm-radio-m);
+
+  &--sin {
+    border-left-color: var(--crm-borde-suave);
+  }
+}
+
+.respuesta__texto {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--crm-texto-titulo);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.respuesta__subtitulo {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.respuesta__pie {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.fuentes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 0.0625rem solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.fuente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+  padding: var(--crm-e3);
+
+  & + & {
+    border-top: 0.0625rem solid var(--crm-borde-suave);
+  }
+}
+
+.fuente__numero {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-acento);
+  background-color: var(--crm-acento-suave);
+  border-radius: 50%;
+}
+
+.fuente__texto {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fuente__titulo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-acento);
+  overflow-wrap: anywhere;
+}
+
+.fuente__detalle {
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,173 @@
+// «Supervisión»: una sola columna a todo el ancho; cada bloque mide lo que tiene dentro y ninguno se estira a la
+// altura de un vecino. Mide su propio ancho (container query): en estrecho los botones bajan debajo del texto.
+
+:host {
+  display: block;
+  container: supervision / inline-size;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--crm-e4);
+}
+
+// Icono y texto alineados dentro de `matButton` (mismo patrón que Documentos).
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// Lo que apaga algo: en rojo, como «Revocar» o «Eliminar».
+.boton-peligro {
+  color: var(--crm-error) !important;
+}
+
+//*********************************//
+//**** PUNTO DE ESTADO           ****//
+//*********************************//
+// El color nunca va solo: al lado siempre hay una palabra.
+
+.punto {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background-color: var(--crm-neutro);
+}
+
+.punto--ok {
+  background-color: var(--crm-exito);
+}
+
+.punto--error {
+  background-color: var(--crm-error);
+}
+
+// «Pendiente» en ámbar, no en verde: nada conectado no es «todo bien».
+.punto--simulado {
+  background-color: var(--crm-aviso);
+}
+
+//*********************************//
+//**** ASISTENTE                 ****//
+//*********************************//
+
+.asistente {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--crm-e2) var(--crm-e3);
+  padding: var(--crm-e4) var(--crm-e5);
+}
+
+// Apagado: es lo único de la página que cambia qué hacer ahora mismo.
+.asistente--apagado {
+  border: 0.0625rem solid var(--crm-error);
+  background-color: var(--crm-error-fondo);
+}
+
+.asistente__textos {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.asistente__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e3);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+}
+
+.asistente--apagado .asistente__titulo {
+  color: var(--crm-error);
+}
+
+// Alineado con el título, no con el punto.
+.asistente__detalle {
+  margin: 0.125rem 0 0 calc(0.625rem + var(--crm-e3));
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.asistente__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+//*********************************//
+//**** AVISO DE UNA FALLA        ****//
+//*********************************//
+
+.alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e5);
+  border: 0.0625rem solid var(--crm-error);
+  background-color: var(--crm-error-fondo);
+  color: var(--crm-error);
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+    margin-top: 0.125rem;
+  }
+
+  a {
+    font-weight: 600;
+    color: var(--crm-error);
+  }
+}
+
+.alerta__texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.alerta__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container supervision (max-width: 30rem) {
+  .asistente,
+  .alerta {
+    padding-inline: var(--crm-e4);
+  }
+
+  .asistente__acciones {
+    justify-content: flex-start;
+    margin-left: calc(0.625rem + var(--crm-e3));
+  }
+}

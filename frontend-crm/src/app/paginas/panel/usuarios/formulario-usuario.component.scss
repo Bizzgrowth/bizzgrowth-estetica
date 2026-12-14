@@ -1,0 +1,249 @@
+@use '../leads/campo';
+
+// Formulario «Nuevo usuario» (rediseño).
+//
+// Misma estructura que «Nuevo lead»: cabecera con ayuda, grupos con rótulo y
+// campos del estándar del CRM. Antes tomaba los estilos del formulario de
+// clientes (`../clientes/formulario-cliente.component.scss`), que no es
+// suyo: cualquier cambio allí lo desarmaba.
+//
+// El diálogo mide 40rem (lo fija `UsuariosComponent.crear`). Por dentro, la
+// rejilla se acomoda al ancho del propio formulario (container query): en el
+// celular el diálogo ocupa el 96 % de la pantalla y todo va en una columna.
+
+// ── Cabecera ─────────────────────────────────────────────────────────────
+
+.cabecera {
+  padding: var(--crm-e5) var(--crm-e5) var(--crm-e4);
+}
+
+// El título de Material trae relleno y una línea fantasma de 40px (before)
+// pensada para un título suelto; aquí va con su ayuda debajo y los quita.
+.cabecera .cabecera__titulo {
+  margin: 0;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+
+  &::before {
+    display: none;
+  }
+}
+
+.cabecera__ayuda {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// ── Formulario ───────────────────────────────────────────────────────────
+
+.formulario {
+  container: formulario-usuario / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e5);
+  padding: var(--crm-e1) 0 var(--crm-e3);
+}
+
+.formulario__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border: 1px solid var(--crm-aviso-error-borde);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 0.0625rem;
+  }
+}
+
+.grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// Rótulo del grupo: pequeño y en mayúsculas por CSS (el lector lo lee normal).
+.grupo__titulo {
+  margin-bottom: var(--crm-e3);
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crm-texto-suave);
+}
+
+// el texto de ayuda del rol con su (?) al lado.
+// Flex con gap del panel; el texto se parte y encoge (min-width: 0) y la (?) no.
+.grupo__ayuda-fila {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e1);
+
+  .grupo__ayuda {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  app-ayuda {
+    flex: none;
+  }
+}
+
+.grupo__ayuda {
+  margin: calc(-1 * var(--crm-e1)) 0 var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+.grupo__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-e4); // 16px entre campos
+}
+
+@container formulario-usuario (min-width: 30rem) {
+  .grupo__rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+// El ojo dentro del campo (estándar: 40×40, sin fondo). La caja recorta su
+// relleno derecho para que el botón no quede separado del borde.
+.campo__caja--con-accion {
+  padding-right: 0.25rem;
+}
+
+.campo__accion {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--crm-campo-radio) - 0.25rem);
+  background: none;
+  color: var(--crm-campo-accion);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--crm-texto-titulo);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: -0.125rem;
+  }
+}
+
+// ── Rol de la cuenta ─────────────────────────────────────────────────────
+// Las tarjetas son de `selector-rol-cuenta.component.scss`; aquí solo el
+// error y la nota de pie del grupo.
+
+.grupo__error {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-aviso-error-texto);
+}
+
+.grupo__ayuda--pie {
+  margin: var(--crm-e3) 0 0;
+}
+
+// ── Acciones ─────────────────────────────────────────────────────────────
+
+.acciones {
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+// Contenido de «Crear usuario»: icono (o la ruedita de «guardando») y texto.
+// `matButton` mete lo que recibe en su propia etiqueta interna, así que el
+// `inline-flex` puesto en el botón no alcanzaba al icono. Esta envoltura es
+// nuestra y fija la alineación sin tocar los estilos de Material.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2); // 8px entre icono y texto
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono,
+  mat-spinner {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// En el celular los botones van a lo ancho, «Crear usuario» primero (arriba),
+// donde el pulgar llega sin estirarse.
+@media (max-width: 30rem) {
+  .acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    button {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}
+
+// Contraseña temporal: oculta hasta que se pide con el ojo; «Generar otra» y «Copiar» en la misma
+// fila que el campo, a su derecha y a su misma altura. Si no caben, bajan juntos debajo.
+.campo__control--clave {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+}
+
+.clave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.clave__caja {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.clave__acciones {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+
+  button {
+    min-height: var(--crm-campo-alto);
+  }
+}
+
+@container formulario-usuario (max-width: 29.99rem) {
+  .clave__acciones {
+    flex: 1 1 100%;
+
+    button {
+      flex: 1 1 0;
+    }
+  }
+}

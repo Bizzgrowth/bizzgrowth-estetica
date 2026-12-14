@@ -1,0 +1,121 @@
+// Rol de la cuenta: tarjetas con un botón de opción, una sola elegida.
+// Mismo aspecto que tenían las casillas de roles en «Nuevo usuario» (rediseño
+// ): borde del campo estándar, acento al elegir, halo al
+// enfocar. Una columna en el celular y dos donde caben (container query: el
+// ancho que manda es el del diálogo, no el de la ventana).
+
+:host {
+  display: block;
+  container: selector-rol / inline-size;
+}
+
+// QA #17: tarjetas compactas (nombre y descripción) y de la misma altura en su fila; lo que trae el rol se
+// despliega solo en la elegida (`rol__detalle`), en vez de ocho tarjetas larguísimas de alturas distintas.
+.roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  align-items: stretch;
+  gap: var(--crm-e2);
+}
+
+.rol__detalle {
+  display: none;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: var(--crm-e1);
+  padding-top: var(--crm-e2);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+.rol--elegido .rol__detalle {
+  display: flex;
+}
+
+.roles__pista {
+  margin: var(--crm-e2) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+}
+
+.rol {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e3);
+  box-sizing: border-box;
+  padding: var(--crm-e3);
+  background-color: #fff;
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-campo-radio);
+  cursor: pointer;
+  transition:
+    border-color var(--crm-transicion),
+    background-color var(--crm-transicion),
+    box-shadow var(--crm-transicion);
+
+  &:hover {
+    border-color: var(--crm-borde-fuerte);
+  }
+
+  // Por clase y no por `:has(checked)` (mismo criterio que «Nuevo lead»).
+  &--elegido {
+    border-color: var(--crm-acento);
+    background-color: var(--crm-acento-tenue);
+  }
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+
+  &--bloqueado {
+    cursor: not-allowed;
+
+    &:hover {
+      border-color: var(--crm-campo-borde);
+    }
+
+    &:not(.rol--elegido) {
+      opacity: 0.6;
+    }
+  }
+}
+
+.rol__marca {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.0625rem 0 0;
+  accent-color: var(--crm-acento);
+  cursor: inherit;
+}
+
+.rol__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.rol__nombre {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-texto-titulo);
+}
+
+.rol__descripcion {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto-suave);
+}
+
+.rol__trae {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--crm-texto);
+  overflow-wrap: anywhere;
+
+  strong {
+    font-weight: 600;
+  }
+}

@@ -1,0 +1,80 @@
+<!-- «Supervisión»: el título es el rótulo del menú (PANEL.EJECUTIVO), una sola fuente para los dos. -->
+<app-cabecera-pagina [titulo]="'PANEL.EJECUTIVO' | translate" [descripcion]="'EJECUTIVO.DESCRIPCION' | translate" />
+
+<!-- Una sola columna: cada bloque mide lo que tiene dentro, nunca la altura de un vecino. -->
+<div class="columna" appAparecer>
+  <!-- Avisos que piden hacer algo: solo salen cuando hace falta. -->
+  <app-freno-etiquetas />
+
+  @if (fallas().length > 0) {
+    <!-- Qué falla y qué pasa, en palabras; el detalle y cómo arreglarlo, en «Conexiones». -->
+    <div class="crm-tarjeta alerta" role="alert" data-alerta-conexiones>
+      <app-icono nombre="error" [tamanoIcono]="18" />
+      <div class="alerta__texto">
+        <ul class="alerta__lista">
+          @for (f of fallas(); track f.nombre) {
+            <li data-falla><strong>{{ f.nombre }}:</strong> {{ f.detalle || 'no responde.' }}</li>
+          }
+        </ul>
+        @if (verConexiones) {
+          <a routerLink="/panel/conexiones" data-ir-conexiones>Ver y arreglar en Conexiones</a>
+        } @else {
+          <span>Avísale a quien administra el negocio.</span>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- La IA, en una línea: encendida o apagada, desde cuándo y quién, y el apagado de emergencia. -->
+  @if (verAgente()) {
+    <section
+      class="crm-tarjeta asistente"
+      [class.asistente--apagado]="cortado()"
+      data-bloque="asistente"
+      [attr.data-estado]="cortado() ? 'apagado' : 'encendido'"
+      [attr.role]="cortado() ? 'alert' : null"
+      aria-labelledby="sup-asistente-titulo"
+    >
+      <div class="asistente__textos">
+        <h2 class="asistente__titulo" id="sup-asistente-titulo">
+          <span class="punto" [class]="'punto punto--' + (cortado() ? 'error' : 'ok')" aria-hidden="true"></span>
+          @if (!cortado()) {
+            La IA está encendida
+          } @else if (corte()!.esSimulacro) {
+            {{ 'EJECUTIVO.CORTE_ACTIVO_SIMULACRO' | translate }}
+          } @else {
+            {{ 'EJECUTIVO.CORTE_ACTIVO' | translate }}
+          }
+        </h2>
+        <p class="asistente__detalle" data-asistente-detalle>{{ detalleAgente() }}</p>
+      </div>
+      <div class="asistente__acciones">
+        @if (cortado()) {
+          <button matButton="filled" type="button" (click)="reanudar()" data-reanudar>
+            {{ 'EJECUTIVO.REANUDAR' | translate }}
+          </button>
+        } @else {
+          <button matButton type="button" (click)="cortar(true)" data-ensayar>{{ 'EJECUTIVO.SIMULACRO' | translate }}</button>
+          <button matButton="outlined" type="button" class="boton-peligro" (click)="cortar(false)" data-apagar>
+            {{ 'EJECUTIVO.CORTAR' | translate }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Las cifras grandes del día y la semana. -->
+  <app-resumen-operacion />
+
+  <!-- Por qué una conversación abierta no tiene asesora. -->
+  <app-sin-asignar />
+
+  <!-- Las asesorías agendadas del día, con filtros y CSV. -->
+  <app-agendadas />
+
+  <!-- Cuánto atiende la IA y cómo se compara con las asesoras. -->
+  <app-rendimiento-ia />
+
+  <!-- Los indicadores de gestión (de la asesoría al servicio) y su resumen semanal por correo. -->
+  <app-indicadores-gestion />
+</div>

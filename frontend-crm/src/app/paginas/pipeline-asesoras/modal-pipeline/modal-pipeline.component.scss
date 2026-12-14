@@ -1,0 +1,588 @@
+// Campo de formulario del CRM (estándar): el de Leads, hasta
+// que exista la clase global de campo (TABLERO F4-T02).
+@use '../../panel/leads/campo';
+
+// Modal «Nuevo / Editar pipeline». Del modelo de estilo se toma:
+// nombre arriba, lista de etapas con asa de arrastre, nombre, color y
+// papelera, «+ Agrega una etapa» y «Cancelar» / «Crear» abajo. El diálogo
+// mide 46rem (lo fija `PipelineAsesorasComponent`); por dentro todo se
+// acomoda a su propio ancho (container query).
+
+// ── Cabecera ─────────────────────────────────────────────────────────────
+
+.mp-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-e3);
+  padding: var(--crm-e5) var(--crm-e4) var(--crm-e4) var(--crm-e5);
+}
+
+// El título de Material trae relleno y una línea fantasma (before) pensada
+// para un título suelto; aquí va con su ayuda debajo y los quita.
+.mp-cabecera .mp-cabecera__titulo {
+  margin: 0;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--crm-texto-titulo);
+
+  &::before {
+    display: none;
+  }
+}
+
+.mp-cabecera__ayuda {
+  margin: var(--crm-e1) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+}
+
+// ── Cuerpo ───────────────────────────────────────────────────────────────
+
+.mp {
+  container: modal-pipeline / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+  padding: var(--crm-e1) 0 var(--crm-e3);
+}
+
+.mp-error,
+.mp-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.mp-error {
+  color: var(--crm-aviso-error-texto);
+  background-color: var(--crm-aviso-error-fondo);
+  border: 1px solid var(--crm-aviso-error-borde);
+}
+
+.mp-aviso {
+  color: var(--crm-aviso);
+  background-color: var(--crm-aviso-fondo);
+}
+
+.mp-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--crm-e4);
+}
+
+@container modal-pipeline (min-width: 32rem) {
+  .mp-rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mp-rejilla__ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+.mp-obligatorio {
+  color: var(--crm-error);
+}
+
+// Tipo de persona al editar: se ve, no se escribe.
+.mp-fijo {
+  background-color: var(--crm-superficie-tenue);
+
+  .campo__control {
+    color: var(--crm-texto-suave);
+    cursor: default;
+  }
+}
+
+.mp-caja--aviso {
+  border-color: var(--crm-aviso);
+}
+
+// Al crear: «lo ve todo el que puede leer el pipeline».
+.mp-acceso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+
+  app-icono {
+    flex: none;
+    margin-top: 2px;
+    color: var(--crm-info);
+  }
+
+  strong {
+    color: var(--crm-texto);
+  }
+}
+
+.mp-enlace {
+  margin-left: var(--crm-e1);
+  font-weight: 600;
+  color: var(--crm-acento);
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+// ── Etapas ───────────────────────────────────────────────────────────────
+
+.mp-etapas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e3);
+  padding-top: var(--crm-e4);
+  border-top: 1px solid var(--crm-borde-suave);
+}
+
+.mp-etapas__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-e1) var(--crm-e3);
+}
+
+.mp-etapas__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+
+  .crm-cifra {
+    font-weight: 600;
+    color: var(--crm-texto-suave);
+  }
+}
+
+.mp-etapas__ayuda,
+.mp-nota {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--crm-texto-suave);
+}
+
+.mp-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Una etapa: asa, número, nombre, color, «provisional» y acciones. El color
+// de la etapa es una franja fina a la izquierda, como en el tablero.
+.mp-etapa,
+.mp-nueva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e2) var(--crm-e3);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.mp-etapa {
+  border-left: 3px solid var(--mp-color-etapa, var(--crm-borde));
+}
+
+.mp-etapa--error {
+  border-color: var(--crm-error);
+  border-left-color: var(--mp-color-etapa, var(--crm-error));
+}
+
+// La etapa nueva (al editar) va con borde discontinuo, como «por crear».
+.mp-nueva {
+  border: 1px solid var(--crm-borde-fuerte);
+}
+
+.mp-etapa__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+}
+
+.mp-asa {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 2.25rem;
+  color: var(--crm-texto-tenue);
+  cursor: grab;
+
+  &:hover {
+    color: var(--crm-texto-suave);
+  }
+}
+
+.mp-etapa__orden {
+  flex: none;
+  width: 1.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--crm-texto-suave);
+}
+
+.mp-etapa__nombre {
+  flex: 1 1 12rem;
+}
+
+// Caja compacta para la lista de etapas (40px): con veinte etapas, la de 50px
+// alarga el modal sin aportar nada.
+.mp-caja-compacta {
+  // alto mínimo de la escala, no fijo: en el celular el campo de dentro mide 2,75rem y se salía de la caja.
+  height: auto;
+  min-height: var(--crm-control-alto);
+  padding: 0 0.75rem;
+  border-radius: var(--crm-radio-m);
+
+  .campo__control {
+    font-size: 0.875rem;
+  }
+}
+
+// Selector de color: una muestra del alto de la caja, con su borde.
+.mp-color {
+  display: inline-flex;
+  flex: none;
+  cursor: pointer;
+
+  input {
+    box-sizing: border-box;
+    width: var(--crm-control-alto);
+    height: var(--crm-control-alto);
+    padding: 0.1875rem;
+    background: var(--crm-superficie);
+    border: 1px solid var(--crm-campo-borde);
+    border-radius: var(--crm-radio-m);
+    cursor: pointer;
+
+    &:focus-visible {
+      border-color: var(--crm-acento);
+      outline: none;
+      box-shadow: var(--crm-campo-halo);
+    }
+  }
+}
+
+.mp-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--crm-e2);
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+    cursor: pointer;
+  }
+}
+
+/* si la etapa cierra el lead. Compacto, como el nombre de la etapa. */
+.mp-resultado {
+  flex: 0 1 11rem;
+  min-width: 9rem;
+  margin: 0;
+}
+
+.mp-etapa__acciones {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--crm-e1);
+  margin-left: auto;
+}
+
+.mp-etapa__error {
+  padding-left: calc(2.75rem + var(--crm-e2));
+}
+
+// Decisión 7: aviso tras renombrar, alineado con el nombre como el error.
+.mp-etapa__aviso {
+  margin-left: calc(2.75rem + var(--crm-e2));
+  padding: var(--crm-e2) var(--crm-e3);
+}
+
+.mp-vacia {
+  padding: var(--crm-e4) var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+  text-align: center;
+  border: 1px solid var(--crm-borde);
+  border-radius: var(--crm-radio-m);
+}
+
+.mp-agregar {
+  align-self: flex-start;
+}
+
+// Confirmar el borrado de una etapa (al editar), dentro de su fila.
+.mp-borrar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  padding: var(--crm-e3);
+  background-color: var(--crm-error-fondo);
+  border-radius: var(--crm-radio-m);
+}
+
+.mp-borrar__texto {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto);
+}
+
+.mp-borrar__acciones {
+  font-weight: 600;
+}
+
+.mp-borrar__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2) var(--crm-e3);
+}
+
+.mp-borrar__destino {
+  flex: 1 1 14rem;
+}
+
+.mp-borrar__botones {
+  display: flex;
+  flex: none;
+  gap: var(--crm-e2);
+  margin-left: auto;
+}
+
+.mp-peligro {
+  --mat-button-filled-container-color: var(--crm-error);
+  --mat-button-filled-label-text-color: var(--crm-texto-inverso);
+}
+
+// Botón de icono centrado en su círculo (Material lo apoya en la línea base).
+.accion {
+  --mdc-icon-button-state-layer-size: 2.25rem;
+  --mat-icon-button-state-layer-size: 2.25rem;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
+// «Bajar» es la flecha de «Subir» girada.
+.accion--bajar app-icono {
+  transform: rotate(180deg);
+}
+
+// Destructivo: gris en reposo y rojo solo al apuntarlo.
+.accion--eliminar {
+  color: var(--crm-texto-suave);
+
+  &:hover {
+    color: var(--crm-error);
+  }
+}
+
+// Contenido de un botón con icono y texto.
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-e2);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  app-icono {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+// ── Arrastre (CDK) ───────────────────────────────────────────────────────
+
+// La copia que sigue al puntero: la misma fila, levantada.
+.mp-etapa.cdk-drag-preview {
+  box-sizing: border-box;
+  border-color: var(--crm-borde);
+  box-shadow: var(--crm-sombra-l);
+}
+
+// El hueco donde caerá: la fila tenue.
+.mp-etapa.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+.mp-lista.cdk-drop-list-dragging .mp-etapa:not(.cdk-drag-placeholder) {
+  transition: transform var(--crm-transicion);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-lista.cdk-drop-list-dragging .mp-etapa:not(.cdk-drag-placeholder) {
+    transition: none;
+  }
+}
+
+// ── Pie ──────────────────────────────────────────────────────────────────
+
+.mp-acciones {
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+}
+
+.mp-estado {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-texto-suave);
+}
+
+// En el celular: el número de etapa se esconde, el nombre va a lo ancho y
+// las acciones debajo; los botones del pie, a lo ancho y el principal arriba.
+@container modal-pipeline (max-width: 30rem) {
+  .mp-etapa__orden {
+    display: none;
+  }
+
+  .mp-etapa__nombre {
+    flex-basis: calc(100% - 2rem);
+  }
+
+  .mp-etapa__error {
+    padding-left: 0;
+  }
+
+  .mp-etapa__aviso {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 30rem) {
+  .mp-acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    button {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}
+
+// ── Quién lo ve (al editar) ───────────────────────────────────────
+// Cada equipo es una píldora con su casilla, como en «Equipos»: la zona de
+// clic es la píldora entera. Los nombres largos se parten, no se salen.
+.mp-ven {
+  margin: 0;
+  padding: var(--crm-e3);
+  background-color: var(--crm-superficie-tenue);
+  border: 1px solid var(--crm-borde-suave);
+  border-radius: var(--crm-radio-m);
+}
+
+.mp-ven__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mp-ven__titulo {
+  padding: 0;
+  margin-bottom: var(--crm-e1);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-texto-titulo);
+}
+
+.mp-ven__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+}
+
+.mp-ven__casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: var(--crm-e1) var(--crm-e3);
+  font-size: 0.8125rem;
+  color: var(--crm-texto);
+  background-color: var(--crm-superficie);
+  border: 1px solid var(--crm-campo-borde);
+  border-radius: var(--crm-radio-pildora);
+  cursor: pointer;
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  input {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--crm-acento);
+    cursor: pointer;
+  }
+
+  &:has(input:checked) {
+    border-color: var(--crm-acento);
+    background-color: var(--crm-acento-tenue);
+  }
+}
+
+// La etapa desde cuya columna del tablero se abrió el modal.
+.mp-etapa--resaltada {
+  border-color: var(--crm-acento);
+  box-shadow: var(--crm-campo-halo);
+}

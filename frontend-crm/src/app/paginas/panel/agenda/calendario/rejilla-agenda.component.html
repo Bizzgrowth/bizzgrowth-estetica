@@ -1,0 +1,143 @@
+<!-- La tarjeta se desplaza por dentro: así la cabecera (arriba) y las horas
+     (a la izquierda) quedan fijas con `position: sticky`. Se puede enfocar
+     para desplazarla con el teclado. -->
+<div
+  class="rejilla crm-scroll"
+  [class.rejilla--semana]="modo() === 'semana'"
+  role="region"
+  aria-label="Calendario de la agenda"
+  tabindex="0"
+>
+  <div class="rejilla__tabla" [style.grid-template-columns]="plantillaColumnas()">
+    <!-- Esquina sobre la columna de horas: tapa lo que pasa por debajo al desplazar. -->
+    <div class="rejilla__esquina" aria-hidden="true"></div>
+
+    <!--**** Cabeceras ****-->
+    @for (v of vista(); track v.columna.clave; let i = $index) {
+      @let cab = v.columna.cabecera;
+      <div
+        class="rejilla__cabecera"
+        [class.rejilla__cabecera--hoy]="esHoyResaltado(v.columna)"
+        [class.rejilla__cabecera--ia]="cab.tipo === 'ia'"
+        [style.grid-column]="i + 2"
+        [attr.data-columna]="v.columna.clave"
+      >
+        @switch (cab.tipo) {
+          @case ('dia') {
+            <!-- Semana: día de la semana, número (en círculo si es hoy) y conteo. -->
+            <span class="rejilla__dia-nombre">{{ cab.titulo }}</span>
+            <span class="rejilla__dia-numero" [class.rejilla__dia-numero--hoy]="cab.esHoy">{{ cab.numeroDia }}</span>
+            @if (cab.esHoy) {
+              <span class="rejilla__hoy">Hoy</span>
+            }
+            <span class="rejilla__conteo" data-conteo>{{ conteo(cab.conteo) }}</span>
+          }
+          @default {
+            <!-- Día (profesional) y Agenda IA: avatar, nombre, especialidad y conteo. -->
+            <span class="rejilla__avatar" [style.background-color]="cab.foto ? null : cab.color" aria-hidden="true">
+              @if (cab.foto) {
+                <img class="rejilla__foto" [src]="cab.foto" alt="" />
+              } @else {
+                {{ cab.iniciales }}
+              }
+            </span>
+            <span class="rejilla__quien">
+              <span class="rejilla__nombre">{{ cab.titulo }}</span>
+              @if (cab.subtitulo) {
+                <span class="rejilla__especialidad">{{ cab.subtitulo }}</span>
+              }
+            </span>
+            <span class="rejilla__conteo" data-conteo>
+              {{ cab.tipo === 'ia' ? 'Solo lectura' : conteo(cab.conteo) }}
+            </span>
+            @if (cab.sinHorario && v.columna.profesionalId) {
+              <!-- sin horario cargado se ve aquí, con el atajo para cargarlo. -->
+              <a
+                class="rejilla__sin-horario"
+                routerLink="/panel/agenda/horario-profesionales"
+                [queryParams]="{ profesional: v.columna.profesionalId }"
+                data-sin-horario
+                >Sin horario · Configurar</a
+              >
+            }
+          }
+        }
+      </div>
+    }
+
+    <!--**** Columna de horas ****-->
+    <div class="rejilla__horas" [style.height.px]="altoTotal()" aria-hidden="true">
+      @for (hora of horas(); track hora.minutos) {
+        <span class="rejilla__hora" [style.top.px]="hora.top" data-hora>{{ hora.etiqueta }}</span>
+      }
+      @if (ahoraEnHoras(); as ahora) {
+        <span class="rejilla__hora-ahora" [style.top.px]="ahora.top" data-hora-ahora>{{ ahora.etiqueta }}</span>
+      }
+    </div>
+
+    <!--**** Columnas ****-->
+    @for (v of vista(); track v.columna.clave; let i = $index) {
+      <div
+        class="rejilla__columna"
+        [class.rejilla__columna--hoy]="esHoyResaltado(v.columna)"
+        [class.rejilla__columna--ia]="v.columna.cabecera.tipo === 'ia'"
+        [class.rejilla__columna--agendable]="puedeAgendar() && v.columna.agendable"
+        [style.grid-column]="i + 2"
+        [style.height.px]="altoTotal()"
+        [style.--rejilla-hora]="pxPorHora + 'px'"
+        [style.--rejilla-desfase-hora]="desfaseHora() + 'px'"
+        [style.--rejilla-desfase-media]="desfaseMedia() + 'px'"
+        role="group"
+        [attr.aria-label]="v.columna.cabecera.titulo"
+        [attr.data-columna]="v.columna.clave"
+        (mousemove)="moverSobre($event, v.columna, v.ocupado)"
+        (mouseleave)="limpiarHueco()"
+      >
+        <!-- Fuera de la jornada, pausas, bloqueos y festivos: solo informan, no impiden agendar. -->
+        @for (zona of v.columna.zonas; track $index) {
+          <div class="rejilla__zona" [style.top.px]="zona.top" [style.height.px]="zona.alto" [attr.data-tipo]="zona.tipo" data-zona>
+            @if (zona.motivo) {
+              <span class="rejilla__zona-motivo">{{ zona.motivo }}</span>
+            }
+          </div>
+        }
+
+        <!-- Lo que apartó la IA: gris y sin abrir (solo lectura). -->
+        @for (r of v.reservas; track r.reserva.id) {
+          <div class="rejilla__reserva" [style.top.px]="r.top" [style.height.px]="r.alto" data-reserva>
+            <span>Reservada por la IA</span>
+          </div>
+        }
+
+        @for (c of v.citas; track c.cita.id) {
+          <div class="rejilla__cita" [style.top.px]="c.top" [style.height.px]="c.alto" [attr.data-cita]="c.cita.id">
+            <app-bloque-cita [cita]="c.cita" [modo]="modo()" [ahora]="ahora()" [resaltada]="c.cita.id === resaltada()" (abrir)="abrirCita.emit(c.cita)" />
+          </div>
+        }
+
+        @if (hueco(); as h) {
+          @if (h.clave === v.columna.clave && puedeAgendar()) {
+            <!-- Fuera del orden de tabulación a propósito (ver la clase). -->
+            <button
+              type="button"
+              class="rejilla__hueco"
+              tabindex="-1"
+              [style.top.px]="h.top"
+              [style.height.px]="h.alto"
+              [attr.aria-label]="'Agendar a las ' + hhmm(h.minutos)"
+              (click)="agendarEn(v.columna)"
+              data-hueco
+            >
+              + Agendar {{ hhmm(h.minutos) }}
+            </button>
+          }
+        }
+
+        <!-- `!= null` y no un `@if (…; as)`: una línea justo en el borde superior vale 0. -->
+        @if (lineas()[i] != null) {
+          <div class="rejilla__ahora" [style.top.px]="lineas()[i]" aria-hidden="true" data-ahora></div>
+        }
+      </div>
+    }
+  </div>
+</div>

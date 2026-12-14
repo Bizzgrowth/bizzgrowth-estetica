@@ -1,0 +1,332 @@
+// Vista Lista de la agenda. Colores con los tokens de la agenda y de los tipos
+// de cita (`_crm.scss`), con respaldo. Textos de 12 px o más (REGLAS).
+
+:host {
+  display: block;
+  min-width: 0;
+  // El reparto (tabla o tarjetas) depende del ancho de la lista, no de la
+  // ventana: la página puede tener el panel lateral abierto al lado.
+  container-type: inline-size;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-e4);
+}
+
+//**** Búsqueda ****//
+
+.lista__buscar {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  max-width: 22rem;
+  height: 2.5rem;
+  padding: 0 var(--crm-e3);
+  background-color: var(--crm-superficie, #fff);
+  border: 1px solid var(--crm-campo-borde, #efe4e4);
+  border-radius: var(--crm-radio-m);
+
+  &:focus-within {
+    border-color: var(--crm-acento);
+    box-shadow: var(--crm-campo-halo);
+  }
+}
+
+.lista__lupa {
+  flex: none;
+  color: var(--crm-campo-icono, #a7999e);
+}
+
+.lista__buscar-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: var(--crm-agenda-texto, #2B1A21);
+}
+
+//**** Días ****//
+
+.lista__dia {
+  overflow: hidden;
+  background-color: var(--crm-superficie, #fff);
+  border: 1px solid var(--crm-agenda-borde, #EFE6E1);
+  border-radius: 14px;
+}
+
+.lista__dia-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3) var(--crm-e4);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-agenda-texto, #2B1A21);
+  background-color: var(--crm-agenda-fondo, #FBF6F1);
+  border-bottom: 1px solid var(--crm-agenda-borde, #EFE6E1);
+}
+
+.lista__dia--hoy .lista__dia-titulo {
+  background-color: var(--crm-agenda-activo-fondo, #F6E4EA);
+}
+
+.lista__hoy {
+  padding: 0 var(--crm-e2);
+  border-radius: var(--crm-radio-pildora, 999px);
+  background-color: var(--crm-acento);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+}
+
+.lista__dia-conteo {
+  font-weight: 600;
+  color: var(--crm-agenda-texto-suave, #8A7178);
+}
+
+.lista__filas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid var(--crm-agenda-borde, #EFE6E1);
+  }
+}
+
+//**** Filas: tabla en escritorio ****//
+
+// Columnas alineadas entre días: hora · cliente · profesional · tipo · estado.
+.lista__fila {
+  --lista-franja: var(--crm-agenda-borde, #EFE6E1);
+
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.9fr) 8rem;
+  align-items: center;
+  gap: var(--crm-e3);
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--crm-e2) var(--crm-e4);
+  border: 0;
+  border-left: 3px solid var(--lista-franja);
+  background: none;
+  font-family: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  color: var(--crm-agenda-texto, #2B1A21);
+}
+
+button.lista__fila {
+  cursor: pointer;
+  transition: background-color var(--crm-transicion);
+
+  &:hover {
+    background-color: var(--crm-agenda-fondo, #FBF6F1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--crm-acento);
+    outline-offset: -2px;
+  }
+}
+
+// Color del tipo: la franja de la izquierda y el punto.
+.lista__fila[data-tipo='asesoria'] {
+  --lista-franja: var(--crm-cita-asesoria-franja, #B0577A);
+}
+
+.lista__fila[data-tipo='servicio'] {
+  --lista-franja: var(--crm-cita-servicio-franja, #D08BA5);
+}
+
+.lista__fila[data-tipo='control'] {
+  --lista-franja: var(--crm-cita-control-franja, #8A7178);
+}
+
+.lista__horas {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-agenda-texto-suave, #8A7178);
+  white-space: nowrap;
+}
+
+.lista__cliente {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista__profesional {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  color: var(--crm-agenda-texto-suave, #8A7178);
+}
+
+.lista__profesional-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.lista__tipo {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-agenda-texto-suave, #8A7178);
+}
+
+.lista__tipo-punto {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--lista-franja);
+}
+
+// Estado como pastilla; «sin llegar» en rojo, «por confirmar» en naranja y
+// «en atención» en verde, con los colores de estado de la agenda.
+.lista__estado {
+  justify-self: start;
+  padding: 0 var(--crm-e2);
+  border-radius: var(--crm-radio-pildora, 999px);
+  background-color: var(--crm-agenda-fondo, #FBF6F1);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  color: var(--crm-agenda-texto-suave, #8A7178);
+  white-space: nowrap;
+
+  &[data-estado='sin_llegar'] {
+    color: var(--crm-agenda-sin-llegar, #8e5400);
+    background-color: color-mix(in srgb, var(--crm-agenda-sin-llegar, #8e5400) 10%, transparent);
+  }
+
+  &[data-estado='por_confirmar'] {
+    color: var(--crm-agenda-por-confirmar, #b25e09);
+    background-color: color-mix(in srgb, var(--crm-agenda-por-confirmar, #b25e09) 10%, transparent);
+  }
+
+  &[data-estado='en_atencion'] {
+    color: var(--crm-agenda-en-atencion, #93405F);
+    background-color: color-mix(in srgb, var(--crm-agenda-en-atencion, #93405F) 10%, transparent);
+  }
+}
+
+// Reserva de la IA: gris y de solo lectura.
+.lista__fila--ia {
+  background-color: var(--crm-agenda-fondo, #FBF6F1);
+  color: var(--crm-agenda-texto-suave, #8A7178);
+
+  .lista__cliente {
+    font-weight: 600;
+  }
+}
+
+.lista__solo-lectura {
+  font-size: 0.75rem;
+}
+
+.lista__vacio {
+  margin: 0;
+  padding: var(--crm-e6) var(--crm-e4);
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--crm-agenda-texto-suave, #8A7178);
+  background-color: var(--crm-superficie, #fff);
+  border: 1px solid var(--crm-agenda-borde, #EFE6E1);
+  border-radius: 14px;
+}
+
+//**** Tarjetas en pantallas angostas ****//
+
+// Por debajo de 40rem las cinco columnas no caben: cada cita pasa a ser una
+// tarjeta de dos líneas (hora y estado arriba; cliente, profesional y tipo
+// debajo). Así no hay desborde a 390 px.
+@container (max-width: 40rem) {
+  .lista__buscar {
+    max-width: none;
+  }
+
+  .lista__fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'horas estado'
+      'cliente cliente'
+      'profesional tipo';
+    gap: var(--crm-e1) var(--crm-e3);
+    padding: var(--crm-e3);
+  }
+
+  .lista__horas {
+    grid-area: horas;
+  }
+
+  .lista__estado {
+    grid-area: estado;
+    justify-self: end;
+  }
+
+  .lista__cliente {
+    grid-area: cliente;
+    white-space: normal;
+  }
+
+  .lista__profesional {
+    grid-area: profesional;
+  }
+
+  .lista__tipo {
+    grid-area: tipo;
+    justify-self: end;
+  }
+
+  .lista__fila--ia .lista__profesional {
+    grid-area: estado;
+    justify-self: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.lista__fila {
+    transition: none;
+  }
+}
+
+// La cita recién agendada.
+.lista__fila--resaltada {
+  outline: 0.1875rem solid var(--crm-acento);
+  outline-offset: -0.1875rem;
+}

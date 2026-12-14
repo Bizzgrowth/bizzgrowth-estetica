@@ -1,0 +1,171 @@
+<!-- E-P3X: lista de exclusión «ya gestionado». -->
+<section class="ya-gestionados" data-prueba="ya-gestionados" aria-live="polite">
+  <!-- qué es esta lista y para qué sirve, antes del interruptor. -->
+  <p class="intro" data-prueba="intro-ya-atendidos">
+    Personas a las que alguien del equipo ya les respondió, para que una campaña no les escriba encima de esa conversación. También
+    puedes agregar a alguien a mano por su teléfono.
+  </p>
+  @if (vista(); as v) {
+    @if (v.interruptor === 'encendido') {
+      <p class="estado estado--encendido" data-prueba="interruptor-encendido">
+        <app-icono nombre="informacion" [tamanoIcono]="16" />
+        Marcado automático encendido
+      </p>
+      <p class="detalle">
+        Quien recibe la primera respuesta de una asesora entra solo en la lista, y las campañas lo dejan fuera.
+      </p>
+    } @else {
+      <p class="estado estado--apagado" data-prueba="interruptor-apagado">
+        <app-icono nombre="alerta" [tamanoIcono]="16" />
+        Marcado automático apagado
+      </p>
+      <p class="detalle" data-prueba="detalle-apagado">
+        Nadie entra solo y las campañas no tienen en cuenta esta lista: el marcado automático está apagado en el servidor.
+        Marcar a mano, quitar y descargar la lista funcionan igual.
+      </p>
+    }
+    <p class="detalle">
+      <span class="crm-tabular" data-prueba="vigentes">{{ numero(v.vigentes) }}</span> en la lista ·
+      <span class="crm-tabular">{{ numero(v.revertidas) }}</span> quitadas
+    </p>
+  }
+
+  <div class="filtros crm-form-rejilla">
+    <div class="campo">
+      <label class="campo__etiqueta" for="yg-estado">Estado</label>
+      <app-selector id="yg-estado" [ngModel]="estado()" (ngModelChange)="filtrarEstado($event)" data-prueba="filtro-estado">
+        <app-opcion value="vigente">En la lista</app-opcion>
+        <app-opcion value="revertida">Quitadas</app-opcion>
+        <app-opcion value="">Todas</app-opcion>
+      </app-selector>
+    </div>
+    <div class="campo">
+      <label class="campo__etiqueta" for="yg-origen">Origen</label>
+      <app-selector id="yg-origen" [ngModel]="origen()" (ngModelChange)="filtrarOrigen($event)" data-prueba="filtro-origen">
+        <app-opcion value="">Todos</app-opcion>
+        <app-opcion value="automatico">Automático</app-opcion>
+        <app-opcion value="manual">A mano</app-opcion>
+      </app-selector>
+    </div>
+    <div class="campo">
+      <label class="campo__etiqueta" for="yg-tipo">Tipo</label>
+      <app-selector id="yg-tipo" [ngModel]="tipo()" (ngModelChange)="filtrarTipo($event)" data-prueba="filtro-tipo">
+        <app-opcion value="">Leads y clientes</app-opcion>
+        <app-opcion value="lead">Leads</app-opcion>
+        <app-opcion value="cliente">Clientes</app-opcion>
+      </app-selector>
+    </div>
+  </div>
+
+  @if (puedeGestionar) {
+    <div class="acciones">
+      <form class="buscar" (submit)="$event.preventDefault(); buscar()">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Marcar a mano: teléfono</mat-label>
+          <input matInput type="tel" autocomplete="off" name="telefono" [ngModel]="telefono()" (ngModelChange)="telefono.set($event)" data-prueba="telefono" />
+          <mat-hint>Busca el lead o el cliente con ese número.</mat-hint>
+        </mat-form-field>
+        <button matButton="outlined" type="submit" [disabled]="buscando() || !telefono().trim()" data-prueba="buscar">Buscar</button>
+      </form>
+      <button matButton="filled" type="button" [disabled]="exportando()" (click)="exportar()" data-prueba="exportar">
+        <app-icono nombre="descargar" [tamanoIcono]="18" />
+        Descargar la lista
+      </button>
+    </div>
+
+    @if (candidatos(); as lista) {
+      @if (lista.length === 0) {
+        <p class="detalle" data-prueba="sin-candidatos">No hay ningún lead ni cliente con ese teléfono.</p>
+      } @else {
+        <ul class="candidatos" data-prueba="candidatos">
+          @for (c of lista; track c.tipo + c.id) {
+            <li class="fila">
+              <span class="fila__texto">{{ persona(c) }}</span>
+              @if (c.vigente) {
+                <span class="pildora">Ya está en la lista</span>
+              } @else {
+                <button matButton type="button" data-prueba="marcar" (click)="marcar(c)">Marcar</button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    @if (archivo(); as a) {
+      <div class="resultado" role="status" data-prueba="resultado-exportacion">
+        <p class="detalle">
+          <strong>{{ a.nombre }}</strong> · {{ numero(a.filas) }} personas · {{ numero(a.omitidas) }} sin salir
+        </p>
+        <p class="detalle">
+          El archivo no trae teléfonos ni correos que se puedan leer: cada uno va convertido en un código. Sirve para dejar
+          fuera de una campaña a estas personas sin entregar sus datos.
+        </p>
+        <!-- la huella y cómo comprobarla, para quien la necesite; plegado. -->
+        <details class="detalles" data-prueba="detalles-exportacion">
+          <summary>Detalles</summary>
+          <p class="detalle">Tamaño: {{ numero(a.bytes) }} bytes.</p>
+          <p class="detalle">
+            Huella del archivo (SHA-256), que queda registrada: <code class="hash" data-prueba="sha256">{{ a.sha256 }}</code>
+          </p>
+        </details>
+        @for (aviso of a.avisos; track aviso) {
+          <p class="detalle detalle--aviso">{{ aviso }}</p>
+        }
+      </div>
+    }
+  }
+
+  @if (cargando()) {
+    <p class="detalle" aria-busy="true">Cargando la lista…</p>
+  } @else if (fallo()) {
+    <p class="estado estado--apagado" data-prueba="fallo">
+      <app-icono nombre="alerta" [tamanoIcono]="16" />
+      No pudimos cargar la lista.
+      <button matButton type="button" (click)="cargar()">Reintentar</button>
+    </p>
+  } @else if (items().length === 0) {
+    <p class="detalle" data-prueba="vacia">No hay nadie con estos filtros.</p>
+  } @else {
+    <ul class="marcas" data-prueba="lista">
+      @for (marca of items(); track marca.id) {
+        <li class="fila" [class.fila--revertida]="marca.estado === 'revertida'">
+          <span class="fila__texto">
+            <strong>{{ persona(marca) }}</strong> · desde {{ fecha(marca.eventoEn) }} · {{ origenTexto(marca) }}
+            @if (marca.justificacion) {
+              : «{{ marca.justificacion }}»
+            }
+            @if (marca.revertida; as r) {
+              · quitada por {{ r.por ?? 'una persona' }} el {{ fecha(r.en) }}: «{{ r.justificacion }}»
+            }
+          </span>
+          @if (marca.estado === 'vigente' && puedeGestionar) {
+            <button matButton type="button" data-prueba="revertir" (click)="revertir(marca)">Quitar de la lista</button>
+          }
+        </li>
+      }
+    </ul>
+    @if (vista()?.siguienteCursor) {
+      <button matButton type="button" data-prueba="cargar-mas" (click)="cargarMas()">Ver más</button>
+    }
+  }
+
+  @if (vista(); as v) {
+    @if (v.exportaciones.length > 0) {
+      <h3 class="subtitulo">Últimas descargas</h3>
+      <ul class="marcas" data-prueba="exportaciones">
+        @for (x of v.exportaciones; track x.id) {
+          <li class="fila">
+            <span class="fila__texto">
+              {{ fecha(x.en) }} · {{ x.por ?? 'una persona' }} · {{ numero(x.filas) }} personas
+            </span>
+            <details class="detalles detalles--fila">
+              <summary>Detalles</summary>
+              <p class="detalle">Huella del archivo (SHA-256): <code class="hash">{{ x.sha256 }}</code></p>
+            </details>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

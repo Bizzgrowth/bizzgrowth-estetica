@@ -1,0 +1,153 @@
+// Avisos de la plataforma (162). Todo en rem y con los tokens del panel; sin anchos fijos; los correos se parten.
+@use '../formulario-conector';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ap {
+  display: grid;
+  gap: var(--crm-e4);
+  min-width: 0;
+}
+
+// Los correos, como fichas que se parten en varias líneas.
+.ap-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-e2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ap-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-e1);
+  max-inline-size: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--crm-e1) var(--crm-e1) var(--crm-e1) var(--crm-e3);
+  border-radius: var(--crm-radio-pildora);
+  background: var(--crm-superficie-tenue);
+  font-size: 0.875rem;
+  color: var(--crm-texto-titulo);
+}
+
+// Sin botón de quitar (solo lectura), el mismo aire a los dos lados.
+.ap-ficha:not(:has(.ap-ficha__quitar)) {
+  padding-inline-end: var(--crm-e3);
+}
+
+.ap-ficha__correo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ap-ficha__quitar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--crm-texto-suave);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--crm-error-fondo);
+    color: var(--crm-error);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--crm-acento);
+    outline-offset: 0.125rem;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+// Lista vacía: nadie recibirá los avisos.
+.ap-vacia {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-e2);
+  margin: 0;
+  padding: var(--crm-e3);
+  border-radius: var(--crm-radio-s);
+  background: var(--crm-aviso-fondo);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--crm-aviso);
+  overflow-wrap: anywhere;
+}
+
+// El campo para agregar: la caja crece; el botón, a su lado (debajo si no cabe).
+.ap-agregar {
+  min-width: 0;
+  max-inline-size: 40rem;
+}
+
+.ap-agregar__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-e2);
+  min-width: 0;
+
+  > .campo__caja {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  > button {
+    flex: none;
+  }
+}
+
+// El estado (cuántos, cuándo y quién) a la izquierda; las acciones a la derecha, y bajan en angosto.
+.ap-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-e2) var(--crm-e4);
+  min-width: 0;
+  padding-top: var(--crm-e3);
+  border-top: 0.0625rem solid var(--crm-borde-suave);
+}
+
+.ap-estado {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--crm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.ap-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-e2);
+  margin-inline-start: auto;
+}
+
+.ap-sin-guardar {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-aviso);
+}

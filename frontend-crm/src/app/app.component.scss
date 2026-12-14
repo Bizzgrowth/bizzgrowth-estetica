@@ -1,0 +1,38 @@
+// Contenedor raíz. Ocupa la ventana sin forzar scroll: el documento no se
+// desplaza (styles.scss) y quien scrollea es el contenido del panel.
+.principal-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+// El velo de carga se superpone; NO se oculta la aplicación entera.
+//
+// Antes esto era `visibility: hidden` sobre todo el contenedor, de modo que
+// cualquier fallo del contador del spinner dejaba el CRM invisible de forma
+// permanente: spinner girando sobre una pantalla en blanco, sin un solo error
+// en consola que ayudara a entender qué pasaba. Atenuar en lugar de ocultar
+// hace que un fallo así se vea y se pueda diagnosticar, y de paso evita el
+// parpadeo en las peticiones rápidas.
+.loading-component {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity var(--crm-transicion);
+}
+
+.spinner-container {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: var(--crm-capa-carga);
+  // Sin fondo propio el spinner se pierde sobre el contenido atenuado.
+  background: rgba(255, 255, 255, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-component {
+    transition: none;
+  }
+}

@@ -1,0 +1,265 @@
+<app-cabecera-pagina
+  [titulo]="'PANEL.AUDITORIA' | translate"
+  [descripcion]="'AUDITORIA.DESCRIPCION' | translate"
+>
+  @if (puedeExportar && vista() === 'eventos') {
+    <!-- Exporta lo filtrado (fechas, recurso y búsqueda). -->
+    <button
+      matButton="outlined"
+      type="button"
+      class="exportar"
+      data-exportar-csv
+      [disabled]="visibles().length === 0 || descargando()"
+      (click)="exportarCsv()"
+    >
+      <span class="boton"><app-icono nombre="descargar" [tamanoIcono]="18" />{{ 'AUDITORIA.EXPORTAR' | translate }}</span>
+    </button>
+  }
+  <!-- Sin botón «Actualizar»: el registro se refresca solo (core/shared/datos/recurso.ts). -->
+</app-cabecera-pagina>
+
+<!-- TRAZABILIDAD: «Accesos» solo para quien tiene `auditoria:accesos` (Dirección, Administración y Auditoría). -->
+@if (puedeVerAccesos) {
+  <div class="vistas" role="tablist" aria-label="Qué ver">
+    <button type="button" role="tab" class="vista" data-vista="eventos" [class.vista--activa]="vista() === 'eventos'" [attr.aria-selected]="vista() === 'eventos'" (click)="vista.set('eventos')">
+      Eventos
+    </button>
+    <button type="button" role="tab" class="vista" data-vista="accesos" [class.vista--activa]="vista() === 'accesos'" [attr.aria-selected]="vista() === 'accesos'" (click)="vista.set('accesos')">
+      Accesos
+    </button>
+  </div>
+}
+
+@if (vista() === 'accesos') {
+  <app-accesos />
+} @else {
+<!-- Todo mide el ancho del contenido (container query): con el sidebar abierto
+     o plegado cambia más el espacio útil que el tamaño de la ventana. -->
+<div class="auditoria">
+<!-- Filtros a lo ancho con el campo compacto del CRM. Siempre visibles: con un
+     rango sin eventos hay que poder cambiarlo. Un campo con valor lleva
+     `campo--activo`. -->
+<!-- «Cambios» al entrar; las consultas (abrir, leer, buscar) aparte. -->
+<div class="tipos" role="group" aria-label="Qué eventos ver" data-tipos>
+  @for (t of tipos; track t.valor) {
+    <button
+      type="button"
+      class="vista"
+      [class.vista--activa]="tipo() === t.valor"
+      [attr.aria-pressed]="tipo() === t.valor"
+      [attr.data-tipo]="t.valor"
+      (click)="tipo.set(t.valor)"
+    >
+      {{ t.texto }}
+    </button>
+  }
+</div>
+<section class="filtros" aria-label="Filtros de auditoría">
+  <div class="filtros__campos crm-form-rejilla crm-form-rejilla--filtros">
+    <div class="campo campo--buscar" [class.campo--activo]="busqueda()">
+      <label class="campo__etiqueta" for="auditoria-buscar">Buscar</label>
+      <div class="campo__caja">
+        <app-icono class="campo__icono" nombre="buscar" [tamanoIcono]="18" />
+        <input
+          id="auditoria-buscar"
+          class="campo__control"
+          type="search"
+          autocomplete="off"
+          data-buscar
+          [placeholder]="'AUDITORIA.BUSCAR_PLACEHOLDER' | translate"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+        />
+      </div>
+    </div>
+
+    <div class="campo" [class.campo--activo]="filtroRecurso()">
+      <label class="campo__etiqueta" for="auditoria-recurso">{{ 'AUDITORIA.RECURSO' | translate }}</label>
+      <div class="campo__caja">
+        <app-icono class="campo__icono" nombre="etiqueta" [tamanoIcono]="18" />
+        <app-selector
+          id="auditoria-recurso"
+          class="campo__control campo__control--select"
+          data-filtro-recurso
+          [ngModel]="filtroRecurso()"
+          (ngModelChange)="filtroRecurso.set($event)"
+        >
+          <app-opcion value="">{{ 'AUDITORIA.TODOS' | translate }}</app-opcion>
+          @for (recurso of recursos(); track recurso) {
+            <app-opcion [value]="recurso">{{ etiquetaRecurso(recurso) }}</app-opcion>
+          }
+        </app-selector>
+      </div>
+    </div>
+
+    <!-- Fechas: solo se eligen en el calendario de Material (pedido del
+         usuario: escribirlas no le gustó). Lo abre tocar el campo
+         o su icono. Una no deja pasar a la
+         otra (`max`/`min`) y ninguna pasa de hoy. Son días del negocio y los dos
+         extremos cuentan entero. -->
+    <div class="campo" [class.campo--activo]="fechaDesde()">
+      <label class="campo__etiqueta" for="auditoria-desde">Desde</label>
+      <div class="campo__caja">
+        <button
+          type="button"
+          class="campo__icono campo__abrir"
+          data-abrir-desde
+          aria-label="Elegir la fecha «Desde» en el calendario"
+          (click)="selectorDesde.open()"
+        >
+          <app-icono nombre="agenda" [tamanoIcono]="18" />
+        </button>
+        <input
+          id="auditoria-desde"
+          class="campo__control"
+          autocomplete="off"
+          placeholder="Elegir fecha"
+          readonly
+          data-filtro-desde
+          [matDatepicker]="selectorDesde"
+          (click)="selectorDesde.open()"
+          (keydown.enter)="selectorDesde.open()"
+          [max]="fechaHasta() ?? hoy"
+          [ngModel]="fechaDesde()"
+          (ngModelChange)="fechaDesde.set($event)"
+        />
+        <mat-datepicker #selectorDesde />
+      </div>
+    </div>
+
+    <div class="campo" [class.campo--activo]="fechaHasta()" [class.campo--error]="rangoAlReves()">
+      <label class="campo__etiqueta" for="auditoria-hasta">Hasta</label>
+      <div class="campo__caja">
+        <button
+          type="button"
+          class="campo__icono campo__abrir"
+          data-abrir-hasta
+          aria-label="Elegir la fecha «Hasta» en el calendario"
+          (click)="selectorHasta.open()"
+        >
+          <app-icono nombre="agenda" [tamanoIcono]="18" />
+        </button>
+        <input
+          id="auditoria-hasta"
+          class="campo__control"
+          autocomplete="off"
+          placeholder="Elegir fecha"
+          readonly
+          data-filtro-hasta
+          [matDatepicker]="selectorHasta"
+          (click)="selectorHasta.open()"
+          (keydown.enter)="selectorHasta.open()"
+          [min]="fechaDesde()"
+          [max]="hoy"
+          [attr.aria-invalid]="rangoAlReves() || null"
+          [ngModel]="fechaHasta()"
+          (ngModelChange)="fechaHasta.set($event)"
+        />
+        <mat-datepicker #selectorHasta />
+      </div>
+    </div>
+  </div>
+
+  <!-- Hueco fijo para «Quitar filtros»: al escribir en el buscador aparece el
+       botón y ni la lista salta ni los campos cambian de ancho. -->
+  <div class="filtros__acciones">
+    @if (hayFiltros()) {
+      <button matButton type="button" class="filtros__limpiar" data-quitar-filtros (click)="limpiarFiltros()">
+        <span class="boton"><app-icono nombre="cerrar" [tamanoIcono]="16" />Quitar filtros</span>
+      </button>
+    }
+  </div>
+</section>
+
+<section class="crm-tarjeta tabla-caja" aria-label="Registro de auditoría">
+  @if (rangoAlReves()) {
+    <app-estado-vacio
+      icono="sin-resultados"
+      titulo="El rango de fechas está al revés"
+      descripcion="«Desde» tiene que ser igual o anterior a «Hasta»."
+      textoAccion="Quitar filtros"
+      (accion)="limpiarFiltros()"
+    />
+  } @else if (cargando()) {
+    <app-cargando-marca texto="Cargando el registro de auditoría…" />
+  } @else if (fallo()) {
+    <app-estado-vacio
+      icono="error"
+      variante="error"
+      [titulo]="'APP.AVISO_TECNICO.TITULO' | translate"
+      [descripcion]="'APP.AVISO_TECNICO.TEXTO' | translate"
+      [textoAccion]="'APP.REINTENTAR' | translate"
+      (accion)="registro.recargar()"
+    />
+  } @else if (items().length === 0 && !hayRango()) {
+    <app-estado-vacio
+      icono="auditoria"
+      [titulo]="'AUDITORIA.VACIO_TITULO' | translate"
+      [descripcion]="'AUDITORIA.VACIO_TEXTO' | translate"
+    />
+  } @else if (visibles().length === 0) {
+    <!-- Hay eventos, o hay fechas puestas: lo que deja vacío son los filtros. -->
+    <app-estado-vacio
+      icono="sin-resultados"
+      [titulo]="items().length === 0 ? 'Ningún evento en esas fechas' : 'Ningún evento coincide con los filtros'"
+      descripcion="Cambia las fechas o la búsqueda, o quita los filtros para ver el resto."
+      textoAccion="Quitar filtros"
+      data-vacio-filtros
+      (accion)="limpiarFiltros()"
+    />
+  } @else {
+    <div class="tabla-desplazable" appAparecer>
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'COMUN.CUANDO' | translate }}</th>
+            <th scope="col">{{ 'AUDITORIA.QUIEN' | translate }}</th>
+            <th scope="col">{{ 'AUDITORIA.ACCION' | translate }}</th>
+            <th scope="col">Sobre qué</th>
+            <th scope="col" class="tabla__acciones-columna">
+              <span class="visualmente-oculto">{{ 'AUDITORIA.DETALLE' | translate }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (evento of visibles(); track evento.id) {
+            <tr
+              [class.tabla__fila]="tieneDetalle()"
+              [attr.tabindex]="tieneDetalle() ? 0 : null"
+              (click)="verDetalle(evento)"
+              (keydown.enter)="verDetalle(evento)"
+            >
+              <th scope="row" class="tabla__nombre crm-cifra">{{ fechaHora(evento.ocurridoEn) }}</th>
+              <td data-quien [class.secundario]="evento.actorTipo !== 'persona'">{{ quien(evento) }}</td>
+              <td data-accion-evento>{{ etiquetaAccion(evento.accion, evento) }}</td>
+              <td class="celda-sobre" data-sobre>{{ sobreQue(evento) }}</td>
+              <td class="tabla__acciones">
+                @if (tieneDetalle()) {
+                  <span class="ver-detalle" [matTooltip]="'AUDITORIA.VER_DETALLE' | translate">
+                    <app-icono nombre="adelante" [tamanoIcono]="18" />
+                  </span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="tabla-caja__pie crm-cifra" data-conteo>
+      @if (visibles().length !== items().length) {
+        {{ visibles().length }} de {{ items().length }} eventos
+      } @else {
+        {{ 'AUDITORIA.CONTEO' | translate: { n: visibles().length } }}
+      }
+    </p>
+    @if (enElTope()) {
+      <!-- El servidor devuelve como mucho 200: avisar que puede haber más. -->
+      <p class="tabla-caja__pie" role="status" data-en-el-tope>
+        Se muestran los 200 eventos más recientes{{ hayRango() ? ' de esas fechas' : '' }}. Acota «Desde» y «Hasta» para ver los anteriores.
+      </p>
+    }
+  }
+</section>
+</div>
+}

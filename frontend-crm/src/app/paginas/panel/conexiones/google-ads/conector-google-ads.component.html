@@ -1,0 +1,207 @@
+@if (visible) {
+  <app-fila-conector
+    clave="google_ads"
+    titulo="Google Ads"
+    [estado]="vista()?.estado ?? null"
+    [resumen]="vista()?.resumen ?? ''"
+    [resultado]="vista()?.ultimaPrueba ?? null"
+    [cargando]="!vista() && !error()"
+    [error]="error()"
+    [probando]="probando()"
+    [pasos]="PASOS"
+    [puedeProbar]="editable && !!vista()?.datos?.cuentaServicio?.guardada"
+    [configurable]="true"
+    [textoAbrir]="vista()?.datos?.cuentaServicio?.guardada ? 'Editar' : 'Conectar'"
+    [(abierta)]="abierta"
+    (probar)="probar()"
+  >
+    <app-icono logo nombre="campana" [tamanoIcono]="22" />
+    @if (vista(); as v) {
+      <app-interruptor
+        cabecera
+        etiqueta="Envío a Google Ads"
+        [encendido]="v.encendido"
+        [deshabilitado]="!editable || guardando() || (!v.encendido && !!razonApagada())"
+        [razon]="editable ? razonApagada() : ''"
+        (cambiar)="cambiarEncendido($event)"
+      />
+    }
+
+    @if (vista(); as v) {
+      @if (envios().length || v.datos.ultimoFallo) {
+        <div class="ga-envios" data-prueba="ga-envios">
+          <p class="ga-envios__titulo">Últimos 30 días</p>
+          <ul class="ga-barras">
+            @for (e of envios(); track e.evento) {
+              <li class="ga-barra" data-prueba="ga-envio">
+                <span class="ga-barra__nombre">{{ e.nombre }}</span>
+                <span class="ga-barra__pista" aria-hidden="true">
+                  <span class="ga-barra__tramo ga-barra__tramo--ok" [style.inline-size]="e.ancho(e.enviados)"></span>
+                  <span class="ga-barra__tramo ga-barra__tramo--omitido" [style.inline-size]="e.ancho(e.omitidos + e.pendientes)"></span>
+                  <span class="ga-barra__tramo ga-barra__tramo--falla" [style.inline-size]="e.ancho(e.fallidos)"></span>
+                </span>
+                <span class="ga-barra__cifras">
+                  {{ e.enviados }} enviados · {{ e.omitidos }} no enviados@if (e.fallidos) { · {{ e.fallidos }} con error}@if (e.pendientes) { · {{ e.pendientes }} en cola}
+                </span>
+              </li>
+            }
+          </ul>
+          @if (v.datos.ultimoFallo; as f) {
+            <p class="ga-fallo" data-prueba="ga-fallo">Último error: {{ f.mensaje }}</p>
+          }
+        </div>
+      }
+    }
+
+    <div panel>
+      @if (vista(); as v) {
+        <form class="formulario" novalidate (submit)="$event.preventDefault(); guardar()">
+          <p class="formulario__texto ga-cuando" data-prueba="ga-cuando">
+            Cuando un contacto llega a un evento, avisamos a Google Ads. Si vino por un anuncio de Google, con el código del clic; si no, con su correo y
+            celular cifrados. Nunca de quien no autorizó sus datos.
+          </p>
+
+          <div class="campo" [class.campo--error]="!!idCliente().trim() && !idClienteNormalizado()">
+            <div class="campo__cabeza">
+              <label class="campo__etiqueta" for="ga-cliente">ID de cliente</label>
+              <app-ayuda tema="el ID de cliente" [texto]="AYUDAS.idCliente" />
+            </div>
+            <div class="campo__caja">
+              <input
+                id="ga-cliente"
+                class="campo__control"
+                data-campo="idCliente"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="v.datos.idCliente ?? '123-456-7890'"
+                [disabled]="!editable"
+                [value]="idCliente() || (v.datos.idCliente ?? '')"
+                (input)="idCliente.set($any($event.target).value)"
+              />
+            </div>
+            @if (idCliente().trim() && !idClienteNormalizado()) {
+              <p class="campo__error">Son los 10 números de la cuenta (123-456-7890).</p>
+            }
+          </div>
+
+          <div class="campo" [class.campo--error]="cuentaLeida()?.ok === false">
+            <div class="campo__cabeza">
+              <span class="campo__etiqueta" id="ga-cuenta-etiqueta">Cuenta de servicio (.json)</span>
+              <app-ayuda tema="la cuenta de servicio" [texto]="AYUDAS.cuentaServicio" />
+            </div>
+            @if (v.datos.cuentaServicio.guardada && !cambiandoCuenta()) {
+              <div class="campo__caja cs-guardada" role="group" aria-labelledby="ga-cuenta-etiqueta" data-prueba="ga-cuenta-guardada">
+                <app-icono class="campo__icono" nombre="candado" [tamanoIcono]="16" />
+                <span class="cs-texto">Guardada</span>
+                @if (editable) {
+                  <button type="button" class="cs-boton" data-prueba="ga-cambiar-cuenta" (click)="cambiandoCuenta.set(true)">Cambiar</button>
+                }
+              </div>
+            } @else {
+              <label class="archivo" data-prueba="ga-archivo">
+                <app-icono nombre="subir" [tamanoIcono]="18" />
+                <span>{{ nombreArchivo() ? 'Cambiar archivo' : 'Elegir archivo' }}</span>
+                @if (nombreArchivo()) {
+                  <span class="archivo__nombre">{{ nombreArchivo() }}</span>
+                }
+                <input type="file" accept=".json,application/json" aria-labelledby="ga-cuenta-etiqueta" [disabled]="!editable" (change)="elegirArchivo($event)" />
+              </label>
+            }
+            @if (cuentaLeida(); as c) {
+              @if (!c.ok) {
+                <p class="campo__error" data-prueba="ga-cuenta-error">{{ c.motivo }}</p>
+              }
+            } @else if (v.datos.cuentaServicio.guardada && cambiandoCuenta()) {
+              <button type="button" class="cs-boton ga-dejar" (click)="cancelarCuenta()">Dejar la que estaba</button>
+            }
+          </div>
+
+          @if ((cuentaLeida()?.ok ? $any(cuentaLeida()).correo : v.datos.cuentaServicio.correo); as correo) {
+            <div class="ga-correo campo--ancho" data-prueba="ga-correo">
+              <span class="campo__etiqueta">Agrega este correo en Google Ads</span>
+              <div class="ga-copiar">
+                <code class="ga-copiar__valor">{{ correo }}</code>
+                <button matButton="outlined" type="button" data-prueba="ga-copiar" (click)="copiar(correo)">Copiar</button>
+              </div>
+            </div>
+          }
+
+          <fieldset class="ga-acciones campo--ancho" data-prueba="ga-acciones">
+            <legend class="campo__cabeza">
+              <span class="campo__etiqueta">Acción de conversión de cada evento</span>
+              <app-ayuda tema="las acciones de conversión" [texto]="AYUDAS.acciones" />
+            </legend>
+            <div class="ga-acciones__lista">
+              @for (e of EVENTOS; track e) {
+                <div class="campo" [class.campo--error]="accionesInvalidas().includes(e)">
+                  <label class="campo__etiqueta" [for]="'ga-accion-' + e">{{ EVENTO[e].nombre }}</label>
+                  <p class="ga-cuando-evento">{{ EVENTO[e].cuando }}</p>
+                  <div class="campo__caja">
+                    <input
+                      class="campo__control"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="Número o dirección de la acción"
+                      [id]="'ga-accion-' + e"
+                      [attr.data-campo]="'accion-' + e"
+                      [disabled]="!editable"
+                      [value]="valorAccion(e)"
+                      (input)="escribirAccion(e, $any($event.target).value)"
+                    />
+                  </div>
+                  @if (accionesInvalidas().includes(e)) {
+                    <p class="campo__error">Pega el número de la acción o la dirección de su página.</p>
+                  }
+                </div>
+              }
+            </div>
+          </fieldset>
+
+          @if (editable && pideCodigo()) {
+            <app-campo-codigo [(valor)]="codigoSegundoFactor" />
+          }
+          @if (editable) {
+            <div class="formulario__acciones">
+              @if (v.datos.cuentaServicio.guardada) {
+                <button matButton type="button" class="formulario__accion-aparte boton-peligro" data-prueba="ga-desconectar" [disabled]="guardando()" (click)="desconectar()">
+                  Desconectar
+                </button>
+              }
+              <button matButton type="button" [disabled]="guardando()" (click)="cancelar()">Cancelar</button>
+              <button matButton="filled" type="submit" data-guardar [disabled]="!puedeGuardar()">{{ guardando() ? 'Guardando…' : 'Guardar y probar' }}</button>
+            </div>
+          }
+        </form>
+
+        @if (filasLineas().length) {
+          <section class="ga-lineas" aria-labelledby="ga-lineas-titulo" data-prueba="ga-lineas">
+            <div class="campo__cabeza">
+              <h4 class="ga-lineas__titulo" id="ga-lineas-titulo">Líneas de WhatsApp que envían</h4>
+              <app-ayuda tema="las líneas que envían" [texto]="AYUDAS.lineas" />
+            </div>
+            <ul class="ga-lineas__lista">
+              @for (l of filasLineas(); track l.id) {
+                <li class="ga-linea" data-prueba="ga-linea">
+                  <span class="ga-linea__nombre">
+                    {{ l.nombre }}
+                    @if (l.numero) {
+                      <span class="ga-linea__numero">{{ l.numero }}</span>
+                    }
+                  </span>
+                  <app-interruptor
+                    textoSi="Envía"
+                    textoNo="No envía"
+                    [etiqueta]="'Enviar a Google Ads desde ' + l.nombre"
+                    [encendido]="l.activa"
+                    [deshabilitado]="!editable || cambiandoLinea() !== null"
+                    (cambiar)="cambiarLinea(l.id, $event)"
+                  />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    </div>
+  </app-fila-conector>
+}

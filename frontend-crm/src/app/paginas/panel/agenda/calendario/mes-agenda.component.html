@@ -1,0 +1,56 @@
+<!-- Vista Mes: 6 semanas de lunes a domingo. Cada día es un botón que abre la
+     vista Día; dentro, solo el número de citas y una barrita (sin clientes ni
+     detalle). Las flechas del teclado mueven entre días (un solo Tab). -->
+<div class="mes" role="grid" [attr.aria-label]="titulo()" data-mes>
+  <div class="mes__fila mes__fila--cabecera" role="row">
+    @for (c of cabeceras; track c.nombre) {
+      <span class="mes__cabecera" role="columnheader" [attr.aria-label]="c.nombre">
+        <span class="mes__cabecera-larga" aria-hidden="true">{{ c.largo }}</span>
+        <span class="mes__cabecera-corta" aria-hidden="true">{{ c.corto }}</span>
+      </span>
+    }
+  </div>
+
+  @for (semana of semanas(); track $index) {
+    <div class="mes__fila" role="row">
+      @for (d of semana; track d.fecha) {
+        <div class="mes__celda" role="gridcell">
+          <button
+            type="button"
+            class="dia"
+            [class.dia--vecino]="!d.delMes"
+            [class.dia--hoy]="d.esHoy"
+            [class.dia--festivo]="d.festivo"
+            [class.dia--domingo]="d.domingo"
+            [attr.data-fecha]="d.fecha"
+            [attr.aria-label]="d.etiqueta"
+            [attr.aria-current]="d.esHoy ? 'date' : null"
+            [attr.tabindex]="d.fecha === tabulable() ? 0 : -1"
+            (click)="elegirDia.emit(d.fecha)"
+            (focus)="alEnfocar(d.fecha)"
+            (keydown)="alTecla($event, d.fecha)"
+          >
+            <span class="dia__cabeza" aria-hidden="true">
+              <span class="dia__numero crm-cifra">{{ d.numero }}</span>
+              @if (d.festivo) {
+                <span class="dia__festivo" data-festivo>Festivo</span>
+              }
+            </span>
+            @if (d.citas > 0) {
+              <!-- En celular solo queda el número: «citas» se oculta por ancho. -->
+              <span class="dia__conteo crm-cifra" aria-hidden="true" data-conteo
+                >{{ d.citas }}<span class="dia__palabra"> {{ d.citas === 1 ? 'cita' : 'citas' }}</span></span
+              >
+              @if (d.delMes) {
+                <span class="dia__barra" aria-hidden="true">
+                  <span class="dia__relleno" data-barra [style.width.%]="d.porcentaje"></span>
+                </span>
+              }
+            }
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>
+<p class="mes__nota">La barra compara cada día con el más ocupado del mes. Haz clic en un día para verlo en la vista Día.</p>

@@ -1,0 +1,77 @@
+@let s = saldo();
+<section class="saldo" [attr.data-saldo]="clave()" aria-label="Saldo">
+  <div class="saldo__cifras">
+    @if (!s.disponible) {
+      <p class="saldo__nota" data-saldo-sin-api>
+        Este proveedor no muestra su saldo aquí; revísalo en su página.
+        @if (s.paginaFacturacion) {
+          <a [href]="s.paginaFacturacion" target="_blank" rel="noopener">Ir a su página</a>
+        }
+      </p>
+    } @else if (s.valor === null) {
+      <p class="saldo__nota" data-saldo-motivo>{{ s.motivo ?? 'Todavía no se ha leído.' }}</p>
+    } @else {
+      <p class="saldo__valor" [class.saldo__valor--bajo]="vista().bajoUmbral" data-saldo-valor>
+        <strong>{{ cifra(s.valor) }}</strong> {{ unidad() }} <span class="saldo__etiqueta">disponibles</span>
+      </p>
+      @if (s.consumo; as c) {
+        <div class="saldo__barra" role="meter" [attr.aria-valuenow]="usadoPct()" aria-valuemin="0" aria-valuemax="100" aria-label="Usado del plan">
+          <span class="saldo__relleno" [style.width.%]="usadoPct()"></span>
+        </div>
+        <p class="saldo__detalle" data-saldo-consumo>
+          {{ cifra(c.usado) }} de {{ cifra(c.limite) }} {{ c.unidad }} usados@if (renueva()) { · se renueva el {{ renueva() }}}
+        </p>
+      }
+      @if (vista().bajoUmbral) {
+        <p class="saldo__alerta" data-saldo-bajo>Está por debajo del aviso. Recarga en la página del proveedor.</p>
+      }
+    }
+    @if (leido()) {
+      <p class="saldo__detalle">Leído el {{ leido() }} · se revisa solo cada pocos minutos.</p>
+    }
+    @if (s.disponible && s.paginaFacturacion && s.valor !== null) {
+      <a class="saldo__enlace" [href]="s.paginaFacturacion" target="_blank" rel="noopener">Recargar o ver la facturación</a>
+    }
+  </div>
+
+  @if (s.disponible) {
+    <form class="saldo__aviso" novalidate (submit)="$event.preventDefault(); enviar()">
+      <div class="campo" [class.campo--error]="!leidoUmbral().ok">
+        <label class="campo__etiqueta" [attr.for]="'umbral-' + clave()">Avisarme cuando baje de</label>
+        <div class="campo__caja saldo__caja">
+          <input
+            class="campo__control"
+            [id]="'umbral-' + clave()"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="Sin aviso"
+            data-campo="umbral"
+            [disabled]="!editable()"
+            [value]="texto()"
+            (input)="texto.set($any($event.target).value)"
+          />
+          @if (unidad()) {
+            <span class="saldo__unidad" data-saldo-unidad>{{ unidad() }}</span>
+          }
+        </div>
+        @if (!leidoUmbral().ok) {
+          <p class="campo__error">Escribe un número, o deja el campo vacío para quitar el aviso.</p>
+        } @else if (cambia() && previa()) {
+          <p class="campo__pista" data-saldo-previa>{{ previa() }}</p>
+        } @else if (guardadoEl()) {
+          <p class="campo__pista saldo__guardado" role="status" data-saldo-guardado>{{ guardadoEl() }}</p>
+        } @else if (previa()) {
+          <p class="campo__pista" data-saldo-previa>{{ previa() }}</p>
+        }
+        @if (sinDestinatarios() && (vista().umbralAviso.valor !== null || cambia())) {
+          <p class="saldo__alerta" role="alert" data-saldo-sin-destinatarios>
+            Nadie recibirá este correo: la lista de «Avisos de la plataforma» está vacía. Agrega al menos un correo en «Copias y avisos», al final de esta página.
+          </p>
+        }
+      </div>
+      @if (editable()) {
+        <button matButton="filled" type="submit" data-guardar-umbral [disabled]="!cambia() || guardando()">{{ guardando() ? 'Guardando…' : 'Guardar aviso' }}</button>
+      }
+    </form>
+  }
+</section>
